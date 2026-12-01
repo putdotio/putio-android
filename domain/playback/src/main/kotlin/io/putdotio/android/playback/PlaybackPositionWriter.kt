@@ -34,7 +34,7 @@ public class PlaybackPositionWriter(
 
     public fun register(
         fileId: Long,
-        threshold: PlayedThreshold = PlayedThreshold.DEFAULT,
+        threshold: () -> PlayedThreshold = { PlayedThreshold.DEFAULT },
         playedAtOpen: Boolean = false,
         authorized: () -> Boolean,
     ): String {
@@ -139,7 +139,7 @@ public class PlaybackPositionWriter(
     private class Lease(
         val fileId: Long,
         val authorized: () -> Boolean,
-        val threshold: PlayedThreshold,
+        val threshold: () -> PlayedThreshold,
         var rewatch: Boolean,
         var delivery: Delivery = Delivery.Unsent,
         var generation: Int = 0,
@@ -147,7 +147,7 @@ public class PlaybackPositionWriter(
         fun savedPosition(report: PlaybackPositionReport): Long? {
             val offeredMillis = report.positionMillis
             val played = report.end == PlaybackSessionEnd.Ended ||
-                report.end != null && threshold.reached(
+                report.end != null && threshold().reached(
                     offeredMillis / MILLIS_PER_SECOND,
                     report.durationMillis?.takeIf { it > 0L }?.let { it / MILLIS_PER_SECOND },
                 )

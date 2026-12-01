@@ -189,7 +189,9 @@ public class ContinueWatching(
         val duration = entry.durationSeconds
         val position = item.playback?.startFromSeconds ?: 0.0
         val reached = savedPosition(position)?.let { threshold()?.reached(it, duration) } == true
-        if (reached && markPlayed != null && markPlayed(fileId) is PutioResult.Failure) return
+        if (reached && markPlayed != null) {
+            if (markPlayed(fileId) is PutioResult.Failure || mutableEntries.value.none { it == entry }) return
+        }
         val current = mutableEntries.value
         update(
             if (!reached && isInProgress(position, duration)) {

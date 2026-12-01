@@ -76,7 +76,7 @@ internal class TvPlaybackReporting(
         return current?.takeIf { it.fileId == fileId }?.token
             ?: writer.register(
                 fileId,
-                settings.value.loadedPlayedThreshold() ?: PlayedThreshold.DEFAULT,
+                { settings.value.loadedPlayedThreshold() ?: PlayedThreshold.DEFAULT },
                 playedAtOpen,
                 ::authorized,
             ).also { current = Lease(fileId, it) }

@@ -51,7 +51,7 @@ class PlaybackPositionWriterTest {
             calls += seconds
             PlaybackRepositoryResult.Success(Unit)
         }
-        val lease = writer.register(1L, PlayedThreshold(80)) { true }
+        val lease = writer.register(1L, { PlayedThreshold(80) }) { true }
         writer.offer(lease, PlaybackPositionReport(85_000L, durationMillis = 100_000L))
         runCurrent()
         writer.offer(lease, PlaybackPositionReport(85_000L, 100_000L, PlaybackSessionEnd.Stopped))
@@ -63,13 +63,29 @@ class PlaybackPositionWriterTest {
     }
 
     @Test
+    fun aThresholdLoadedAfterTheLeaseDecidesTheSessionEnd() = runTest {
+        val calls = mutableListOf<Double>()
+        val writer = PlaybackPositionWriter(backgroundScope) { _, seconds ->
+            calls += seconds
+            PlaybackRepositoryResult.Success(Unit)
+        }
+        var threshold = PlayedThreshold.DEFAULT
+        val lease = writer.register(1L, { threshold }) { true }
+        threshold = PlayedThreshold(95)
+        writer.offer(lease, PlaybackPositionReport(92_000L, 100_000L, PlaybackSessionEnd.Stopped))
+        runCurrent()
+        assertEquals(listOf(92.0), calls)
+        writer.close()
+    }
+
+    @Test
     fun anEndedSessionIsPlayedWhateverTheThreshold() = runTest {
         val calls = mutableListOf<Double>()
         val writer = PlaybackPositionWriter(backgroundScope) { _, seconds ->
             calls += seconds
             PlaybackRepositoryResult.Success(Unit)
         }
-        val lease = writer.register(1L, PlayedThreshold(0)) { true }
+        val lease = writer.register(1L, { PlayedThreshold(0) }) { true }
         writer.offer(lease, PlaybackPositionReport(3_000L, null, PlaybackSessionEnd.Stopped))
         runCurrent()
         writer.offer(lease, PlaybackPositionReport(3_000L, null, PlaybackSessionEnd.Ended))
