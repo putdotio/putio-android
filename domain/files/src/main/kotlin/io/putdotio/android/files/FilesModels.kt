@@ -48,8 +48,11 @@ public data class FilesPlaybackProgress(
         }
     }
 
-    val isWatched: Boolean
-        get() = startFromSeconds > 0.0
+    public fun isPlayed(threshold: PlayedThreshold): Boolean =
+        isPlayedMark(startFromSeconds) || (threshold.percent == 0 && savedPosition(startFromSeconds) != null)
+
+    public fun resumeSeconds(threshold: PlayedThreshold): Double? =
+        savedPosition(startFromSeconds)?.takeUnless { threshold.reached(it, durationSeconds) }
 }
 
 public data class FilesPage(

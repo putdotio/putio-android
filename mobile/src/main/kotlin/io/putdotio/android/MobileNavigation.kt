@@ -18,6 +18,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import io.putdotio.android.files.MobilePlayedRules
+import io.putdotio.android.files.LocalPlayedRules
 import io.putdotio.android.files.rememberVlcInstalled
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -105,6 +107,7 @@ import io.putdotio.android.playback.putioFailure
 import io.putdotio.android.playback.rememberPictureInPictureMode
 import io.putdotio.android.playback.subtitleStartupPolicy
 import io.putdotio.android.playback.nextEpisodeEnabled
+import io.putdotio.sdk.files.PutioFileType
 import io.putdotio.sdk.files.PlaybackSource
 import io.putdotio.android.search.MobileHistoryScreen
 import io.putdotio.android.settings.historyOpen
@@ -118,6 +121,7 @@ import io.putdotio.android.settings.StreamingMethod
 import io.putdotio.android.settings.AppDiagnostics
 import io.putdotio.android.settings.TunnelRouteOption
 import io.putdotio.android.settings.confirmedResumePlayback
+import io.putdotio.android.settings.playedThreshold
 import io.putdotio.android.settings.confirmedShowSubtitles
 import io.putdotio.android.settings.confirmedTrashEnabled
 import io.putdotio.android.share.MobileFileDragOut
@@ -228,8 +232,12 @@ internal fun MobileNavHost(
     val accountPage: @Composable (MobileAccountPage, @Composable () -> Unit) -> Unit = { page, content ->
         MobileAccountListDetail(accountPanes, page, accountList, content)
     }
+    val playedRules = rememberPlayedRules(accountSettingsState, account, filesRepository, filesActions)
     SharedTransitionLayout(modifier = modifier) {
-        CompositionLocalProvider(LocalMobileSharedTransition provides takeUnless { motion.reducedMotion }) {
+        CompositionLocalProvider(
+            LocalMobileSharedTransition provides takeUnless { motion.reducedMotion },
+            LocalPlayedRules provides playedRules,
+        ) {
             NavHost(
                 navController = navController,
                 startDestination = MobileDestination.start.route,
@@ -740,12 +748,34 @@ private fun NavHostController.navigatePlayback(route: String, replaceCurrentPlay
 }
 
 @Composable
+private fun rememberPlayedRules(
+    accountSettingsState: AccountSettingsState,
+    account: MobileAccount,
+    filesRepository: FilesRepository?,
+    filesActions: MobileFilesActionsController?,
+): MobilePlayedRules {
+    val playedThreshold = accountSettingsState.playedThreshold()
+    val canMarkPlayed = account.inactiveNotice == null
+    val resumeOn = accountSettingsState.confirmedResumePlayback() == true
+    return remember(playedThreshold, canMarkPlayed, resumeOn, filesRepository, filesActions) {
+        MobilePlayedRules(
+            threshold = playedThreshold,
+            canMarkPlayed = canMarkPlayed,
+            details = filesRepository?.let { repository -> repository::resolveItem },
+            heal = filesActions?.takeIf { resumeOn }?.let { actions -> { item -> actions.setWatched(item, true) } },
+        )
+    }
+}
+
+@Composable
 private fun RecordOpenedVideos(controller: PlaybackController, continueWatching: ContinueWatching) {
     LaunchedEffect(controller, continueWatching) {
         controller.state.map { it.target }.distinctUntilChanged().collect { target ->
-            if (target.mediaType == PlaybackMediaType.VIDEO) {
-                continueWatching.opened(target.fileId, target.name, target.durationSeconds)
+            val type = when (target.mediaType) {
+                PlaybackMediaType.VIDEO -> PutioFileType.VIDEO
+                PlaybackMediaType.AUDIO -> PutioFileType.AUDIO
             }
+            continueWatching.opened(target.fileId, target.name, target.durationSeconds, type)
         }
     }
 }

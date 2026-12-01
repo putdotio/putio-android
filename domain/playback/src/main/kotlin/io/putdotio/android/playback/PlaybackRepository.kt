@@ -5,6 +5,10 @@ import io.putdotio.android.apiReason
 import io.putdotio.android.toPutioFailure
 import io.putdotio.android.toTransportFailure
 import io.putdotio.android.files.FilesItemId
+import io.putdotio.android.files.PLAYED_START_FROM_SECONDS
+import io.putdotio.android.files.PlayedThreshold
+import io.putdotio.android.files.isPlayedMark
+import io.putdotio.android.files.savedPosition
 import io.putdotio.android.files.loadMediaAccount
 import io.putdotio.android.settings.StreamingMethod
 import io.putdotio.sdk.PutioClient
@@ -144,11 +148,17 @@ public sealed interface PlaybackNextResult {
     ) : PlaybackNextResult
 }
 
+internal class PlaybackFiles(
+    val loadFile: suspend (Long) -> PutioFile = { error("File lookup is not configured") },
+    val loadDuration: suspend (Long) -> Double? = { null },
+    val markPlayed: suspend (Long) -> Unit = {},
+)
+
 internal class SdkPlaybackRepository internal constructor(
     private val playbackPreference: () -> PlaybackPreference,
     private val loadAccount: suspend () -> AccountInfo,
     private val resolvePlayback: suspend (PlaybackRequest) -> io.putdotio.sdk.files.PlaybackResolution,
-    private val loadFile: suspend (Long) -> PutioFile = { error("File lookup is not configured") },
+    private val files: PlaybackFiles = PlaybackFiles(),
     private val listFolder: suspend (Long, FilesListQuery) -> FilesListResponse = { _, _ ->
         error("Folder listing is not configured")
     },
@@ -173,12 +183,31 @@ internal class SdkPlaybackRepository internal constructor(
                 }
             }
         },
-        loadFile = { fileId ->
-            client.files.get(
-                fileId,
-                FileDetailsQuery(mp4Size = false, startFrom = false, streamUrl = false, mp4StreamUrl = false),
-            )
-        },
+        files = PlaybackFiles(
+            loadFile = { fileId ->
+                client.files.get(
+                    fileId,
+                    FileDetailsQuery(mp4Size = false, startFrom = false, streamUrl = false, mp4StreamUrl = false),
+                )
+            },
+            loadDuration = { fileId ->
+                client.files.get(
+                    fileId,
+                    FileDetailsQuery(
+                        mp4Size = false,
+                        startFrom = false,
+                        streamUrl = false,
+                        mp4StreamUrl = false,
+                        videoMetadata = true,
+                        mediaMetadata = true,
+                    ),
+                ).let { it.mediaMetadata ?: it.videoMetadata }?.duration
+            },
+            markPlayed = { fileId ->
+                client.files.setStartFrom(fileId, PLAYED_START_FROM_SECONDS)
+                Unit
+            },
+        ),
         listFolder = client.files::list,
         continueListing = client.files::continueList,
     )
@@ -209,16 +238,10 @@ internal class SdkPlaybackRepository internal constructor(
                     maxSubtitleCount = if (hideSubtitles) 0 else null,
                 ),
             )
-            val ready = resolution.toAppResolution(account.settings.useStartFrom, hideSubtitles)
+            val threshold = PlayedThreshold.fromServer(account.settings.playedThresholdPercent)
+            val ready = resolution.toAppResolution(account.settings.useStartFrom, hideSubtitles, threshold)
             PlaybackRepositoryResult.Success(
-                if (ready is PlaybackResolution.Ready && target.needsDuration()) {
-                    ready.copy(
-                        durationSeconds = ready.source.mediaInfo?.format?.duration?.takeIf { it.isFinite() && it > 0.0 }
-                            ?: videoDuration(target.fileId.value),
-                    )
-                } else {
-                    ready
-                },
+                if (ready is PlaybackResolution.Ready) settlePlayed(target, ready) else ready,
             )
         } catch (error: CancellationException) {
             throw error
@@ -253,17 +276,25 @@ internal class SdkPlaybackRepository internal constructor(
             PlaybackRepositoryResult.Failure(PlaybackFailure.Putio(PutioFailure.Unexpected(unexpected)))
         }
 
-    /**
-     * Single-file reads omit `video_metadata`; listing the file returns it as the parent. A
-     * failed lookup leaves the duration unknown, so the saved position is offered as before;
-     * an optional read must not fail the playback it only refines.
-     */
+    private suspend fun settlePlayed(
+        target: PlaybackTarget,
+        ready: PlaybackResolution.Ready,
+    ): PlaybackResolution.Ready {
+        val duration = target.durationSeconds
+            ?: ready.source.mediaInfo?.format?.duration?.takeIf { it.isFinite() && it > 0.0 }
+            ?: optional { files.loadDuration(target.fileId.value) }?.takeIf { it.isFinite() && it > 0.0 }
+        val settled = ready.copy(durationSeconds = duration.takeIf { target.durationSeconds == null })
+            .withPlayedState(duration)
+        if (settled.playedAtOpen && savedPosition(ready.source.startFromSeconds) != null) {
+            optional { files.markPlayed(target.fileId.value) }
+        }
+        return settled
+    }
+
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
-    private suspend fun videoDuration(fileId: Long): Double? =
+    private suspend fun <T> optional(block: suspend () -> T): T? =
         try {
-            listFolder(fileId, FilesListQuery(perPage = 1)).parent
-                ?.takeIf { it.id == fileId }
-                ?.videoMetadata?.duration?.takeIf { it.isFinite() && it > 0.0 }
+            block()
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -302,7 +333,7 @@ internal class SdkPlaybackRepository internal constructor(
 
     private suspend fun currentFile(target: PlaybackTarget): PutioFile? =
         try {
-            loadFile(target.fileId.value)
+            files.loadFile(target.fileId.value)
         } catch (error: PutioException) {
             if (!error.hasHttpStatusCode(HTTP_NOT_FOUND)) throw error
             null
@@ -354,7 +385,6 @@ internal class SdkPlaybackRepository internal constructor(
                 perPage = AUTOPLAY_PAGE_SIZE,
                 fileType = fileType,
                 sortBy = "NAME_ASC",
-                videoMetadata = mediaType == PlaybackMediaType.VIDEO,
             ),
         )
         val folder = page.parent?.takeIf { it.id == parentId }
@@ -378,9 +408,6 @@ internal class SdkPlaybackRepository internal constructor(
     }
 }
 
-private fun PlaybackTarget.needsDuration(): Boolean =
-    durationSeconds == null && mediaType == PlaybackMediaType.VIDEO
-
 private fun PlaybackMediaType.fileType(): PutioFileType =
     when (this) {
         PlaybackMediaType.VIDEO -> PutioFileType.VIDEO
@@ -392,7 +419,6 @@ private fun PutioFile.toPlaybackTarget(mediaType: PlaybackMediaType): PlaybackTa
         fileId = FilesItemId(id),
         name = name,
         mediaType = mediaType,
-        durationSeconds = videoMetadata?.duration?.takeIf { it.isFinite() && it > 0.0 },
         posterUrl = screenshot?.takeIf(String::isNotBlank),
     )
 
@@ -479,10 +505,11 @@ internal class UncastableSourceException : IllegalStateException("This source ca
 private fun io.putdotio.sdk.files.PlaybackResolution.toAppResolution(
     useStartFrom: Boolean,
     subtitlesHidden: Boolean,
+    playedThreshold: PlayedThreshold,
 ): PlaybackResolution =
     when (this) {
         is io.putdotio.sdk.files.PlaybackResolution.Ready ->
-            PlaybackResolution.Ready(source, useStartFrom, subtitlesHidden)
+            PlaybackResolution.Ready(source, useStartFrom, subtitlesHidden, playedThreshold = playedThreshold)
         is io.putdotio.sdk.files.PlaybackResolution.Conversion -> PlaybackResolution.Conversion(state)
         is io.putdotio.sdk.files.PlaybackResolution.Unsupported -> PlaybackResolution.Unsupported(fileType)
     }
@@ -495,7 +522,18 @@ public sealed interface PlaybackResolution {
         val durationSeconds: Double? = null,
         val offline: Boolean = false,
         val switchedToConverted: Boolean = false,
-    ) : PlaybackResolution
+        val playedThreshold: PlayedThreshold = PlayedThreshold.DEFAULT,
+        val playedAtOpen: Boolean = false,
+    ) : PlaybackResolution {
+        public fun withPlayedState(durationSeconds: Double?): Ready {
+            if (!useStartFrom) return this
+            val start = source.startFromSeconds
+            val saved = savedPosition(start)
+            val played = isPlayedMark(start) || saved?.let { playedThreshold.reached(it, durationSeconds) } == true
+            val resume = saved.takeUnless { played } ?: 0.0
+            return copy(source = source.copy(startFromSeconds = resume), playedAtOpen = played)
+        }
+    }
 
     public data class Conversion(
         val state: PlaybackConversionState,

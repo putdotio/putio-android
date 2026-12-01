@@ -3,7 +3,9 @@ package io.putdotio.android.playback
 import android.os.Bundle
 import android.os.Looper
 import androidx.media3.common.MediaItem
+import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.Player as Media3Player
 import java.io.Closeable
@@ -28,7 +30,7 @@ public fun MediaItem.withReportingLease(token: String): MediaItem {
 public class PlaybackPositionObserver(
     private val player: Media3Player,
     parentScope: CoroutineScope,
-    private val submit: (String, Long) -> Unit,
+    private val submit: (String, PlaybackPositionReport) -> Unit,
 ) : Closeable {
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
     private var ticker: Job? = null
@@ -47,7 +49,11 @@ public class PlaybackPositionObserver(
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Media3Player.STATE_ENDED || playbackState == Media3Player.STATE_IDLE) flush()
+            when (playbackState) {
+                Media3Player.STATE_ENDED -> report(PlaybackSessionEnd.Ended)
+                Media3Player.STATE_IDLE -> flush()
+                Media3Player.STATE_BUFFERING, Media3Player.STATE_READY -> Unit
+            }
             updateTicker()
         }
 
@@ -67,7 +73,12 @@ public class PlaybackPositionObserver(
                 reason == Media3Player.DISCONTINUITY_REASON_AUTO_TRANSITION
             if (itemChanged) {
                 cancelSeekSave()
-                submitPosition(oldLease, oldPosition.positionMs)
+                val end = if (reason == Media3Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                    PlaybackSessionEnd.Ended
+                } else {
+                    PlaybackSessionEnd.Stopped
+                }
+                submitPosition(oldLease, oldPosition.positionMs, windowDurationMillis(oldPosition.mediaItemIndex), end)
                 if (newPosition.mediaItem.reportingLease() != oldLease) startSeekLease = null
             } else if (reason == Media3Player.DISCONTINUITY_REASON_SEEK ||
                 reason == Media3Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT
@@ -84,11 +95,20 @@ public class PlaybackPositionObserver(
         updateTicker()
     }
 
-    public fun flush() {
+    public fun flush(): Unit = report(PlaybackSessionEnd.Stopped)
+
+    private fun report(end: PlaybackSessionEnd?) {
         if (closed) return
         checkApplicationLooper()
         cancelSeekSave()
-        submitPosition(player.currentMediaItem.reportingLease(), player.currentPosition)
+        val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0L }
+        submitPosition(player.currentMediaItem.reportingLease(), player.currentPosition, duration, end)
+    }
+
+    private fun windowDurationMillis(index: Int): Long? {
+        val timeline = player.currentTimeline
+        if (index !in 0 until timeline.windowCount) return null
+        return timeline.getWindow(index, Timeline.Window()).durationMs.takeIf { it != C.TIME_UNSET && it > 0L }
     }
 
     override fun close() {
@@ -114,7 +134,7 @@ public class PlaybackPositionObserver(
                 while (isActive) {
                     delay(POSITION_REPORT_INTERVAL_MILLIS)
                     checkApplicationLooper()
-                    if (player.isPlaying && seekSave == null) flush()
+                    if (player.isPlaying && seekSave == null) report(end = null)
                 }
             }
         }
@@ -127,7 +147,7 @@ public class PlaybackPositionObserver(
             checkApplicationLooper()
             seekSave = null
             val lease = player.currentMediaItem.reportingLease()
-            if (lease != null && lease == startSeekLease) submitPosition(lease, 0L) else flush()
+            if (lease != null && lease == startSeekLease) submitPosition(lease, 0L) else report(end = null)
         }
     }
 
@@ -143,13 +163,19 @@ public class PlaybackPositionObserver(
         seekSave = null
     }
 
-    private fun submitPosition(lease: String?, positionMillis: Long) {
+    private fun submitPosition(
+        lease: String?,
+        positionMillis: Long,
+        durationMillis: Long? = null,
+        end: PlaybackSessionEnd? = null,
+    ) {
         if (lease.isNullOrBlank()) return
-        if (positionMillis >= MIN_SAVED_POSITION_MILLIS) {
+        val report = PlaybackPositionReport(positionMillis, durationMillis, end)
+        if (positionMillis >= MIN_SAVED_POSITION_MILLIS || end == PlaybackSessionEnd.Ended) {
             if (lease == startSeekLease) startSeekLease = null
-            submit(lease, positionMillis)
+            submit(lease, report)
         } else if (lease == startSeekLease) {
-            submit(lease, positionMillis)
+            submit(lease, report)
         }
     }
 

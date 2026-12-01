@@ -124,6 +124,7 @@ internal enum class TvAccountGroup(@StringRes val label: Int, @DrawableRes val i
 
 internal enum class TvAccountSheet {
     Proxy,
+    PlayedAfter,
     PlaybackMethod,
     DefaultSort,
     PrivacyPolicy,
@@ -151,6 +152,7 @@ private object RowKey {
     const val AUTOPLAY = "autoplay"
     const val PLAYBACK_METHOD = "playback-method"
     const val PROXY = "proxy"
+    const val PLAYED_AFTER = "played-after"
     const val SHOW_SUBTITLES = "show-subtitles"
     const val PICK_SUBTITLES = "pick-subtitles"
     const val DIAGNOSTICS = "diagnostics"
@@ -526,6 +528,14 @@ private fun TvAccountSheets(
                 returnFocus = returnFocus(RowKey.PROXY),
             )
         }
+        TvAccountSheet.PlayedAfter -> if (settings != null) {
+            TvPlayedThresholdSheet(
+                selected = settings.playedThreshold,
+                onSelect = { change(AccountSettingsChange.PlayedAfter(it)) },
+                onDismiss = onClose,
+                returnFocus = returnFocus(RowKey.PLAYED_AFTER),
+            )
+        }
         TvAccountSheet.PlaybackMethod -> if (config != null) {
             TvPlaybackMethodSheet(
                 selected = config.streamingMethod,
@@ -764,6 +774,25 @@ private class TvAccountRowsScope(
                         },
                         modifier = Modifier.accountFocus(context, RowKey.RESUME),
                     )
+                }
+                if (preferences.resumePlayback) {
+                    add { segment ->
+                        TvSettingRow(
+                            title = stringResource(R.string.tv_account_played_after),
+                            icon = R.drawable.ic_ph_eye,
+                            segment = segment,
+                            onClick = { if (settingsControls) open(TvAccountSheet.PlayedAfter, RowKey.PLAYED_AFTER) },
+                            modifier = Modifier.accountFocus(context, RowKey.PLAYED_AFTER),
+                        ) { focused ->
+                            val label = tvPlayedThresholdLabel(preferences.playedThreshold)
+                            val value = if (preferences.playedThreshold.percent == 0) {
+                                AnnotatedString(label)
+                            } else {
+                                AnnotatedString(label, listOf(AnnotatedString.Range(monoSpan(), 0, label.length)))
+                            }
+                            TvSettingValue(value, focused)
+                        }
+                    }
                 }
             }
             config?.let { preferences ->
@@ -1289,6 +1318,7 @@ private val LIBRARY_KEYS = mapOf(
 )
 private val PLAYBACK_KEYS = mapOf(
     AccountSettingsKey.ResumePlayback to RowKey.RESUME,
+    AccountSettingsKey.PlayedThreshold to RowKey.PLAYED_AFTER,
     AccountSettingsKey.TunnelRoute to RowKey.PROXY,
 )
 private val SUBTITLE_KEYS = mapOf(

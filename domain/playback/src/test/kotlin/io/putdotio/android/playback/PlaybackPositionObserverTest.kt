@@ -238,10 +238,10 @@ class PlaybackPositionObserverTest {
         player.replace("first", 40_000L)
         val (observer, snapshots) = observe(player)
         player.seekTo(500L)
-        player.adjust(2_000L)
+        player.adjust(6_000L)
         advanceTimeBy(1_001L)
         runCurrent()
-        assertEquals(listOf("first" to 2_000L), snapshots)
+        assertEquals(listOf("first" to 6_000L), snapshots)
         observer.close()
         player.release()
     }
@@ -320,12 +320,28 @@ class PlaybackPositionObserverTest {
         player.release()
     }
 
+    @Test
+    fun completionReportsAnEndedSessionAndAPauseAStoppedOne() = runTest {
+        val player = PositionPlayer()
+        player.replace("first", 60_000L)
+        player.play()
+        val reports = mutableListOf<PlaybackPositionReport>()
+        val observer = PlaybackPositionObserver(player, backgroundScope) { _, report -> reports += report }
+        runCurrent()
+        player.pause()
+        assertEquals(PlaybackSessionEnd.Stopped, reports.last().end)
+        player.end()
+        assertEquals(PlaybackSessionEnd.Ended, reports.last().end)
+        observer.close()
+        player.release()
+    }
+
     private fun TestScope.observe(
         player: PositionPlayer,
     ): Pair<PlaybackPositionObserver, MutableList<Pair<String, Long>>> {
         val snapshots = mutableListOf<Pair<String, Long>>()
-        val observer = PlaybackPositionObserver(player, backgroundScope) { lease, position ->
-            snapshots += lease to position
+        val observer = PlaybackPositionObserver(player, backgroundScope) { lease, report ->
+            snapshots += lease to report.positionMillis
         }
         return observer to snapshots
     }

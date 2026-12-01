@@ -228,12 +228,10 @@ class TvAutoplayProofTest {
                 override suspend fun save(change: AndroidAppConfigChange) = PutioResult.Success(Unit)
             },
             watchedRepository = object : FilesWatchedRepository {
-                override suspend fun setPosition(itemId: FilesItemId, seconds: Double) =
+                override suspend fun markPlayed(itemId: FilesItemId) =
                     PutioResult.Success(Unit)
 
                 override suspend fun clearPosition(itemId: FilesItemId) = PutioResult.Success(Unit)
-
-                override suspend fun clearPositions(itemIds: List<FilesItemId>) = PutioResult.Success(Unit)
             },
             streamUrls = FilesStreamUrls { FilesStreamUrlResult.DownloadTokenUnavailable },
             filesItemResolver = object : FilesItemResolver {

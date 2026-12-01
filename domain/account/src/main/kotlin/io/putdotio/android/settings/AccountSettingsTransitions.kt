@@ -2,14 +2,14 @@ package io.putdotio.android.settings
 
 import io.putdotio.android.PutioFailure
 
-internal fun AccountSettingsState.retryLoad(): AccountSettingsTransition {
+internal fun AccountSettingsState.loadAgain(reload: Boolean): AccountSettingsTransition {
     val failed = content as? AccountSettingsContent.Failed
-    if (
-        failed == null ||
-        failed.failure.putioFailure is PutioFailure.AuthenticationRequired
-    ) {
-        return AccountSettingsTransition(this, consumed = false)
+    val allowed = if (reload) {
+        content is AccountSettingsContent.Ready && mutation !is AccountSettingsMutation.Saving
+    } else {
+        failed != null && failed.failure.putioFailure !is PutioFailure.AuthenticationRequired
     }
+    if (!allowed) return AccountSettingsTransition(this, consumed = false)
     val requestId = nextRequestId()
     return AccountSettingsTransition(
         state =

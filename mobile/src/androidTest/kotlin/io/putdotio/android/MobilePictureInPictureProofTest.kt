@@ -359,11 +359,12 @@ private class PictureInPictureProofPlayerFactory(private val lease: String) : Mo
             )
         }
 
-    override fun reportableItem(item: MediaItem, useStartFrom: Boolean): MediaItem = item.withReportingLease(lease)
+    override fun reportableItem(item: MediaItem, useStartFrom: Boolean, playedAtOpen: Boolean): MediaItem =
+        item.withReportingLease(lease)
 
     override fun observePositions(context: Context, player: Player): Closeable {
         val scope = MainScope()
-        val observer = PlaybackPositionObserver(player, scope) { _, position -> reported += position }
+        val observer = PlaybackPositionObserver(player, scope) { _, report -> reported += report.positionMillis }
         return Closeable {
             observer.close()
             scope.cancel()

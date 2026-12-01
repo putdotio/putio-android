@@ -545,9 +545,8 @@ class TvPlaybackServiceTest {
             settingsRepository = resumeEnabledSettingsRepository(),
             appConfigRepository = defaultAppConfigRepository(),
             watchedRepository = object : FilesWatchedRepository {
-                override suspend fun setPosition(itemId: FilesItemId, seconds: Double) = onWatchedWrite()
+                override suspend fun markPlayed(itemId: FilesItemId) = onWatchedWrite()
                 override suspend fun clearPosition(itemId: FilesItemId) = error("unused")
-                override suspend fun clearPositions(itemIds: List<FilesItemId>) = error("unused")
             },
             streamUrls = FilesStreamUrls { FilesStreamUrlResult.DownloadTokenUnavailable },
             filesItemResolver = object : FilesItemResolver {

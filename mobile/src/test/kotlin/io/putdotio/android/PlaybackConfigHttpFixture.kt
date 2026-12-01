@@ -90,7 +90,8 @@ internal class PlaybackConfigHttpFixture(
         const val FILE = """{
             "id":42,"name":"episode.mkv","parent_id":0,"size":42,
             "created_at":"2026-09-01T00:00:00Z","file_type":"VIDEO",
-            "is_mp4_available":true,"need_convert":false,"start_from":0
+            "is_mp4_available":true,"need_convert":false,"start_from":0,
+            "media_info":{"format":{"duration":1200.0}}
         }"""
         const val ACCOUNT_RESPONSE = """{
             "status":"OK","info":{

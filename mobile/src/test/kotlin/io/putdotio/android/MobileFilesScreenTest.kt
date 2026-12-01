@@ -435,13 +435,13 @@ class MobileFilesScreenTest {
     }
 
     @Test
-    fun aRowTellsPartWayFromFinished() {
+    fun onlyAPlayedMarkShowsTheEye() {
         val partly = filesItem(1L, "partly.mkv", PutioFileType.VIDEO)
-            .copy(playback = FilesPlaybackProgress(90.0, 360.0))
+            .copy(playback = FilesPlaybackProgress(355.0, null))
         val finished = filesItem(5L, "finished.mkv", PutioFileType.VIDEO)
-            .copy(playback = FilesPlaybackProgress(355.0, 360.0))
+            .copy(playback = FilesPlaybackProgress(1.0, null))
         val unknown = filesItem(2L, "unknown.mp3", PutioFileType.AUDIO)
-            .copy(playback = FilesPlaybackProgress(5.0, null))
+            .copy(playback = FilesPlaybackProgress(1.0, null))
         val fresh = filesItem(3L, "fresh.mkv", PutioFileType.VIDEO).copy(playback = FilesPlaybackProgress(0.0, 100.0))
         val plain = filesItem(4L, "plain.txt")
         val items = listOf(partly, finished, unknown, fresh, plain)
@@ -450,11 +450,11 @@ class MobileFilesScreenTest {
         compose.awaitText("128 B")
         compose.onNode(hasText("partly.mkv") and hasText("128 B")).assertIsDisplayed()
         compose.onNode(hasText("partly.mkv") and hasContentDescription("25% watched")).assertDoesNotExist()
-        compose.onNode(hasText("partly.mkv") and hasContentDescription("Watched")).assertDoesNotExist()
-        compose.onNode(hasText("finished.mkv") and hasContentDescription("Watched")).assertIsDisplayed()
-        compose.onNode(hasText("unknown.mp3") and hasContentDescription("Watched")).assertIsDisplayed()
+        compose.onNode(hasText("partly.mkv") and hasContentDescription("Played")).assertDoesNotExist()
+        compose.onNode(hasText("finished.mkv") and hasContentDescription("Played")).assertIsDisplayed()
+        compose.onNode(hasText("unknown.mp3") and hasContentDescription("Played")).assertIsDisplayed()
         compose.onAllNodesWithTag(MOBILE_FILES_WATCHED_TAG, useUnmergedTree = true).assertCountEquals(2)
-        compose.onNode(hasText("fresh.mkv") and hasContentDescription("Watched")).assertDoesNotExist()
+        compose.onNode(hasText("fresh.mkv") and hasContentDescription("Played")).assertDoesNotExist()
     }
 
     @Test

@@ -37,6 +37,7 @@ import io.putdotio.android.PutioFailure
 import io.putdotio.android.R
 import io.putdotio.android.design.PutioRadius
 import io.putdotio.android.design.PutioTypeScale
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.settings.AccountSettingsRepositoryResult
 import io.putdotio.android.settings.TunnelRouteName
 import io.putdotio.android.settings.TunnelRouteOption
@@ -210,6 +211,37 @@ internal fun TvPlaybackMethodSheet(
         returnFocus = returnFocus,
     )
 }
+
+@Composable
+internal fun TvPlayedThresholdSheet(
+    selected: PlayedThreshold,
+    onSelect: (PlayedThreshold) -> Unit,
+    onDismiss: () -> Unit,
+    returnFocus: FocusRequester?,
+) {
+    TvChoiceSheet(
+        title = stringResource(R.string.tv_account_played_after),
+        choices = PlayedThreshold.choices(selected).map {
+            TvSheetChoice(
+                it,
+                tvPlayedThresholdLabel(it),
+                if (it == PlayedThreshold.DEFAULT) stringResource(R.string.tv_account_played_after_default) else null,
+            )
+        },
+        selected = selected,
+        onSelect = onSelect,
+        onDismiss = onDismiss,
+        returnFocus = returnFocus,
+    )
+}
+
+@Composable
+internal fun tvPlayedThresholdLabel(threshold: PlayedThreshold): String =
+    if (threshold.percent == 0) {
+        stringResource(R.string.tv_account_played_after_any)
+    } else {
+        stringResource(R.string.tv_account_played_after_percent, threshold.percent)
+    }
 
 @Composable
 internal fun TvQrSheet(

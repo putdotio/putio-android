@@ -15,6 +15,7 @@ import kotlinx.coroutines.withTimeout
 import java.io.Closeable
 import java.util.UUID
 import io.putdotio.android.PutioFailure
+import io.putdotio.android.files.PlayedThreshold
 
 @MainThread
 public class PlaybackPositionWriter(
@@ -31,13 +32,18 @@ public class PlaybackPositionWriter(
     private val mutableFailure = MutableStateFlow<PlaybackFailure?>(null)
     internal val failure = mutableFailure.asStateFlow()
 
-    public fun register(fileId: Long, authorized: () -> Boolean): String {
+    public fun register(
+        fileId: Long,
+        threshold: PlayedThreshold = PlayedThreshold.DEFAULT,
+        playedAtOpen: Boolean = false,
+        authorized: () -> Boolean,
+    ): String {
         check(!closed)
         require(fileId > 0L)
         leases.entries.removeAll { it.value.fileId == fileId }
         while (leases.size >= MAX_LEASES) leases.remove(leases.keys.first())
         val token = UUID.randomUUID().toString()
-        leases[token] = Lease(fileId, authorized)
+        leases[token] = Lease(fileId, authorized, threshold, rewatch = playedAtOpen)
         reconcile()
         return token
     }
@@ -58,9 +64,9 @@ public class PlaybackPositionWriter(
         return requests.withLock { block() }
     }
 
-    public fun offer(token: String, offeredMillis: Long) {
-        val lease = leases[token]?.takeIf { !closed && offeredMillis >= 0L && it.authorized() } ?: return
-        val positionMillis = offeredMillis.takeIf { it >= MIN_SAVED_POSITION_MILLIS } ?: 0L
+    public fun offer(token: String, report: PlaybackPositionReport) {
+        val lease = leases[token]?.takeIf { !closed && report.positionMillis >= 0L && it.authorized() }
+        val positionMillis = lease?.savedPosition(report) ?: return
         if (lease.delivery.covers(positionMillis)) return
         pending?.let { leases[it.token]?.settle(it.generation, it.attempt, Delivery.Unsent) }
         val snapshot = Snapshot(token, lease.fileId, positionMillis, lease.generation, ++attempts)
@@ -133,9 +139,27 @@ public class PlaybackPositionWriter(
     private class Lease(
         val fileId: Long,
         val authorized: () -> Boolean,
+        val threshold: PlayedThreshold,
+        var rewatch: Boolean,
         var delivery: Delivery = Delivery.Unsent,
         var generation: Int = 0,
     ) {
+        fun savedPosition(report: PlaybackPositionReport): Long? {
+            val offeredMillis = report.positionMillis
+            val played = report.end == PlaybackSessionEnd.Ended ||
+                report.end != null && threshold.reached(
+                    offeredMillis / MILLIS_PER_SECOND,
+                    report.durationMillis?.takeIf { it > 0L }?.let { it / MILLIS_PER_SECOND },
+                )
+            if (!played && offeredMillis >= REWATCH_SAVE_AFTER_MILLIS) rewatch = false
+            return when {
+                played -> PLAYED_POSITION_MILLIS
+                rewatch && offeredMillis < REWATCH_SAVE_AFTER_MILLIS -> null
+                offeredMillis >= MIN_SAVED_POSITION_MILLIS -> offeredMillis
+                else -> 0L
+            }
+        }
+
         fun settle(snapshotGeneration: Int, attempt: Long, next: Delivery) {
             if (generation == snapshotGeneration && (delivery as? Delivery.Sending)?.attempt == attempt) {
                 delivery = next
@@ -170,6 +194,19 @@ private const val MAX_LEASES = 8
 private const val WRITE_TIMEOUT_MILLIS = 15_000L
 private const val MILLIS_PER_SECOND = 1_000.0
 private const val POSITION_DEDUP_MILLIS = 1_000L
-internal const val MIN_SAVED_POSITION_MILLIS = 1_000L
+internal const val MIN_SAVED_POSITION_MILLIS = 5_000L
+private const val PLAYED_POSITION_MILLIS = 1_000L
+private const val REWATCH_SAVE_AFTER_MILLIS = 60_000L
+
+public enum class PlaybackSessionEnd {
+    Stopped,
+    Ended,
+}
+
+public data class PlaybackPositionReport(
+    val positionMillis: Long,
+    val durationMillis: Long? = null,
+    val end: PlaybackSessionEnd? = null,
+)
 
 private fun sameSecond(a: Long, b: Long): Boolean = a / POSITION_DEDUP_MILLIS == b / POSITION_DEDUP_MILLIS

@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.tv.material3.Icon
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.R
 import io.putdotio.android.design.fileTypeIconRes
 import io.putdotio.android.files.FilesItem
@@ -44,7 +45,12 @@ internal data class TvFilesRowText(val meta: TvRowMeta, val label: String) {
     }
 }
 
-internal fun FilesItem.rowText(context: Context, place: TvFilesRowPlace, nowMillis: Long): TvFilesRowText {
+internal fun FilesItem.rowText(
+    context: Context,
+    place: TvFilesRowPlace,
+    nowMillis: Long,
+    threshold: PlayedThreshold = PlayedThreshold.DEFAULT,
+): TvFilesRowText {
     val where = when (place) {
         TvFilesRowPlace.Listing -> metaDate(context, nowMillis)
         is TvFilesRowPlace.SearchResult -> place.folderName
@@ -53,7 +59,8 @@ internal fun FilesItem.rowText(context: Context, place: TvFilesRowPlace, nowMill
         metaSize?.let { TvRowMetaPart(it, mono = true) },
         where?.let { TvRowMetaPart(it, shrinks = true) },
     )
-    return TvFilesRowText(TvRowMeta(parts, endsWithDot = showsWatched && parts.isNotEmpty()), rowLabel(context, place))
+    val meta = TvRowMeta(parts, endsWithDot = showsPlayed(threshold) && parts.isNotEmpty())
+    return TvFilesRowText(meta, rowLabel(context, place))
 }
 
 private fun FilesItem.rowLabel(context: Context, place: TvFilesRowPlace): String =
@@ -96,10 +103,10 @@ internal fun TvFilesRow(
             .testTag(TV_FILES_ROW_TAG),
     ) { secondary ->
         TvListRowMeta(text.meta, secondary)
-        if (item.showsWatched && text !== TvFilesRowText.Pending) {
+        if (item.showsPlayed(LocalTvPlayedRules.current.threshold) && text !== TvFilesRowText.Pending) {
             Icon(
                 painter = painterResource(R.drawable.ic_ph_eye),
-                contentDescription = stringResource(R.string.tv_files_watched),
+                contentDescription = stringResource(R.string.tv_files_played),
                 tint = secondary,
                 modifier = Modifier.size(TV_LIST_ROW_META_ICON),
             )

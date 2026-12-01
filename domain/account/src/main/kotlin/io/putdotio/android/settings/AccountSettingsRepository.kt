@@ -3,6 +3,7 @@ package io.putdotio.android.settings
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.apiReason
 import io.putdotio.android.files.FilesSort
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.findPutioApiException
 import io.putdotio.android.toScopedFailure
 import io.putdotio.sdk.PutioClient
@@ -76,6 +77,8 @@ public class SdkAccountSettingsRepository(
                 is AccountSettingsChange.Route ->
                     saveSettings(AccountSettingsPatch(tunnelRouteName = change.name.value))
                 is AccountSettingsChange.Sort -> saveSettings(AccountSettingsPatch(sortBy = change.sort.apiValue))
+                is AccountSettingsChange.PlayedAfter ->
+                    saveSettings(AccountSettingsPatch(playedThresholdPercent = change.threshold.percent))
                 is AccountSettingsChange.Toggle -> saveSettings(change.toPatch())
             }
         }
@@ -146,6 +149,7 @@ private fun AccountSettings.toPreferences(): AccountSettingsPreferences =
         diagnosticsEnabled = diagnosticsEnabled,
         productAnalyticsEnabled = productAnalyticsEnabled,
         nextEpisode = nextEpisode,
+        playedThreshold = PlayedThreshold.fromServer(playedThresholdPercent),
     )
 
 private fun AccountSettingsChange.Toggle.toPatch(): AccountSettingsPatch =
@@ -158,6 +162,7 @@ private fun AccountSettingsChange.Toggle.toPatch(): AccountSettingsPatch =
         AccountSettingsKey.Diagnostics -> AccountSettingsPatch(diagnosticsEnabled = enabled)
         AccountSettingsKey.ProductAnalytics -> AccountSettingsPatch(productAnalyticsEnabled = enabled)
         AccountSettingsKey.TunnelRoute,
+        AccountSettingsKey.PlayedThreshold,
         AccountSettingsKey.DefaultSort,
         AccountSettingsKey.FolderSorts,
         -> error("$key is not a toggle")

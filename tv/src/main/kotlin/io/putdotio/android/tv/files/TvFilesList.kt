@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.first
 @Composable
 internal fun rememberTvFilesRowText(items: List<FilesItem>): RowText<FilesItem, TvFilesRowText> {
     val context = LocalContext.current
+    val threshold = LocalTvPlayedRules.current.threshold
     return rememberRowText(
         items,
         context,
@@ -61,7 +62,7 @@ internal fun rememberTvFilesRowText(items: List<FilesItem>): RowText<FilesItem, 
         placeholder = TvFilesRowText.Pending,
         everyMinute = true,
     ) {
-        it.rowText(context, TvFilesRowPlace.Listing, System.currentTimeMillis())
+        it.rowText(context, TvFilesRowPlace.Listing, System.currentTimeMillis(), threshold)
     }
 }
 

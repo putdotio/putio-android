@@ -24,6 +24,7 @@ import io.putdotio.android.files.FilesDeleteMode
 import io.putdotio.android.files.FilesStreamUrlResult
 import io.putdotio.android.files.FilesStreamUrls
 import io.putdotio.android.files.FilesWatchedRepository
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.files.StubFilesRepository
 import io.putdotio.android.history.HistoryContent
 import io.putdotio.android.history.HistoryEvent
@@ -111,7 +112,6 @@ class TvSessionViewModelTest {
     private val playbackRepository = FakePlaybackRepository()
     private var appConfigPreferences = AndroidAppConfigPreferences()
     private val listedItems = mutableMapOf<FilesItemId, FilesItem>()
-    private val heldListings = mutableMapOf<FilesItemId, CompletableDeferred<Unit>>()
     private var historyItems = emptyList<HistoryItem>()
     private var rootPages = emptyList<FilesPage>()
     private var streamResult: (FilesItemId) -> FilesStreamUrlResult = {
@@ -120,7 +120,6 @@ class TvSessionViewModelTest {
     private val dependencies = TvSessionDependencies(
         filesRepository = object : StubFilesRepository() {
             override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> {
-                heldListings[folderId]?.await()
                 rootPages.firstOrNull()?.takeIf { folderId == FilesFolder.Root.id }?.let {
                     return PutioResult.Success(it)
                 }
@@ -268,12 +267,12 @@ class TvSessionViewModelTest {
     }
 
     @Test
-    fun `marking watched writes the duration and the listing row follows`() = runTest {
+    fun `marking played writes the played mark and unplayed clears it`() = runTest {
         val viewModel = TvSessionViewModel(auth)
         val session = checkNotNull(viewModel.sessionFor(account(), TvAuthSessionId(1), dependencies))
         val video = streamItem.copy(playback = FilesPlaybackProgress(0.0, 120.0))
         session.setWatched(video, watched = true)
-        assertEquals(listOf(FilesItemId(9) to 120.0), watched.calls)
+        assertEquals(listOf(FilesItemId(9) to 1.0), watched.calls)
         assertNull(session.fileActionFailure.value)
 
         session.setWatched(video.copy(playback = FilesPlaybackProgress(120.0, 120.0)), watched = false)
@@ -521,16 +520,15 @@ class TvSessionViewModelTest {
     }
 
     @Test
-    fun `a media pick plays over its pane with the duration its own listing carries`() {
+    fun `a media pick plays over its pane at once`() {
         val session = checkNotNull(TvSessionViewModel(auth).sessionFor(account(), TvAuthSessionId(1), dependencies))
         val filesBefore = session.files.state.value
         val clip = media(9, "clip.mp4", PutioFileType.VIDEO)
-        listedItems[clip.id] = clip.copy(playback = FilesPlaybackProgress(0.0, 840.0))
 
         assertEquals(TvExternalOpen.PLAYING, session.openExternal(clip, FilesOpenOrigin.SEARCH))
 
         val target = checkNotNull(session.playback.value).state.value.target
-        assertEquals(PlaybackTarget(clip.id, "clip.mp4", PlaybackMediaType.VIDEO, 840.0), target)
+        assertEquals(PlaybackTarget(clip.id, "clip.mp4", PlaybackMediaType.VIDEO), target)
         assertSame("Files keeps its location", filesBefore, session.files.state.value)
     }
 
@@ -543,21 +541,6 @@ class TvSessionViewModelTest {
 
         assertEquals(PlaybackTarget(FilesItemId(10), "song.mp3", PlaybackMediaType.AUDIO),
             checkNotNull(session.playback.value).state.value.target)
-    }
-
-    @Test
-    fun `a newer pick in Files cancels media still waiting for its duration`() {
-        val session = checkNotNull(TvSessionViewModel(auth).sessionFor(account(), TvAuthSessionId(1), dependencies))
-        val clip = media(9, "clip.mp4", PutioFileType.VIDEO)
-        val listing = CompletableDeferred<Unit>().also { heldListings[clip.id] = it }
-
-        assertEquals(TvExternalOpen.PLAYING, session.openExternal(clip, FilesOpenOrigin.SEARCH))
-        assertEquals(TvExternalOpen.IN_FILES,
-            session.openExternal(media(44, "Documents", PutioFileType.FOLDER), FilesOpenOrigin.SEARCH))
-        listing.complete(Unit)
-
-        assertNull(session.playback.value)
-        assertEquals(FilesItemId(44), session.files.state.value.current.folder.id)
     }
 
     @Test
@@ -638,7 +621,7 @@ class TvSessionViewModelTest {
     }
 
     @Test
-    fun `a finished video played without its duration starts over`() = runTest {
+    fun `a video past the played threshold starts over`() = runTest {
         playbackRepository.savedSeconds = 595.0
         val video = media(56, "Sintel.mkv", PutioFileType.VIDEO).copy(playback = FilesPlaybackProgress(595.0, null))
         playbackRepository.listedDurations[video.id] = 600.0
@@ -648,8 +631,7 @@ class TvSessionViewModelTest {
 
         val started = checkNotNull(session.playback.value).state.value
         assertEquals(600.0, started.target.durationSeconds)
-        assertTrue(started.content is PlaybackContent.Ready)
-        assertEquals(0L, started.resumePositionMillis)
+        assertEquals(0.0, (started.content as PlaybackContent.Ready).source.startFromSeconds, 0.0)
     }
 
     @Test
@@ -717,7 +699,7 @@ class TvSessionViewModelTest {
         session.setWatched(video, watched = true)
 
         val media = TvWatchNextMedia(9L, "clip.mp4", 600.0, "https://api.put.io/screenshots/9.jpg", isVideo = true)
-        assertEquals(listOf(media to 120.0, media to 600.0), recorder.saved)
+        assertEquals(listOf(media to 120.0, media to 1.0), recorder.saved)
     }
 
     @Test
@@ -1060,7 +1042,7 @@ private class FakeWatchNextRecorder(
     val gone = mutableListOf<Long>()
     val reconciled = mutableListOf<String>()
 
-    override fun positionSaved(media: TvWatchNextMedia, positionSeconds: Double) {
+    override fun positionSaved(media: TvWatchNextMedia, positionSeconds: Double, threshold: PlayedThreshold) {
         saved += media to positionSeconds
     }
 
@@ -1070,6 +1052,7 @@ private class FakeWatchNextRecorder(
 
     override suspend fun reconcile(
         resolve: suspend (FilesItemId) -> PutioResult<FilesItem>,
+        threshold: PlayedThreshold,
     ): PutioFailure.AuthenticationRequired? {
         (resolve(FilesItemId(55)) as? PutioResult.Success)?.let { reconciled += it.value.name }
         return verdict
@@ -1090,18 +1073,13 @@ private class FakeWatchedRepository : FilesWatchedRepository {
     val calls = mutableListOf<Pair<FilesItemId, Double?>>()
     var failure: PutioFailure? = null
 
-    override suspend fun setPosition(itemId: FilesItemId, seconds: Double): PutioResult<Unit> {
-        calls += itemId to seconds
+    override suspend fun markPlayed(itemId: FilesItemId): PutioResult<Unit> {
+        calls += itemId to 1.0
         return failure?.let { PutioResult.Failure(it) } ?: PutioResult.Success(Unit)
     }
 
     override suspend fun clearPosition(itemId: FilesItemId): PutioResult<Unit> {
         calls += itemId to null
-        return failure?.let { PutioResult.Failure(it) } ?: PutioResult.Success(Unit)
-    }
-
-    override suspend fun clearPositions(itemIds: List<FilesItemId>): PutioResult<Unit> {
-        itemIds.forEach { calls += it to null }
         return failure?.let { PutioResult.Failure(it) } ?: PutioResult.Success(Unit)
     }
 }
@@ -1143,7 +1121,7 @@ private class FakePlaybackRepository : PlaybackRepository {
                 source(target.fileId.value),
                 useStartFrom = savedSeconds > 0.0,
                 durationSeconds = duration,
-            ),
+            ).withPlayedState(target.durationSeconds ?: duration),
         )
     }
 

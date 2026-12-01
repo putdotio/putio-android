@@ -87,6 +87,7 @@ internal fun AccountSettingsChange.analyticsEvent(): AnalyticsEvent.SettingsChan
             AccountSettingsKey.AutoSelectSubtitles -> Setting.DontAutoSelectSubtitles to SettingValue.of(!enabled)
             AccountSettingsKey.ResumePlayback -> Setting.UseStartFrom to SettingValue.of(enabled)
             AccountSettingsKey.TunnelRoute,
+            AccountSettingsKey.PlayedThreshold,
             AccountSettingsKey.DefaultSort,
             AccountSettingsKey.FolderSorts,
             AccountSettingsKey.Diagnostics,
@@ -95,7 +96,9 @@ internal fun AccountSettingsChange.analyticsEvent(): AnalyticsEvent.SettingsChan
         }
         is AccountSettingsChange.Route -> Setting.TunnelRoute to SettingValue.Changed
         is AccountSettingsChange.Sort -> Setting.SortBy to SettingValue.Changed
-        AccountSettingsChange.ResetFolderSorts -> null
+        is AccountSettingsChange.PlayedAfter,
+        AccountSettingsChange.ResetFolderSorts,
+        -> null
     }?.let { (setting, value) -> AnalyticsEvent.SettingsChanged(setting, value) }
 
 internal fun AndroidAppConfigChange.analyticsEvent(): AnalyticsEvent.SettingsChanged? =

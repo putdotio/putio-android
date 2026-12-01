@@ -74,7 +74,7 @@ class SdkFilesRepositoryTest {
 
             assertEquals(0L, requestedFolder)
             assertEquals(50, requestedPageSize)
-            assertTrue(requestedVideoMetadata)
+            assertFalse(requestedVideoMetadata)
             assertEquals("  raw name.mkv  ", result.value.items.single().name)
             assertEquals(PutioFileType.VIDEO, result.value.items.single().type)
             assertEquals("2026-09-30T15:41:33", result.value.items.single().updatedAt)
@@ -390,13 +390,17 @@ class SdkFilesRepositoryTest {
             startFrom = 90.0, videoMetadata = PutioVideoMetadata(duration = 360.0),
         ).toFilesItem().playback
         assertEquals(FilesPlaybackProgress(90.0, 360.0), watched)
-        assertTrue(checkNotNull(watched).isWatched)
+        assertFalse(checkNotNull(watched).isPlayed(PlayedThreshold.DEFAULT))
+        assertEquals(90.0, watched.resumeSeconds(PlayedThreshold.DEFAULT))
+        assertNull(watched.resumeSeconds(PlayedThreshold(20)))
 
         val unknownDuration = sdkFile(2L, "b.mp3", PutioFileType.AUDIO).copy(startFrom = 5.0).toFilesItem().playback
         assertEquals(FilesPlaybackProgress(5.0, null), unknownDuration)
 
         val unwatched = sdkFile(3L, "c.mkv", PutioFileType.VIDEO).copy(startFrom = 0.0).toFilesItem().playback
-        assertEquals(false, checkNotNull(unwatched).isWatched)
+        assertEquals(false, checkNotNull(unwatched).isPlayed(PlayedThreshold.DEFAULT))
+        assertTrue(FilesPlaybackProgress(1.0, null).isPlayed(PlayedThreshold.DEFAULT))
+        assertNull(FilesPlaybackProgress(1.0, null).resumeSeconds(PlayedThreshold.DEFAULT))
         assertNull(sdkFile(4L, "d.mkv", PutioFileType.VIDEO).toFilesItem().playback)
         val neverPlayed = sdkFile(4L, "d.mkv", PutioFileType.VIDEO)
             .copy(videoMetadata = PutioVideoMetadata(duration = 120.0)).toFilesItem().playback

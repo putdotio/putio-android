@@ -1,7 +1,8 @@
 package io.putdotio.android.tv.watchnext
 
 import io.putdotio.android.files.FilesItem
-import io.putdotio.android.files.playbackFinishedAt
+import io.putdotio.android.files.PlayedThreshold
+import io.putdotio.android.files.savedPosition
 import io.putdotio.android.playback.PlaybackMediaType
 import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.sdk.files.PutioFileType
@@ -30,13 +31,17 @@ internal sealed interface TvWatchNextChange {
     data object None : TvWatchNextChange
 }
 
-internal fun watchNextChange(media: TvWatchNextMedia, positionSeconds: Double): TvWatchNextChange {
+internal fun watchNextChange(
+    media: TvWatchNextMedia,
+    positionSeconds: Double,
+    threshold: PlayedThreshold = PlayedThreshold.DEFAULT,
+): TvWatchNextChange {
     val duration = media.durationSeconds?.takeIf { it.isFinite() && it > 0.0 }
     return when {
         !media.isVideo -> TvWatchNextChange.None
-        !positionSeconds.isFinite() || positionSeconds <= 0.0 -> TvWatchNextChange.Remove(media.fileId)
+        savedPosition(positionSeconds) == null -> TvWatchNextChange.Remove(media.fileId)
         duration == null -> TvWatchNextChange.None
-        playbackFinishedAt(positionSeconds, duration) -> TvWatchNextChange.Remove(media.fileId)
+        threshold.reached(positionSeconds, duration) -> TvWatchNextChange.Remove(media.fileId)
         else -> TvWatchNextChange.Publish(
             TvWatchNextProgram(
                 fileId = media.fileId,

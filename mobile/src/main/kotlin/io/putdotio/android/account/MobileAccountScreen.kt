@@ -101,6 +101,7 @@ internal const val MOBILE_ACCOUNT_AVATAR_FALLBACK_TAG = "mobile-account-avatar-f
 internal const val MOBILE_ACCOUNT_STORAGE_PROGRESS_TAG = "mobile-account-storage-progress"
 internal const val MOBILE_ACCOUNT_SIGN_OUT_TAG = "mobile-account-sign-out"
 internal const val MOBILE_TUNNEL_ROUTE_ROW_TAG = "mobile-tunnel-route-row"
+internal const val MOBILE_PLAYED_THRESHOLD_ROW_TAG = "mobile-played-threshold-row"
 internal const val MOBILE_PLAYBACK_METHOD_ROW_TAG = "mobile-playback-method-row"
 internal const val MOBILE_PRIVACY_POLICY_ROW_TAG = "mobile-privacy-policy-row"
 internal const val MOBILE_RESET_SORTS_ROW_TAG = "mobile-reset-sorts-row"
@@ -193,7 +194,7 @@ internal fun MobileAccountScreen(
     )
 }
 
-private enum class AccountDialog { None, TrashOff, ResumeOff, ResetSorts, SignOut, Proxy, PlaybackMethod }
+private enum class AccountDialog { None, TrashOff, ResumeOff, ResetSorts, SignOut, Proxy, PlaybackMethod, PlayedAfter }
 
 private fun LazyListScope.libraryGroup(
     rows: AccountRows,
@@ -270,6 +271,9 @@ private fun LazyListScope.playbackItems(
                     rows.AccountSwitch(it, R.string.mobile_settings_resume_playback, R.drawable.ic_ph_play_circle,
                         AccountSettingsKey.ResumePlayback, preferences.resumePlayback)
                 }
+            },
+            settings?.takeIf { it.resumePlayback }?.let { preferences ->
+                SettingsRow { rows.PlayedAfter(it, preferences) }
             },
             config?.let { preferences -> SettingsRow { rows.AutoplayNext(it, preferences) } },
             config?.let { preferences -> SettingsRow { rows.RotateToLandscape(it, preferences) } },
@@ -404,33 +408,6 @@ private fun MobileAccountDialogs(
     }
     when (dialog) {
         AccountDialog.None -> Unit
-        AccountDialog.TrashOff -> if (settings != null) {
-            MobileConfirmDialog(
-                title = R.string.mobile_settings_trash_confirm_title,
-                message = R.string.mobile_settings_trash_confirm_message,
-                confirm = R.string.mobile_settings_turn_off,
-                onDismiss = onDismiss,
-                onConfirm = { change(AccountSettingsChange(AccountSettingsKey.Trash, enabled = false)) },
-            )
-        }
-        AccountDialog.ResumeOff -> if (settings != null) {
-            MobileConfirmDialog(
-                title = R.string.mobile_settings_resume_confirm_title,
-                message = R.string.mobile_settings_resume_confirm_message,
-                confirm = R.string.mobile_settings_turn_off,
-                onDismiss = onDismiss,
-                onConfirm = { change(AccountSettingsChange(AccountSettingsKey.ResumePlayback, enabled = false)) },
-            )
-        }
-        AccountDialog.ResetSorts -> if (settings != null) {
-            MobileConfirmDialog(
-                title = R.string.mobile_settings_reset_sorts_confirm_title,
-                message = R.string.mobile_settings_reset_sorts_confirm_message,
-                confirm = R.string.mobile_settings_reset,
-                onDismiss = onDismiss,
-                onConfirm = { change(AccountSettingsChange.ResetFolderSorts) },
-            )
-        }
         AccountDialog.SignOut -> MobileSignOutDialog(
             downloadsOnDeviceBytes = downloadsOnDeviceBytes,
             onDismiss = onDismiss,
@@ -439,14 +416,6 @@ private fun MobileAccountDialogs(
                 onSignOut(removeDownloads)
             },
         )
-        AccountDialog.Proxy -> if (settings != null) {
-            MobileTunnelRouteDialog(
-                selected = settings.tunnelRoute,
-                loadRoutes = loadTunnelRoutes,
-                onSelect = { change(AccountSettingsChange.Route(it)) },
-                onDismiss = onDismiss,
-            )
-        }
         AccountDialog.PlaybackMethod -> if (config != null) {
             MobilePlaybackMethodDialog(
                 selected = config.streamingMethod,
@@ -457,6 +426,54 @@ private fun MobileAccountDialogs(
                 onDismiss = onDismiss,
             )
         }
+        else -> if (settings != null) {
+            MobileSettingsDialog(dialog, settings, change, onDismiss, loadTunnelRoutes)
+        }
+    }
+}
+
+@Composable
+private fun MobileSettingsDialog(
+    dialog: AccountDialog,
+    settings: AccountSettingsPreferences,
+    change: (AccountSettingsChange) -> Unit,
+    onDismiss: () -> Unit,
+    loadTunnelRoutes: suspend () -> AccountSettingsRepositoryResult<List<TunnelRouteOption>>,
+) {
+    when (dialog) {
+        AccountDialog.TrashOff -> MobileConfirmDialog(
+            title = R.string.mobile_settings_trash_confirm_title,
+            message = R.string.mobile_settings_trash_confirm_message,
+            confirm = R.string.mobile_settings_turn_off,
+            onDismiss = onDismiss,
+            onConfirm = { change(AccountSettingsChange(AccountSettingsKey.Trash, enabled = false)) },
+        )
+        AccountDialog.ResumeOff -> MobileConfirmDialog(
+            title = R.string.mobile_settings_resume_confirm_title,
+            message = R.string.mobile_settings_resume_confirm_message,
+            confirm = R.string.mobile_settings_turn_off,
+            onDismiss = onDismiss,
+            onConfirm = { change(AccountSettingsChange(AccountSettingsKey.ResumePlayback, enabled = false)) },
+        )
+        AccountDialog.ResetSorts -> MobileConfirmDialog(
+            title = R.string.mobile_settings_reset_sorts_confirm_title,
+            message = R.string.mobile_settings_reset_sorts_confirm_message,
+            confirm = R.string.mobile_settings_reset,
+            onDismiss = onDismiss,
+            onConfirm = { change(AccountSettingsChange.ResetFolderSorts) },
+        )
+        AccountDialog.Proxy -> MobileTunnelRouteDialog(
+            selected = settings.tunnelRoute,
+            loadRoutes = loadTunnelRoutes,
+            onSelect = { change(AccountSettingsChange.Route(it)) },
+            onDismiss = onDismiss,
+        )
+        AccountDialog.PlayedAfter -> MobilePlayedThresholdDialog(
+            selected = settings.playedThreshold,
+            onSelect = { change(AccountSettingsChange.PlayedAfter(it)) },
+            onDismiss = onDismiss,
+        )
+        else -> Unit
     }
 }
 
@@ -653,6 +670,19 @@ private class AccountRows(
     }
 
     @Composable
+    fun PlayedAfter(segment: SettingsSegment, preferences: AccountSettingsPreferences) {
+        AccountChoice(
+            segment = segment,
+            title = R.string.mobile_settings_played_after,
+            icon = R.drawable.ic_ph_eye,
+            value = playedThresholdLabel(preferences.playedThreshold),
+            mono = preferences.playedThreshold.percent > 0,
+            onChoose = { onOpen(AccountDialog.PlayedAfter) },
+            tag = MOBILE_PLAYED_THRESHOLD_ROW_TAG,
+        ) { it is AccountSettingsChange.PlayedAfter }
+    }
+
+    @Composable
     fun Proxy(segment: SettingsSegment, preferences: AccountSettingsPreferences) {
         AccountChoice(
             segment = segment,
@@ -696,6 +726,7 @@ private class AccountRows(
         value: String,
         onChoose: () -> Unit,
         tag: String,
+        mono: Boolean = false,
         matches: (AccountSettingsChange) -> Boolean,
     ) {
         val mutation = settingsState.mutation
@@ -705,6 +736,7 @@ private class AccountRows(
             title = title,
             icon = icon,
             value = value,
+            mono = mono,
             enabled = settingsEnabled,
             saving = (mutation as? AccountSettingsMutation.Saving)?.change?.let(matches) == true,
             onChoose = onChoose,
@@ -762,6 +794,7 @@ private fun ChoiceSegment(
     onChoose: () -> Unit,
     tag: String,
     failure: (@Composable () -> Unit)?,
+    mono: Boolean = false,
 ) {
     MobileSettingsSegment(
         segment = segment,
@@ -771,7 +804,7 @@ private fun ChoiceSegment(
         MobileSettingsLine(
             title = stringResource(title),
             icon = icon,
-            trailing = settingsValue(value),
+            trailing = settingsValue(value, mono = mono),
             saving = saving,
         )
     }

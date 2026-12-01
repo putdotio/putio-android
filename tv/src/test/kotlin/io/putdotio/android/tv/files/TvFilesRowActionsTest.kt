@@ -88,7 +88,7 @@ class TvFilesRowActionsTest {
         compose.onNodeWithContentDescription("Play clip.mp4").assertIsFocused().performKeyInput { pressKey(Key.Menu) }
         compose.onNode(hasText("Play") and isFocused()).performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNode(hasText("Open in VLC") and isFocused()).performKeyInput { pressKey(Key.DirectionDown) }
-        compose.onNode(hasText("Mark as watched") and isFocused()).performKeyInput { pressCenter() }
+        compose.onNode(hasText("Mark as played") and isFocused()).performKeyInput { pressCenter() }
         assertEquals(listOf(2L to true), toggled)
         compose.onNodeWithContentDescription("Play clip.mp4").assertIsFocused().performKeyInput { pressKey(Key.Menu) }
         compose.onNode(hasText("Play") and isFocused()).performKeyInput {
@@ -487,7 +487,7 @@ class TvFilesRowActionsTest {
         compose.runOnIdle { trash = false }
         compose.onNodeWithContentDescription("notes.txt").assertIsFocused().performKeyInput { pressKey(Key.Menu) }
         compose.onNode(hasText("Delete permanently") and isFocused()).performKeyInput { pressCenter() }
-        compose.onAllNodesWithText("Mark as watched").assertCountEquals(0)
+        compose.onAllNodesWithText("Mark as played").assertCountEquals(0)
         compose.onNodeWithText("Delete 1 item permanently?").assertIsDisplayed()
         compose.runOnIdle { trash = true }
         compose.onAllNodesWithText("Delete 1 item permanently?").assertCountEquals(0)
@@ -495,16 +495,19 @@ class TvFilesRowActionsTest {
     }
 
     @Test
-    fun theWatchedToggleFollowsTheResumePointAndCanAlwaysClearAPosition() {
+    fun thePlayedToggleFollowsThePlayedMarkAndUnpaidAccountsCanOnlyClearIt() {
         val context = TvFilesActionContext(watchedToggleEnabled = true, trashEnabled = null, canDelete = false)
-        fun toggle(progress: FilesPlaybackProgress) =
-            item(2, "clip.mp4", PutioFileType.VIDEO, playback = progress).tvActions(context)
+        val unpaid = context.copy(played = TvPlayedRules(canMarkPlayed = false))
+        fun toggle(progress: FilesPlaybackProgress, on: TvFilesActionContext = context) =
+            item(2, "clip.mp4", PutioFileType.VIDEO, playback = progress).tvActions(on)
                 .filterIsInstance<TvFilesAction.SetWatched>()
 
         assertEquals(listOf(TvFilesAction.SetWatched(true)), toggle(FilesPlaybackProgress(30.0, 120.0)))
-        assertEquals(listOf(TvFilesAction.SetWatched(false)), toggle(FilesPlaybackProgress(120.0, 120.0)))
-        assertEquals(listOf(TvFilesAction.SetWatched(false)), toggle(FilesPlaybackProgress(30.0, null)))
-        assertEquals(emptyList<TvFilesAction>(), toggle(FilesPlaybackProgress(0.0, null)))
+        assertEquals(listOf(TvFilesAction.SetWatched(true)), toggle(FilesPlaybackProgress(120.0, 120.0)))
+        assertEquals(listOf(TvFilesAction.SetWatched(true)), toggle(FilesPlaybackProgress(0.0, null)))
+        assertEquals(listOf(TvFilesAction.SetWatched(false)), toggle(FilesPlaybackProgress(1.0, null)))
+        assertEquals(emptyList<TvFilesAction>(), toggle(FilesPlaybackProgress(0.0, null), unpaid))
+        assertEquals(listOf(TvFilesAction.SetWatched(false)), toggle(FilesPlaybackProgress(1.0, null), unpaid))
     }
 
     @Test
@@ -526,7 +529,7 @@ class TvFilesRowActionsTest {
         compose.onNode(hasText("Play") and isFocused()).performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNode(hasText("Open in VLC") and isFocused()).performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNode(hasText("Open in VLC") and isFocused()).assertExists()
-        compose.onAllNodesWithText("Mark as watched").assertCountEquals(0)
+        compose.onAllNodesWithText("Mark as played").assertCountEquals(0)
         compose.onAllNodesWithText("Move to trash").assertCountEquals(0)
     }
 

@@ -33,6 +33,7 @@ import io.putdotio.android.tv.TvDetailFact
 import io.putdotio.android.tv.TvDetailPrimarySkeleton
 import io.putdotio.android.tv.TvDetailTile
 import io.putdotio.android.tv.TvSheetOption
+import io.putdotio.android.tv.files.LocalTvPlayedRules
 import io.putdotio.android.tv.files.TvFilesAction
 import io.putdotio.android.tv.files.TvItemThumbnails
 import io.putdotio.android.tv.files.TvItemTile
@@ -135,7 +136,7 @@ private fun HistoryRows(
     val open = { fileId?.let(actions.onGoToFolder) ?: Unit }
     val primary = tvPrimaryAction(
         item = item,
-        resume = item.shownResume(actions.playback.resumePlayback, resume),
+        resume = item.shownResume(actions.playback.resumePlayback, resume, LocalTvPlayedRules.current.threshold),
         onOpenFolder = open,
         onPlay = { actions.playback.onPlay(item) },
         onOpenFile = open,

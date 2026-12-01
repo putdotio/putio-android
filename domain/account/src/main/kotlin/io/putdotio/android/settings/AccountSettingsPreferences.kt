@@ -5,6 +5,7 @@ internal fun AccountSettingsPreferences.matches(change: AccountSettingsChange): 
         is AccountSettingsChange.Toggle -> toggleValue(change.key) == change.enabled
         is AccountSettingsChange.Route -> tunnelRoute == change.name
         is AccountSettingsChange.Sort -> defaultSort == change.sort
+        is AccountSettingsChange.PlayedAfter -> playedThreshold == change.threshold
         AccountSettingsChange.ResetFolderSorts -> false
     }
 
@@ -13,6 +14,7 @@ internal fun AccountSettingsPreferences.applying(change: AccountSettingsChange):
         is AccountSettingsChange.Toggle -> applyingToggle(change)
         is AccountSettingsChange.Route -> copy(tunnelRoute = change.name)
         is AccountSettingsChange.Sort -> copy(defaultSort = change.sort)
+        is AccountSettingsChange.PlayedAfter -> copy(playedThreshold = change.threshold)
         AccountSettingsChange.ResetFolderSorts -> this
     }
 
@@ -26,6 +28,7 @@ private fun AccountSettingsPreferences.toggleValue(key: AccountSettingsKey): Boo
         AccountSettingsKey.Diagnostics -> diagnosticsEnabled
         AccountSettingsKey.ProductAnalytics -> productAnalyticsEnabled
         AccountSettingsKey.TunnelRoute,
+        AccountSettingsKey.PlayedThreshold,
         AccountSettingsKey.DefaultSort,
         AccountSettingsKey.FolderSorts,
         -> error("$key is not a toggle")
@@ -43,6 +46,7 @@ private fun AccountSettingsPreferences.applyingToggle(
         AccountSettingsKey.Diagnostics -> copy(diagnosticsEnabled = change.enabled)
         AccountSettingsKey.ProductAnalytics -> copy(productAnalyticsEnabled = change.enabled)
         AccountSettingsKey.TunnelRoute,
+        AccountSettingsKey.PlayedThreshold,
         AccountSettingsKey.DefaultSort,
         AccountSettingsKey.FolderSorts,
         -> error("${change.key} is not a toggle")

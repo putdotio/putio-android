@@ -2,7 +2,6 @@ package io.putdotio.android.playback
 
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.files.FilesItemId
-import io.putdotio.android.files.playbackFinishedAt
 import io.putdotio.android.settings.StreamingMethod
 import io.putdotio.sdk.files.PlaybackConversionState
 import io.putdotio.sdk.files.PlaybackSource
@@ -62,6 +61,7 @@ public sealed interface PlaybackContent {
         val useStartFrom: Boolean = false,
         val subtitlesHidden: Boolean = false,
         val offline: Boolean = false,
+        val playedAtOpen: Boolean = false,
     ) : PlaybackContent
 
     public data class FindingNext(
@@ -353,9 +353,7 @@ private fun PlaybackState.ready(resolution: PlaybackResolution.Ready): PlaybackT
         val awaiting = copy(
             content = PlaybackContent.AwaitingResume(resolution.source, resolution.subtitlesHidden, resolution.offline),
         )
-        if (playbackFinishedAt(resolution.source.startFromSeconds, target.durationSeconds)) {
-            awaiting.chooseResume(restart = true)
-        } else if (target.mediaType == PlaybackMediaType.AUDIO) {
+        if (target.mediaType == PlaybackMediaType.AUDIO) {
             awaiting.chooseResume(restart = false)
         } else {
             PlaybackTransition(awaiting)
@@ -368,6 +366,7 @@ private fun PlaybackState.ready(resolution: PlaybackResolution.Ready): PlaybackT
                     resolution.useStartFrom,
                     resolution.subtitlesHidden,
                     resolution.offline,
+                    resolution.playedAtOpen,
                 ),
             ),
         )

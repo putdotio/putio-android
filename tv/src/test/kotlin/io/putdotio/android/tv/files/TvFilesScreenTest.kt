@@ -74,7 +74,7 @@ class TvFilesScreenTest {
                         2,
                         "Tears of Steel.webm",
                         PutioFileType.VIDEO,
-                        playback = FilesPlaybackProgress(734.0, 734.0),
+                        playback = FilesPlaybackProgress(1.0, null),
                     ),
                     item(3, "notes.txt", PutioFileType.TEXT, sizeBytes = 1_137),
                     item(4, "Sintel.mkv", PutioFileType.VIDEO, playback = FilesPlaybackProgress(243.0, 888.0)),
@@ -85,7 +85,7 @@ class TvFilesScreenTest {
 
         compose.onNodeWithText("Your files").assertIsDisplayed()
         compose.onNodeWithContentDescription("Open tears_of_steel").assertIsFocused()
-        compose.onNodeWithContentDescription("Watched", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Played", useUnmergedTree = true).assertIsDisplayed()
         compose.onAllNodesWithText("33%", substring = true).assertCountEquals(0)
         compose.onNodeWithText("1.1 kB").assertIsDisplayed()
 
@@ -364,7 +364,7 @@ class TvFilesScreenTest {
         compose.onNodeWithTag(TV_FILES_DETAIL_PRIMARY_TAG).assert(hasText("Open"))
         compose.onNodeWithContentDescription("notes.txt").performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNodeWithText("49:49", substring = true).assertIsDisplayed()
-        compose.onAllNodesWithText("Watched", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("Played", substring = true).assertCountEquals(0)
         compose.onNodeWithContentDescription("Play Blue.Lights.S04E01.mkv").performKeyInput {
             pressKey(Key.DirectionRight)
         }
@@ -525,7 +525,7 @@ class TvFilesScreenTest {
         compose.onNode(hasText("Open in VLC") and hasClickAction()).assertIsFocused().performKeyInput {
             pressKey(Key.DirectionDown)
         }
-        compose.onNode(hasText("Mark as watched") and hasClickAction()).assertIsFocused().performKeyInput {
+        compose.onNode(hasText("Mark as played") and hasClickAction()).assertIsFocused().performKeyInput {
             pressCenter()
         }
 
@@ -533,7 +533,7 @@ class TvFilesScreenTest {
             assertEquals(listOf(true), toggled)
             assertEquals(emptyList<Long>(), opened)
         }
-        compose.onNode(hasText("Mark as watched") and hasClickAction()).assertIsFocused().performKeyInput {
+        compose.onNode(hasText("Mark as played") and hasClickAction()).assertIsFocused().performKeyInput {
             pressKey(Key.DirectionUp)
         }
         compose.onNode(hasText("Open in VLC") and hasClickAction()).assertIsFocused().performKeyInput {

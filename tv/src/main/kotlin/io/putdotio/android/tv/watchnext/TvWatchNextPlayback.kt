@@ -1,5 +1,6 @@
 package io.putdotio.android.tv.watchnext
 
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.playback.PlaybackController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -10,6 +11,7 @@ import kotlinx.coroutines.launch
 internal class TvWatchNextPlayback(
     private val recorder: TvWatchNextRecorder,
     private val scope: CoroutineScope,
+    private val threshold: () -> PlayedThreshold = { PlayedThreshold.DEFAULT },
 ) {
     private val played = object : LinkedHashMap<Long, TvWatchNextMedia>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, TvWatchNextMedia>?): Boolean =
@@ -32,7 +34,7 @@ internal class TvWatchNextPlayback(
     }
 
     fun saved(fileId: Long, seconds: Double) {
-        played[fileId]?.let { recorder.positionSaved(it, seconds) }
+        played[fileId]?.let { recorder.positionSaved(it, seconds, threshold()) }
     }
 
     fun hidden(fileId: Long) {

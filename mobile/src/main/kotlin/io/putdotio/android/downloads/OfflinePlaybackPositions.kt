@@ -3,6 +3,7 @@ package io.putdotio.android.downloads
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.putdotio.android.PutioFailure
+import io.putdotio.android.files.isPlayedMark
 import io.putdotio.android.playback.PlaybackFailure
 import io.putdotio.android.playback.PlaybackRepositoryResult
 import io.putdotio.android.playback.retryable
@@ -357,6 +358,7 @@ internal class OfflinePlaybackPositions(
         var keepSyncing = true
         when {
             samePosition(current, update.seconds) -> settle(store, update, current)
+            isPlayedMark(current) && !isPlayedMark(update.seconds) -> store.yieldTo(update, current)
             attempted != null && samePosition(current, attempted) -> {
                 store.rebase(update, current)
                 passRequested = true

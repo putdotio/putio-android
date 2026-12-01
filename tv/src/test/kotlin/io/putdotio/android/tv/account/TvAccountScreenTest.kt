@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.AccountStorage
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.files.FilesSort
@@ -176,11 +177,40 @@ class TvAccountScreenTest {
     }
 
     @Test
+    fun thePlayedThresholdRowShowsWithResumeAndPicksFromASidePanel() {
+        var settings by mutableStateOf(ready(preferences))
+        show(settingsState = { settings })
+
+        group("Library").performKeyInput {
+            pressKey(Key.DirectionDown)
+            pressKey(Key.DirectionRight)
+        }
+        compose.onNodeWithText("Resume where you left off").performKeyInput { pressKey(Key.DirectionDown) }
+        compose.onNodeWithText("90%", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Mark as played after").assertIsFocused().performKeyInput { pressCenter() }
+        compose.onNode(inSheet("90%")).assertIsSelected()
+        compose.onNodeWithText("Default").assertIsDisplayed()
+        compose.onNodeWithText("Any progress").assertIsDisplayed()
+        compose.onNode(inSheet("90%")).performKeyInput { pressKey(Key.DirectionDown) }
+        compose.onNode(inSheet("95%")).performKeyInput { pressCenter() }
+        assertEquals(
+            listOf<AccountSettingsEvent>(
+                AccountSettingsEvent.ChangeRequested(AccountSettingsChange.PlayedAfter(PlayedThreshold(95))),
+            ),
+            settingsEvents,
+        )
+        compose.onNodeWithText("Mark as played after").assertIsFocused()
+
+        compose.runOnIdle { settings = ready(preferences.copy(resumePlayback = false)) }
+        compose.onAllNodesWithText("Mark as played after").assertCountEquals(0)
+    }
+
+    @Test
     fun playbackMethodAppliesOnSelectAndAFailedSaveRevertsIt() {
         var config by mutableStateOf(readyConfig(StreamingMethod.Hls))
         show(settingsState = { ready(preferences) }, appConfigState = { config })
 
-        openPlaybackRow("Playback method", downs = 2)
+        openPlaybackRow("Playback method", downs = 3)
         compose.onNode(inSheet("Standard")).assertIsSelected()
         compose.onAllNodes(hasText("Save") and hasAnyAncestor(isDialog())).assertCountEquals(0)
         compose.onAllNodes(hasText("Cancel") and hasAnyAncestor(isDialog())).assertCountEquals(0)
@@ -230,7 +260,7 @@ class TvAccountScreenTest {
             },
         )
 
-        openPlaybackRow("Proxy", downs = 3)
+        openPlaybackRow("Proxy", downs = 4)
         compose.onNodeWithText("Choose your proxy").assertIsDisplayed()
         compose.onNodeWithText("Straight from put.io’s servers in Amsterdam.").assertIsDisplayed()
         compose.onAllNodes(hasText("Save") and hasAnyAncestor(isDialog())).assertCountEquals(0)
@@ -338,8 +368,9 @@ class TvAccountScreenTest {
         }
         compose.onNodeWithText(resume).assertIsFocused().assertIsOn().performKeyInput { pressCenter() }
         compose.onNodeWithText("Turn off resume?").assertIsDisplayed()
-        compose.onNodeWithText("This erases every saved playback position on your account, on all devices.")
-            .assertIsDisplayed()
+        compose.onNodeWithText(
+            "This erases every saved playback position and played mark on your account, on all devices.",
+        ).assertIsDisplayed()
         compose.onNode(hasText("Cancel") and isFocused()).performKeyInput { pressCenter() }
         compose.onAllNodes(isDialog()).assertCountEquals(0)
         compose.onNodeWithText(resume).assertIsFocused().assertIsOn()

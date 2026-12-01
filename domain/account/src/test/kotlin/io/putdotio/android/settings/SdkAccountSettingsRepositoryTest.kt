@@ -1,5 +1,6 @@
 package io.putdotio.android.settings
 
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.files.FilesSort
 import io.putdotio.sdk.account.AccountSettings
@@ -54,6 +55,7 @@ class SdkAccountSettingsRepositoryTest {
             repository.save(AccountSettingsChange(AccountSettingsKey.ResumePlayback, false))
             repository.save(AccountSettingsChange(AccountSettingsKey.Diagnostics, false))
             repository.save(AccountSettingsChange(AccountSettingsKey.ProductAnalytics, true))
+            repository.save(AccountSettingsChange.PlayedAfter(PlayedThreshold(80)))
 
             assertEquals(AccountSettingsPatch(historyEnabled = false), patches[0])
             assertEquals(AccountSettingsPatch(trashEnabled = true), patches[1])
@@ -62,6 +64,7 @@ class SdkAccountSettingsRepositoryTest {
             assertEquals(AccountSettingsPatch(useStartFrom = false), patches[4])
             assertEquals(AccountSettingsPatch(diagnosticsEnabled = false), patches[5])
             assertEquals(AccountSettingsPatch(productAnalyticsEnabled = true), patches[6])
+            assertEquals(AccountSettingsPatch(playedThresholdPercent = 80), patches[7])
         }
 
     @Test

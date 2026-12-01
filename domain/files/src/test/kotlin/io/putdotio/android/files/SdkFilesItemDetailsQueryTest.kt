@@ -16,7 +16,7 @@ import org.junit.Test
 
 class SdkFilesItemDetailsQueryTest {
     @Test
-    fun resolvingAnItemAsksForItsResumePointAndNoSignedUrls() = runBlocking {
+    fun resolvingAnItemAsksForItsResumePointAndDurationAndNoSignedUrls() = runBlocking {
         val requests = mutableListOf<HttpUrl>()
 
         val result = SdkFilesRepository(client(requests)).resolveItem(FilesItemId(42L))
@@ -27,7 +27,10 @@ class SdkFilesItemDetailsQueryTest {
         assertEquals(12.5, item.playback?.startFromSeconds)
         val request = requests.single()
         assertEquals("/v2/files/42", request.encodedPath)
-        assertEquals(mapOf("start_from" to "1"), request.queryParameterNames.associateWith(request::queryParameter))
+        assertEquals(
+            mapOf("start_from" to "1", "video_metadata" to "1", "media_metadata" to "1"),
+            request.queryParameterNames.associateWith(request::queryParameter),
+        )
     }
 
     private fun client(requests: MutableList<HttpUrl>): PutioClient {

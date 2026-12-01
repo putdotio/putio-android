@@ -19,58 +19,36 @@ import org.junit.Test
 
 class SdkFilesWatchedRepositoryTest {
     @Test
-    fun clearPositionsSendsBulkWatchStatusUnwatchedRequest() = runBlocking {
+    fun markPlayedSetsStartFromToOne() = runBlocking {
         val requests = mutableListOf<RecordedRequest>()
         val repository = SdkFilesWatchedRepository(client(requests))
 
-        val result = repository.clearPositions(listOf(FilesItemId(7L), FilesItemId(8L)))
+        val result = repository.markPlayed(FilesItemId(7L))
 
         assertEquals(PutioResult.Success(Unit), result)
         val recorded = requests.single()
         assertEquals("POST", recorded.method)
-        assertEquals("/v2/files/watch-status", recorded.path)
-        assertEquals(mapOf("file_ids" to "7,8", "watched" to ""), recorded.formParams)
+        assertEquals("/v2/files/7/start-from/set", recorded.path)
+        assertEquals(mapOf("time" to "1.0"), recorded.formParams)
     }
 
     @Test
-    fun clearPositionsShortCircuitsOnEmptyListWithoutHttpRequest() = runBlocking {
+    fun clearPositionDeletesStartFrom() = runBlocking {
         val requests = mutableListOf<RecordedRequest>()
         val repository = SdkFilesWatchedRepository(client(requests))
 
-        val result = repository.clearPositions(emptyList())
+        val result = repository.clearPosition(FilesItemId(8L))
 
         assertEquals(PutioResult.Success(Unit), result)
-        assertTrue(requests.isEmpty())
+        assertEquals("/v2/files/8/start-from/delete", requests.single().path)
     }
 
     @Test
-    fun clearPositionsRejectsNonPositiveIdsWithoutHttpRequest() = runBlocking {
-        val requests = mutableListOf<RecordedRequest>()
-        val repository = SdkFilesWatchedRepository(client(requests))
-
-        val result = repository.clearPositions(listOf(FilesItemId(0L))) as PutioResult.Failure
-
-        assertTrue(result.failure.cause is IllegalArgumentException)
-        assertTrue(requests.isEmpty())
-    }
-
-    @Test
-    fun clearPositionsDeduplicatesIds() = runBlocking {
-        val requests = mutableListOf<RecordedRequest>()
-        val repository = SdkFilesWatchedRepository(client(requests))
-
-        val result = repository.clearPositions(listOf(FilesItemId(7L), FilesItemId(8L), FilesItemId(7L)))
-
-        assertEquals(PutioResult.Success(Unit), result)
-        assertEquals("7,8", requests.single().formParams["file_ids"])
-    }
-
-    @Test
-    fun clearPositionsClassifiesUnauthorizedAsAuthenticationRequired() = runBlocking {
+    fun markPlayedClassifiesUnauthorizedAsAuthenticationRequired() = runBlocking {
         val requests = mutableListOf<RecordedRequest>()
         val repository = SdkFilesWatchedRepository(client(requests, status = 401, body = UNAUTHORIZED))
 
-        val result = repository.clearPositions(listOf(FilesItemId(7L), FilesItemId(8L))) as PutioResult.Failure
+        val result = repository.markPlayed(FilesItemId(7L)) as PutioResult.Failure
 
         assertTrue(result.failure is PutioFailure.AuthenticationRequired)
         assertEquals(1, requests.size)

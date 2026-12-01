@@ -34,8 +34,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.runCurrent
 
@@ -63,8 +61,8 @@ class MobileFilesActionsControllerTest {
         val controller = controller()
         controller.setWatched(video, watched = true)
         advanceUntilIdle()
-        assertEquals(listOf(video.id to 3_000.0), watched.positions)
-        assertEquals(listOf(FilesBrowserEvent.PlaybackPositionReported(video.id, 3_000.0)), events)
+        assertEquals(listOf(video.id to 1.0), watched.positions)
+        assertEquals(listOf(FilesBrowserEvent.PlaybackPositionReported(video.id, 1.0)), events)
         assertTrue(row.entries.value.isEmpty())
     }
 
@@ -86,7 +84,7 @@ class MobileFilesActionsControllerTest {
         watched.result = PutioResult.Failure(PutioFailure.NetworkUnavailable(IllegalStateException("offline")))
         controller.setWatched(video, watched = true)
         advanceUntilIdle()
-        assertEquals(listOf(R.string.mobile_files_mark_watched_failed), notices.map { it.message })
+        assertEquals(listOf(R.string.mobile_files_mark_played_failed), notices.map { it.message })
         assertEquals(1, row.entries.value.size)
 
         val rejection = PutioFailure.AuthenticationRequired(PutioConfigurationException("rejected"))
@@ -107,7 +105,7 @@ class MobileFilesActionsControllerTest {
         controller.setWatched(video, watched = true)
         advanceUntilIdle()
         val text = notices.single().text(ApplicationProvider.getApplicationContext<Context>())
-        assertEquals("Couldn’t mark “${video.name}” as watched. It may have been moved or deleted.", text)
+        assertEquals("Couldn’t mark “${video.name}” as played. It may have been moved or deleted.", text)
         assertFalse(text.contains("File not found."))
     }
 
@@ -133,9 +131,9 @@ class MobileFilesActionsControllerTest {
         assertEquals(videos.map { it.id }, watched.positions.map { it.first })
         assertEquals(4, mostInFlight)
         val settled = videos.map { it.id } - watched.failing
-        assertEquals(settled.map { FilesBrowserEvent.PlaybackPositionReported(it, 3_000.0) }, events)
+        assertEquals(settled.map { FilesBrowserEvent.PlaybackPositionReported(it, 1.0) }, events)
         val notice = notices.single()
-        assertEquals(R.plurals.mobile_files_mark_watched_failed_many, notice.message)
+        assertEquals(R.plurals.mobile_files_mark_played_failed_many, notice.message)
         assertEquals(2, notice.count)
     }
 
@@ -155,7 +153,7 @@ class MobileFilesActionsControllerTest {
         advanceUntilIdle()
         assertEquals(videos.map { it.id } + videos[2].id, watched.positions.map { it.first })
         assertEquals(
-            videos.map { FilesBrowserEvent.PlaybackPositionReported(it.id, 3_000.0) },
+            videos.map { FilesBrowserEvent.PlaybackPositionReported(it.id, 1.0) },
             events.sortedBy { (it as FilesBrowserEvent.PlaybackPositionReported).itemId.value },
         )
         assertEquals(1, notices.size)
@@ -188,7 +186,7 @@ class MobileFilesActionsControllerTest {
         assertEquals(listOf("set", "clear"), watched.answered)
         assertEquals(
             listOf(
-                FilesBrowserEvent.PlaybackPositionReported(video.id, 3_000.0),
+                FilesBrowserEvent.PlaybackPositionReported(video.id, 1.0),
                 FilesBrowserEvent.PlaybackPositionReported(video.id, 0.0),
             ),
             events,
@@ -352,7 +350,7 @@ class MobileFilesActionsControllerTest {
     }
 
     @Test
-    fun markingASelectionUnwatchedClearsAllItemsInOneBulkRequest() = runTest {
+    fun markingASelectionUnplayedClearsEachItemOnce() = runTest {
         val controller = controller()
         val videoB = video.copy(id = FilesItemId(8L), name = "Episode 2.mkv")
         row.opened(videoB.id, videoB.name, 3_000.0)
@@ -361,8 +359,7 @@ class MobileFilesActionsControllerTest {
         controller.setWatched(listOf(video, videoB, video), watched = false)
         advanceUntilIdle()
 
-        assertEquals(listOf(listOf(video.id, videoB.id)), watched.clearedBulk)
-        assertTrue(watched.cleared.isEmpty())
+        assertEquals(listOf(video.id, videoB.id), watched.cleared)
         assertEquals(
             listOf(
                 FilesBrowserEvent.PlaybackPositionReported(video.id, 0.0),
@@ -374,26 +371,7 @@ class MobileFilesActionsControllerTest {
     }
 
     @Test
-    fun bulkUnwatchedSupersedesEveryItemWithoutDeadlockingOnASharedPositionLock() = runTest {
-        val lock = Mutex()
-        val superseded = mutableListOf<List<FilesItemId>>()
-        val controller = controller(
-            positionWrites = { ids, write ->
-                superseded += ids
-                lock.withLock { write() }
-            },
-        )
-        val videoB = video.copy(id = FilesItemId(8L), name = "Episode 2.mkv")
-
-        controller.setWatched(listOf(videoB, video), watched = false)
-        advanceUntilIdle()
-
-        assertEquals(listOf(listOf(video.id, videoB.id)), superseded)
-        assertEquals(listOf(listOf(videoB.id, video.id)), watched.clearedBulk)
-    }
-
-    @Test
-    fun aFailedBulkUnwatchedEmitsPluralNoticeWithRetryAndA401RejectsSession() = runTest {
+    fun aFailedSelectionEmitsPluralNoticeWithRetryAndA401RejectsSessionOnce() = runTest {
         val controller = controller()
         val notices = mutableListOf<MobileFilesNotice>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { controller.notices.toList(notices) }
@@ -406,9 +384,8 @@ class MobileFilesActionsControllerTest {
         advanceUntilIdle()
 
         val notice = notices.single()
-        assertEquals(R.plurals.mobile_files_mark_unwatched_failed_many, notice.message)
+        assertEquals(R.plurals.mobile_files_mark_unplayed_failed_many, notice.message)
         assertEquals(2, notice.count)
-        assertTrue(notice.action != null)
         assertTrue(events.isEmpty())
         assertEquals(2, row.entries.value.size)
 
@@ -416,14 +393,7 @@ class MobileFilesActionsControllerTest {
         checkNotNull(notice.action).invoke()
         advanceUntilIdle()
 
-        assertEquals(2, watched.clearedBulk.size)
-        assertEquals(
-            listOf(
-                FilesBrowserEvent.PlaybackPositionReported(video.id, 0.0),
-                FilesBrowserEvent.PlaybackPositionReported(videoB.id, 0.0),
-            ),
-            events,
-        )
+        assertEquals(4, watched.cleared.size)
         assertTrue(row.entries.value.isEmpty())
 
         events.clear()
@@ -437,42 +407,27 @@ class MobileFilesActionsControllerTest {
     }
 
     @Test
-    fun bulkUnwatchedOrdersWithPriorAndSubsequentPerFileWrites() = runTest {
+    fun writesToOneFileLandInTheOrderTheyWereAsked() = runTest {
         val controller = controller()
-        val videoB = video.copy(id = FilesItemId(8L), name = "Episode 2.mkv")
         val first = CompletableDeferred<PutioResult<Unit>>()
-        val bulkGate = CompletableDeferred<PutioResult<Unit>>()
         var step = 0
-        watched.next = {
-            when (++step) {
-                1 -> first.await()
-                2 -> bulkGate.await()
-                else -> PutioResult.Success(Unit)
-            }
-        }
+        watched.next = { if (++step == 1) first.await() else PutioResult.Success(Unit) }
 
         controller.setWatched(video, watched = true)
         runCurrent()
-        controller.setWatched(listOf(video, videoB), watched = false)
-        runCurrent()
+        controller.setWatched(video, watched = false)
         controller.setWatched(video, watched = true)
         runCurrent()
-
         assertEquals(listOf("set"), watched.answered)
 
         first.complete(PutioResult.Success(Unit))
-        runCurrent()
-        assertEquals(listOf("set", "clearBulk"), watched.answered)
-
-        bulkGate.complete(PutioResult.Success(Unit))
         advanceUntilIdle()
-        assertEquals(listOf("set", "clearBulk", "set"), watched.answered)
+        assertEquals(listOf("set", "clear", "set"), watched.answered)
         assertEquals(
             listOf(
-                FilesBrowserEvent.PlaybackPositionReported(video.id, 3_000.0),
+                FilesBrowserEvent.PlaybackPositionReported(video.id, 1.0),
                 FilesBrowserEvent.PlaybackPositionReported(video.id, 0.0),
-                FilesBrowserEvent.PlaybackPositionReported(videoB.id, 0.0),
-                FilesBrowserEvent.PlaybackPositionReported(video.id, 3_000.0),
+                FilesBrowserEvent.PlaybackPositionReported(video.id, 1.0),
             ),
             events,
         )
@@ -492,7 +447,7 @@ class MobileFilesActionsControllerTest {
         ),
         onFilesEvent = { events += it; true },
         onPositionSaved = row::positionSaved,
-        onAuthenticationRequired = { rejected++ },
+        account = MobileFilesAccountHooks(onAuthenticationRequired = { rejected++ }),
         handoff = object : MobileVlcHandoff {
             override fun open(streamUrl: String, name: String) =
                 vlcInstalled.also { if (it) opened += streamUrl to name }
@@ -508,15 +463,14 @@ class MobileFilesActionsControllerTest {
     private class RecordingWatched : FilesWatchedRepository {
         val positions = mutableListOf<Pair<FilesItemId, Double>>()
         val cleared = mutableListOf<FilesItemId>()
-        val clearedBulk = mutableListOf<List<FilesItemId>>()
         var result: PutioResult<Unit> = PutioResult.Success(Unit)
         var next: (suspend () -> PutioResult<Unit>)? = null
         var failing: Set<FilesItemId> = emptySet()
 
         val answered = mutableListOf<String>()
 
-        override suspend fun setPosition(itemId: FilesItemId, seconds: Double): PutioResult<Unit> {
-            positions += itemId to seconds
+        override suspend fun markPlayed(itemId: FilesItemId): PutioResult<Unit> {
+            positions += itemId to 1.0
             answered += "set"
             val answer = next?.let { answer -> withContext(NonCancellable) { answer() } } ?: result
             return if (itemId in failing) PutioResult.Failure(PutioFailure.NetworkUnavailable(Exception())) else answer
@@ -525,12 +479,6 @@ class MobileFilesActionsControllerTest {
         override suspend fun clearPosition(itemId: FilesItemId): PutioResult<Unit> {
             cleared += itemId
             answered += "clear"
-            return next?.let { answer -> withContext(NonCancellable) { answer() } } ?: result
-        }
-
-        override suspend fun clearPositions(itemIds: List<FilesItemId>): PutioResult<Unit> {
-            clearedBulk += itemIds
-            answered += "clearBulk"
             return next?.let { answer -> withContext(NonCancellable) { answer() } } ?: result
         }
     }

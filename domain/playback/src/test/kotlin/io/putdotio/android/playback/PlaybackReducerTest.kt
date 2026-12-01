@@ -383,28 +383,21 @@ class PlaybackReducerTest {
     }
 
     @Test
-    fun aPositionSavedPast95PercentStartsOverWithoutAPrompt() {
-        val finishedSource = playbackSource().copy(startFromSeconds = 570.0)
+    fun aPlayedFileStartsOverWithoutAPrompt() {
+        val played = PlaybackResolution.Ready(playbackSource().copy(startFromSeconds = 570.0), useStartFrom = true)
+            .withPlayedState(durationSeconds = 600.0)
         for (mediaType in PlaybackMediaType.entries) {
             val start = PlaybackReducer.start(Target.copy(mediaType = mediaType, durationSeconds = 600.0))
             val finished = PlaybackReducer.reduce(
                 start.state,
-                PlaybackEvent.ResolveSucceeded(
-                    PlaybackRequestId(1L),
-                    PlaybackResolution.Ready(finishedSource, useStartFrom = true),
-                ),
+                PlaybackEvent.ResolveSucceeded(PlaybackRequestId(1L), played),
             )
-            assertEquals(PlaybackContent.Ready(finishedSource, useStartFrom = true), finished.state.content)
-            assertEquals(0L, finished.state.resumePositionMillis)
+            assertEquals(
+                PlaybackContent.Ready(played.source, useStartFrom = true, playedAtOpen = true),
+                finished.state.content,
+            )
+            assertEquals(0.0, played.source.startFromSeconds, 0.0)
         }
-        val looked = PlaybackReducer.reduce(
-            PlaybackReducer.start(Target).state,
-            PlaybackEvent.ResolveSucceeded(
-                PlaybackRequestId(1L),
-                PlaybackResolution.Ready(finishedSource, useStartFrom = true, durationSeconds = 600.0),
-            ),
-        )
-        assertEquals(0L, looked.state.resumePositionMillis)
         val asks = PlaybackReducer.reduce(
             PlaybackReducer.start(Target.copy(durationSeconds = 600.0)).state,
             PlaybackEvent.ResolveSucceeded(

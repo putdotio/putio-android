@@ -17,6 +17,7 @@ import io.putdotio.android.PutioResult
 import io.putdotio.android.R
 import io.putdotio.android.auth.openStoreListing
 import io.putdotio.android.apiReason
+import io.putdotio.android.isFeatureDisabled
 import io.putdotio.android.mobileUnknownMessage
 import io.putdotio.android.trash.TrashRepository
 import io.putdotio.android.trash.undoTrashMove
@@ -65,12 +66,17 @@ internal class MobileFilesActionSources(
         { _, write -> write() },
 )
 
+internal class MobileFilesAccountHooks(
+    val onAuthenticationRequired: suspend () -> Unit,
+    val onFeatureDisabled: () -> Unit = {},
+)
+
 internal class MobileFilesActionsController(
     private val scope: CoroutineScope,
     private val sources: MobileFilesActionSources,
     private val onFilesEvent: (FilesBrowserEvent) -> Boolean,
     private val onPositionSaved: (FilesItemId, Double) -> Unit,
-    private val onAuthenticationRequired: suspend () -> Unit,
+    private val account: MobileFilesAccountHooks,
     private val handoff: MobileVlcHandoff,
 ) {
     private val watchedJobs = mutableMapOf<FilesItemId, Deferred<PutioResult<Unit>>>()
@@ -95,81 +101,38 @@ internal class MobileFilesActionsController(
     fun setWatched(item: FilesItem, watched: Boolean) = setWatched(listOf(item), watched)
 
     fun setWatched(items: List<FilesItem>, watched: Boolean) {
-        val targets = if (watched) items else items.distinctBy { it.id }
-        if (!watched && targets.size > 1) {
-            val write = writeBulkUnwatched(targets)
-            scope.launch {
-                val failure = (write.await() as? PutioResult.Failure)?.failure ?: return@launch
-                report(
-                    watchedRefusal(false, targets.first(), failure, targets.size) {
-                        setWatched(targets, false)
-                    },
-                )
-            }
-            return
-        }
-        val writes = targets.mapNotNull { item -> writeWatched(item, watched)?.let { item to it } }
-        if (writes.isEmpty()) return
-        writes.forEach { (_, write) ->
-            scope.launch {
-                val failure = (write.await() as? PutioResult.Failure)?.failure
-                if (failure is PutioFailure.AuthenticationRequired) onAuthenticationRequired()
-            }
-        }
+        val targets = items.distinctBy { it.id }
+        if (targets.isEmpty()) return
         scope.launch {
-            val refused = writes.mapNotNull { (item, write) ->
-                (write.await() as? PutioResult.Failure)?.failure
-                    ?.takeUnless { it is PutioFailure.AuthenticationRequired }
-                    ?.let { item to it }
+            val refused = mutableListOf<Pair<FilesItem, PutioFailure>>()
+            var rejected = false
+            for (batch in targets.chunked(PLAYED_BATCH_SIZE)) {
+                batch.map { item -> item to writeWatched(item, watched) }.forEach { (item, write) ->
+                    when (val failure = (write.await() as? PutioResult.Failure)?.failure) {
+                        null -> Unit
+                        is PutioFailure.AuthenticationRequired -> rejected = true
+                        else -> refused += item to failure
+                    }
+                }
+                if (rejected) break
             }
+            if (rejected) account.onAuthenticationRequired()
+            if (refused.any { it.second.isFeatureDisabled }) account.onFeatureDisabled()
             val (item, failure) = refused.firstOrNull() ?: return@launch
             val failed = refused.map { it.first }
-            val retry = { setWatched(failed, watched) }.takeIf { writes.size > 1 }
+            val retry = { setWatched(failed, watched) }.takeIf { targets.size > 1 }
             report(watchedRefusal(watched, item, failure, refused.size, retry))
         }
     }
 
-    private fun writeBulkUnwatched(items: List<FilesItem>): Deferred<PutioResult<Unit>> {
-        val ids = items.map { it.id }
-        val orderedIds = ids.sortedBy(FilesItemId::value)
-        val previous = ids.mapNotNull { watchedJobs[it] }.distinct()
-        val write = scope.async(start = CoroutineStart.LAZY) {
-            previous.forEach { it.join() }
-            val result = watchedPermits.withPermit {
-                sources.positionWrites(orderedIds) {
-                    sources.watched.clearPositions(ids)
-                }
-            }
-            ensureActive()
-            val current = coroutineContext[Job]
-            ids.forEach { id ->
-                if (watchedJobs[id] === current) watchedJobs.remove(id)
-            }
-            if (result is PutioResult.Success) {
-                ids.forEach { id ->
-                    onFilesEvent(FilesBrowserEvent.PlaybackPositionReported(id, 0.0))
-                    onPositionSaved(id, 0.0)
-                }
-            }
-            result
-        }
-        ids.forEach { id -> watchedJobs[id] = write }
-        write.start()
-        return write
-    }
-
-    private fun writeWatched(item: FilesItem, watched: Boolean): Deferred<PutioResult<Unit>>? {
-        val seconds = if (watched) item.playback?.durationSeconds ?: return null else 0.0
+    private fun writeWatched(item: FilesItem, watched: Boolean): Deferred<PutioResult<Unit>> {
+        val seconds = if (watched) PLAYED_START_FROM_SECONDS else 0.0
         val previous = watchedJobs[item.id]
         val write = scope.async(start = CoroutineStart.LAZY) {
             previous?.join()
             val result = watchedPermits.withPermit {
                 sources.positionWrites(listOf(item.id)) {
-                    if (watched) {
-                        sources.watched.setPosition(item.id, seconds)
-                    } else {
-                        sources.watched.clearPosition(item.id)
-                    }
+                    if (watched) sources.watched.markPlayed(item.id) else sources.watched.clearPosition(item.id)
                 }
             }
             ensureActive()
@@ -239,7 +202,7 @@ internal class MobileFilesActionsController(
 
     private suspend fun report(notice: MobileFilesNotice) {
         if (notice.failure is PutioFailure.AuthenticationRequired) {
-            onAuthenticationRequired()
+            account.onAuthenticationRequired()
         } else {
             mutableNotices.tryEmit(notice)
         }
@@ -254,10 +217,10 @@ private fun watchedRefusal(
     retry: (() -> Unit)?,
 ) = when {
     count == 1 && watched ->
-        MobileFilesNotice(R.string.mobile_files_mark_watched_failed, item.name, failure, action = retry)
-    count == 1 -> MobileFilesNotice(R.string.mobile_files_mark_unwatched_failed, item.name, failure, action = retry)
-    watched -> MobileFilesNotice(R.plurals.mobile_files_mark_watched_failed_many, "", failure, count, retry)
-    else -> MobileFilesNotice(R.plurals.mobile_files_mark_unwatched_failed_many, "", failure, count, retry)
+        MobileFilesNotice(R.string.mobile_files_mark_played_failed, item.name, failure, action = retry)
+    count == 1 -> MobileFilesNotice(R.string.mobile_files_mark_unplayed_failed, item.name, failure, action = retry)
+    watched -> MobileFilesNotice(R.plurals.mobile_files_mark_played_failed_many, "", failure, count, retry)
+    else -> MobileFilesNotice(R.plurals.mobile_files_mark_unplayed_failed_many, "", failure, count, retry)
 }
 
 internal interface MobileVlcHandoff {
@@ -303,3 +266,4 @@ internal fun rememberVlcInstalled(): Boolean {
 }
 
 private const val WATCHED_CONCURRENCY = 4
+private const val PLAYED_BATCH_SIZE = 100

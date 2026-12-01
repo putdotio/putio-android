@@ -8,34 +8,22 @@ import io.putdotio.sdk.PutioClient
 import io.putdotio.sdk.account.AccountDownloadToken
 import io.putdotio.sdk.account.AccountInfo
 import io.putdotio.sdk.errors.PutioException
-import io.putdotio.sdk.files.FilesWatchStatusInput
 import java.util.concurrent.CancellationException
 
 public interface FilesWatchedRepository {
-    public suspend fun setPosition(itemId: FilesItemId, seconds: Double): PutioResult<Unit>
+    public suspend fun markPlayed(itemId: FilesItemId): PutioResult<Unit>
 
     public suspend fun clearPosition(itemId: FilesItemId): PutioResult<Unit>
-
-    public suspend fun clearPositions(itemIds: List<FilesItemId>): PutioResult<Unit>
 }
 
 public class SdkFilesWatchedRepository(
     private val client: PutioClient,
 ) : FilesWatchedRepository {
-    override suspend fun setPosition(itemId: FilesItemId, seconds: Double): PutioResult<Unit> =
-        putioRequest { client.files.setStartFrom(itemId.value, seconds) }
+    override suspend fun markPlayed(itemId: FilesItemId): PutioResult<Unit> =
+        putioRequest { client.files.setStartFrom(itemId.value, PLAYED_START_FROM_SECONDS) }
 
     override suspend fun clearPosition(itemId: FilesItemId): PutioResult<Unit> =
         putioRequest { client.files.resetStartFrom(itemId.value) }
-
-    override suspend fun clearPositions(itemIds: List<FilesItemId>): PutioResult<Unit> {
-        if (itemIds.isEmpty()) return PutioResult.Success(Unit)
-        return putioRequest {
-            client.files.setWatchStatus(
-                FilesWatchStatusInput(watched = false, ids = itemIds.map(FilesItemId::value).distinct()),
-            )
-        }
-    }
 }
 
 public fun interface FilesStreamUrls {

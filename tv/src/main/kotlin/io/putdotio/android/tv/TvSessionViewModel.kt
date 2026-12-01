@@ -6,12 +6,18 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.putdotio.sdk.files.PutioFileType
+import io.putdotio.android.settings.confirmedResumePlayback
+import io.putdotio.android.settings.playedThreshold
+import io.putdotio.android.files.PLAYED_START_FROM_SECONDS
 import io.putdotio.android.files.ContinueWatching
 import io.putdotio.android.files.ContinueWatchingEntry
 import io.putdotio.android.files.ContinueWatchingStore
 import io.putdotio.android.files.FilesBrowserController
 import io.putdotio.android.files.FilesBrowserEvent
 import io.putdotio.android.PutioFailure
+import io.putdotio.android.isFeatureDisabled
+import io.putdotio.android.settings.AccountSettingsEvent
 import io.putdotio.android.PutioResult
 import io.putdotio.android.files.FilesFolderCounts
 import io.putdotio.android.files.FilesFolderState
@@ -25,7 +31,6 @@ import io.putdotio.android.tv.files.TvItemThumbnails
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.files.FilesItemResolver
 import io.putdotio.android.files.FilesOpenOrigin
-import io.putdotio.android.files.FilesPlaybackProgress
 import io.putdotio.android.files.FilesRepository
 import io.putdotio.android.files.FilesRequestId
 import io.putdotio.android.files.FilesStreamUrlResult
@@ -161,7 +166,10 @@ internal class TvSession internal constructor(
     private val audio: TvSessionAudio = TvSessionAudio(),
 ) {
     private val recentSearches = dependencies.recentSearchStore(parentScope)
-    val continueWatching = ContinueWatching(dependencies.continueWatchingStore(accountId ?: 0L))
+    val continueWatching = ContinueWatching(
+        dependencies.continueWatchingStore(accountId ?: 0L),
+        threshold = { settings.state.value.playedThreshold() },
+    )
     val pins: PinnedFiles = dependencies.pinnedFiles(parentScope)
     val showHome = TvShowHomeSetting(dependencies.showHomeStore(accountId ?: 0L))
     val files = FilesBrowserController(dependencies.filesRepository, parentScope)
@@ -199,13 +207,12 @@ internal class TvSession internal constructor(
     private val mutablePlaybackInBackground = MutableStateFlow(false)
     private var attachedAudio: PlaybackController? = null
     private var playbackStart: FilesItem? = null
-    private var durationLookup: Job? = null
     private var continueSaved: Job? = null
     private var continueWatchingFollow: Job? = null
     private var playingFromHome = false
     val homeReturn = TvHomeReturn()
 
-    internal val watchNextPlayback = TvWatchNextPlayback(watchNext, scope)
+    internal val watchNextPlayback = TvWatchNextPlayback(watchNext, scope) { settings.state.value.playedThreshold() }
 
     val trashUndo: TvTrashUndo = TvTrashUndo(
         dependencies.trashRepository,
@@ -230,6 +237,7 @@ internal class TvSession internal constructor(
         sessionCurrent = sessionCurrent,
         write = dependencies.writePlaybackPosition,
         onSaved = positionSaved,
+        onFeatureDisabled = ::resumeTurnedOffElsewhere,
     )
 
     val filesFocusMemory: MutableMap<Long, Long> = mutableMapOf()
@@ -271,10 +279,8 @@ internal class TvSession internal constructor(
 
     init {
         scope.launch {
-            watchNext.reconcile(filesItemResolver::resolveItem)?.let(fileActionFailures::report)
-        }
-        scope.launch {
-            continueWatching.reconcile(filesItemResolver::resolveItem)?.let(fileActionFailures::report)
+            watchNext.reconcile(filesItemResolver::resolveItem, settings.state.value.playedThreshold())
+                ?.let(fileActionFailures::report)
         }
         itemChanges.listen(files::hear)
         itemChanges.listen(TvSearchChanges(search))
@@ -358,7 +364,6 @@ internal class TvSession internal constructor(
         playbackRepository::findNeighbours
 
     fun play(item: FilesItem, start: TvPlayStart = TvPlayStart.Resume, method: StreamingMethod? = null) {
-        durationLookup?.cancel()
         startPlayback(item, start, fromHome = false, method)
     }
 
@@ -367,18 +372,9 @@ internal class TvSession internal constructor(
         origin: FilesOpenOrigin,
         playMedia: Boolean = true,
     ): TvExternalOpen {
-        durationLookup?.cancel()
         return when {
             item.isPlayable && playMedia -> {
-                val start = TvPlayStart.Resume
-                val fromHome = origin == FilesOpenOrigin.HOME
-                if (item.playback?.durationSeconds != null) {
-                    startPlayback(item, start, fromHome)
-                } else {
-                    durationLookup = scope.launch {
-                        startPlayback(filesRepository.withListedDuration(item), start, fromHome)
-                    }
-                }
+                startPlayback(item, TvPlayStart.Resume, fromHome = origin == FilesOpenOrigin.HOME)
                 TvExternalOpen.PLAYING
             }
             !files.dispatch(FilesBrowserEvent.OpenExternalItem(item, origin)) -> TvExternalOpen.REFUSED
@@ -440,9 +436,11 @@ internal class TvSession internal constructor(
             watchNextPlayback.follow(controller)
             continueWatchingFollow = scope.launch {
                 controller.state.map { it.target }.distinctUntilChanged().collect { target ->
-                    if (target.mediaType == PlaybackMediaType.VIDEO) {
-                        continueWatching.opened(target.fileId, target.name, target.durationSeconds)
+                    val type = when (target.mediaType) {
+                        PlaybackMediaType.VIDEO -> PutioFileType.VIDEO
+                        PlaybackMediaType.AUDIO -> PutioFileType.AUDIO
                     }
+                    continueWatching.opened(target.fileId, target.name, target.durationSeconds, type)
                 }
             }
             continueSaved = scope.launch { controller.answerResumePrompts(item.id, start.answer) }
@@ -450,7 +448,6 @@ internal class TvSession internal constructor(
     }
 
     fun stopPlayback() {
-        durationLookup?.cancel()
         continueSaved?.cancel()
         watchNextPlayback.stopFollowing()
         continueWatchingFollow?.cancel()
@@ -492,29 +489,46 @@ internal class TvSession internal constructor(
         }
     }
 
+    fun foregrounded() {
+        scope.launch {
+            continueWatching.reconcile(filesItemResolver::resolveItem, watchedRepository::markPlayed)
+                ?.let(fileActionFailures::report)
+        }
+    }
+
     fun setWatched(item: FilesItem, watched: Boolean) {
-        val seconds = if (watched) item.playback?.durationSeconds ?: return else 0.0
+        val seconds = if (watched) PLAYED_START_FROM_SECONDS else 0.0
         fileActionFailures.dismiss()
         watchedJobs.remove(item.id)?.cancel()
         val job = scope.launch(start = CoroutineStart.LAZY) {
             val result = audio.host.supersede(item.id.value) {
                 playbackReporting.supersede(item.id.value) {
-                    if (watched) {
-                        watchedRepository.setPosition(item.id, seconds)
-                    } else {
-                        watchedRepository.clearPosition(item.id)
-                    }
+                    if (watched) watchedRepository.markPlayed(item.id) else watchedRepository.clearPosition(item.id)
                 }
             }
             if (!isActive || watchedJobs[item.id] !== coroutineContext[Job]) return@launch
             when (result) {
                 is PutioResult.Success -> itemChanges.publish(TvItemChange.PositionSaved(item.id, seconds, item))
-                is PutioResult.Failure -> fileActionFailures.report(result.failure)
+                is PutioResult.Failure -> {
+                    if (result.failure.isFeatureDisabled) resumeTurnedOffElsewhere()
+                    fileActionFailures.report(result.failure)
+                }
             }
         }
         watchedJobs[item.id] = job
         job.invokeOnCompletion { if (watchedJobs[item.id] === job) watchedJobs.remove(item.id) }
         job.start()
+    }
+
+    suspend fun playableDetails(id: FilesItemId): PutioResult<FilesItem> = filesRepository.resolveItem(id)
+
+    fun healPlayed(item: FilesItem) {
+        if (settings.state.value.confirmedResumePlayback() == true) setWatched(item, watched = true)
+    }
+
+    private fun resumeTurnedOffElsewhere() {
+        settings.dispatch(AccountSettingsEvent.ReloadRequested)
+        continueWatching.clear()
     }
 
     suspend fun originalStreamUrl(id: FilesItemId): FilesStreamUrlResult =
@@ -536,7 +550,6 @@ internal class TvSession internal constructor(
         audio.host.detachCallbacks(positionSaved)
         val current = mutablePlayback.value
         if (current != null && audio.host.owns(current)) {
-            durationLookup?.cancel()
             continueSaved?.cancel()
             watchNextPlayback.stopFollowing()
             continueWatchingFollow?.cancel()
@@ -647,13 +660,6 @@ internal suspend fun PlaybackController.answerResumePrompts(opened: FilesItemId,
             dispatch(if (movedOn) PlaybackEvent.Resume else answer)
         }
     }
-}
-
-private suspend fun FilesRepository.withListedDuration(item: FilesItem): FilesItem {
-    val listed = (loadFolder(item.id) as? PutioResult.Success)?.value?.parent
-    val duration = listed?.takeIf { it.id == item.id }?.playback?.durationSeconds
-    val progress = duration?.let { FilesPlaybackProgress(item.playback?.startFromSeconds ?: 0.0, it) }
-    return if (progress == null) item else item.copy(playback = progress)
 }
 
 internal fun TvSession.removeFromContinueWatching(entry: ContinueWatchingEntry) {

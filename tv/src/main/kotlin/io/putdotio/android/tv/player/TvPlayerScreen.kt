@@ -172,6 +172,7 @@ internal fun TvPlayerScreen(
                 TvReadyPlayer(
                     source = content.source,
                     useStartFrom = content.useStartFrom,
+                    playedAtOpen = content.playedAtOpen,
                     target = state.target,
                     resumePositionMillis = state.resumePositionMillis,
                     subtitleStartupPolicy = subtitleStartupPolicy.orHiddenWhen(content.subtitlesHidden),
@@ -292,6 +293,7 @@ private fun TvPlaybackInterstitial(
 private fun TvReadyPlayer(
     source: PlaybackSource,
     useStartFrom: Boolean,
+    playedAtOpen: Boolean,
     target: PlaybackTarget,
     resumePositionMillis: Long?,
     subtitleStartupPolicy: SubtitleStartupPolicy?,
@@ -331,6 +333,7 @@ private fun TvReadyPlayer(
         TvActiveReadyPlayer(
             source = source,
             useStartFrom = useStartFrom,
+            playedAtOpen = playedAtOpen,
             target = target,
             resumePositionMillis = resumePositionMillis,
             stoppedAtMillis = stoppedAtMillis,
@@ -369,6 +372,7 @@ private fun TvReadyPlayer(
 private fun TvActiveReadyPlayer(
     source: PlaybackSource,
     useStartFrom: Boolean,
+    playedAtOpen: Boolean,
     target: PlaybackTarget,
     resumePositionMillis: Long?,
     stoppedAtMillis: Long?,
@@ -609,7 +613,7 @@ private fun TvActiveReadyPlayer(
             player.setPlaybackSpeed(options.speed)
         }
         held.start(
-            prepared.mediaItem.leasedBy(reporter, target.fileId.value, useStartFrom),
+            prepared.mediaItem.leasedBy(reporter, target.fileId.value, useStartFrom, playedAtOpen),
             prepared.startPositionMillis,
             startsPlaying,
         )
@@ -1127,8 +1131,13 @@ private fun tvPlayerOverlay(nowPlaying: Boolean, nowPlayingFocus: TvPlayerContro
     focus = if (nowPlaying) nowPlayingFocus else TvPlayerControl.PlayPause,
 )
 
-internal fun MediaItem.leasedBy(reporter: TvPlaybackReporter, fileId: Long, useStartFrom: Boolean): MediaItem {
-    val lease = if (useStartFrom) reporter.lease(fileId) else null
+internal fun MediaItem.leasedBy(
+    reporter: TvPlaybackReporter,
+    fileId: Long,
+    useStartFrom: Boolean,
+    playedAtOpen: Boolean = false,
+): MediaItem {
+    val lease = if (useStartFrom) reporter.lease(fileId, playedAtOpen) else null
     return lease?.let(this::withReportingLease) ?: this
 }
 
