@@ -339,7 +339,7 @@ class TvShellTest {
         compose.onNodeWithContentDescription("put.io").assertIsDisplayed()
         listOf("Home", "Files", "Search", "History", "Account").forEach { compose.onTab(it).assertIsDisplayed() }
         compose.onTab("Home").assertIsFocused().assertIsSelected()
-        compose.onNodeWithText("Continue watching and pinned files will show up here.").assertIsDisplayed()
+        compose.onNodeWithText("Continue playing and pinned files will show up here.").assertIsDisplayed()
 
         compose.onTab("Home").performKeyInput { pressKey(Key.DirectionRight) }
         compose.onTab("Files").assertIsFocused().assertIsSelected()

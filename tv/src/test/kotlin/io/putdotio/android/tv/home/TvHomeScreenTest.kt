@@ -85,7 +85,7 @@ class TvHomeScreenTest {
             )
         }
 
-        compose.onNodeWithText("Continue watching").assertIsDisplayed()
+        compose.onNodeWithText("Continue playing").assertIsDisplayed()
         compose.onNodeWithContentDescription("Resume Sintel.2010.1080p.mkv, 8:55 left").assertIsDisplayed()
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("Nothing pinned yet.").assertIsDisplayed()
@@ -163,7 +163,7 @@ class TvHomeScreenTest {
             )
         }
 
-        compose.onAllNodesWithText("Continue watching").assertCountEquals(0)
+        compose.onAllNodesWithText("Continue playing").assertCountEquals(0)
         compose.onNodeWithText("Pinned").assertIsDisplayed()
         compose.onNodeWithContentDescription("Big Buck Bunny").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf("open Big Buck Bunny"), opened)
@@ -215,7 +215,7 @@ class TvHomeScreenTest {
         compose.onNodeWithContentDescription(resume("clip-2.mkv")).assertIsFocused()
             .performKeyInput { pressKey(Key.Menu) }
 
-        compose.onNodeWithText("Remove from Continue watching").assertIsFocused().performKeyInput { pressCenter() }
+        compose.onNodeWithText("Remove from Continue playing").assertIsFocused().performKeyInput { pressCenter() }
         assertEquals(listOf(FilesItemId(2L)), removed)
         compose.onNodeWithContentDescription(resume("clip-2.mkv")).assertIsFocused()
 
@@ -232,7 +232,7 @@ class TvHomeScreenTest {
         }
         compose.runOnIdle { paneFocus.requestFocus() }
         compose.onNodeWithContentDescription(resume(entry.name)).performSemanticsAction(SemanticsActions.OnLongClick)
-        compose.onNodeWithText("Remove from Continue watching").assertIsFocused().performKeyInput { pressCenter() }
+        compose.onNodeWithText("Remove from Continue playing").assertIsFocused().performKeyInput { pressCenter() }
 
         compose.runOnIdle { continueWatching = emptyList() }
         compose.onNodeWithText("Browse your files").assertIsFocused()
@@ -248,10 +248,10 @@ class TvHomeScreenTest {
         }
         compose.runOnIdle { paneFocus.requestFocus() }
         compose.onNodeWithContentDescription(resume("clip-1.mkv")).performKeyInput { pressKey(Key.Menu) }
-        compose.onNodeWithText("Remove from Continue watching").performKeyInput { pressCenter() }
+        compose.onNodeWithText("Remove from Continue playing").performKeyInput { pressCenter() }
         compose.onNodeWithContentDescription(resume("clip-1.mkv")).performKeyInput { pressKey(Key.DirectionRight) }
         compose.onNodeWithContentDescription(resume("clip-2.mkv")).performKeyInput { pressKey(Key.Menu) }
-        compose.onNodeWithText("Remove from Continue watching").performKeyInput { pressCenter() }
+        compose.onNodeWithText("Remove from Continue playing").performKeyInput { pressCenter() }
 
         compose.runOnIdle { continueWatching = entries.drop(1) }
         compose.onNodeWithContentDescription(resume("clip-2.mkv")).assertIsFocused()

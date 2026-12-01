@@ -756,13 +756,13 @@ class MobileFilesListTest {
 
         compose.onNodeWithTag(MOBILE_FILES_LIST_TAG).performScrollToIndex(1)
         compose.waitForIdle()
-        compose.onNodeWithText("Continue watching").assertDoesNotExist()
+        compose.onNodeWithText("Continue playing").assertDoesNotExist()
         compose.onNodeWithContentDescription("Watching.mkv", substring = true).assertIsDisplayed()
 
         compose.runOnIdle { pinned = listOf(filesItem(id = 900L, name = "pinned.txt")) }
         compose.waitForIdle()
 
-        compose.onNodeWithText("Continue watching").assertDoesNotExist()
+        compose.onNodeWithText("Continue playing").assertDoesNotExist()
         compose.onNodeWithContentDescription("Watching.mkv", substring = true).assertIsDisplayed()
         compose.onNodeWithText("pinned.txt").assertIsDisplayed()
     }

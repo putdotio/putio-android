@@ -107,6 +107,6 @@ class TvBaselineProfileGenerator {
         const val SIGN_IN_TIMEOUT_MS = 180_000L
         const val SCROLL_MOVES = 30
         val LIST_TAB_STEPS = listOf(1, 2)
-        val HOME_CONTENT: Pattern = Pattern.compile("Continue watching|Pinned|Nothing here yet\\.|Nothing pinned yet\\.")
+        val HOME_CONTENT: Pattern = Pattern.compile("Continue playing|Pinned|Nothing here yet\\.|Nothing pinned yet\\.")
     }
 }

@@ -99,11 +99,11 @@
     <string name="mobile_viewer_failed">Can’t show this file here.</string>
     <string name="mobile_viewer_open_with">Open with another app</string>
     <string name="mobile_viewer_text_truncated">Showing the first %1$s.</string>
-    <string name="mobile_files_continue_watching">Continue watching</string>
+    <string name="mobile_files_continue_watching">Continue playing</string>
     <string name="mobile_files_continue_watching_left">%1$s left</string>
     <string name="mobile_files_continue_watching_resume">Resume %1$s, %2$s left</string>
-    <string name="mobile_files_continue_watching_remove">Remove from Continue watching</string>
-    <string name="mobile_files_continue_watching_removed">Removed from Continue watching</string>
+    <string name="mobile_files_continue_watching_remove">Remove from Continue playing</string>
+    <string name="mobile_files_continue_watching_removed">Removed from Continue playing</string>
     <string name="mobile_files_all_files">All files</string>
     <string name="mobile_files_pinned">Pinned</string>
     <string name="mobile_files_pinned_show_all">Show all</string>

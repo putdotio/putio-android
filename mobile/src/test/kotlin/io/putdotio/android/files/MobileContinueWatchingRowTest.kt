@@ -32,7 +32,7 @@ class MobileContinueWatchingRowTest {
         setRow()
 
         compose.onNodeWithContentDescription("Resume Sintel.mkv", substring = true).performTouchInput { longClick() }
-        compose.onNodeWithText("Remove from Continue watching").performClick()
+        compose.onNodeWithText("Remove from Continue playing").performClick()
         compose.runOnIdle { assertEquals(listOf(entry), removed) }
 
         compose.onNodeWithContentDescription("Resume Sintel.mkv", substring = true).performClick()
@@ -44,7 +44,7 @@ class MobileContinueWatchingRowTest {
         setRow()
 
         val card = compose.onNodeWithContentDescription("Resume Sintel.mkv", substring = true).fetchSemanticsNode()
-        val remove = card.config[SemanticsActions.CustomActions].single { it.label == "Remove from Continue watching" }
+        val remove = card.config[SemanticsActions.CustomActions].single { it.label == "Remove from Continue playing" }
         compose.runOnIdle { remove.action() }
 
         assertEquals(listOf(entry), removed)

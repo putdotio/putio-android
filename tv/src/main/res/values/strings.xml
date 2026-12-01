@@ -43,14 +43,14 @@
     <string name="tv_destination_search">Search</string>
     <string name="tv_destination_history">History</string>
     <string name="tv_destination_account">Account</string>
-    <string name="tv_placeholder_home">Continue watching and pinned files will show up here.</string>
+    <string name="tv_placeholder_home">Continue playing and pinned files will show up here.</string>
     <string name="tv_placeholder_files">Your files will show up here.</string>
     <string name="tv_placeholder_search">Search your files from here.</string>
     <string name="tv_placeholder_history">Recent activity will show up here.</string>
-    <string name="tv_home_continue_watching">Continue watching</string>
+    <string name="tv_home_continue_watching">Continue playing</string>
     <string name="tv_home_left">%1$s left</string>
     <string name="tv_home_resume_description">Resume %1$s, %2$s left</string>
-    <string name="tv_home_remove_continue_watching">Remove from Continue watching</string>
+    <string name="tv_home_remove_continue_watching">Remove from Continue playing</string>
     <string name="tv_home_pinned">Pinned</string>
     <string name="tv_home_pinned_empty_title">Nothing pinned yet.</string>
     <string name="tv_home_pinned_empty_message">Pin a folder or file from its actions to keep it here.</string>
