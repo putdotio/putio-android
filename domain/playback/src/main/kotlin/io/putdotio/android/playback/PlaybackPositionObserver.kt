@@ -51,7 +51,7 @@ public class PlaybackPositionObserver(
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            if (!playWhenReady) flush()
+            if (!playWhenReady) report(PlaybackSessionEnd.Ended.takeIf { currentEnded })
             updateTicker()
         }
 
@@ -114,13 +114,10 @@ public class PlaybackPositionObserver(
         updateTicker()
     }
 
-    public fun flush(): Unit = report(
-        if (endedLease != null && endedLease == player.currentMediaItem.reportingLease()) {
-            PlaybackSessionEnd.Ended
-        } else {
-            PlaybackSessionEnd.Stopped
-        },
-    )
+    private val currentEnded: Boolean
+        get() = endedLease != null && endedLease == player.currentMediaItem.reportingLease()
+
+    public fun flush(): Unit = report(if (currentEnded) PlaybackSessionEnd.Ended else PlaybackSessionEnd.Stopped)
 
     private fun report(end: PlaybackSessionEnd?) {
         if (closed) return

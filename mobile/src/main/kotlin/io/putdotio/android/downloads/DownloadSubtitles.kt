@@ -27,6 +27,7 @@ internal data class DownloadSubtitle(
 internal class DownloadSources(
     val setting: () -> StreamingMethod = { StreamingMethod.Hls },
     val online: Flow<Boolean> = emptyFlow(),
+    val durationSeconds: suspend (FilesItemId) -> Double? = { null },
     val directPlay: suspend (FilesItemId, includeSubtitles: Boolean, chosen: Boolean) -> DirectPlayDownload? =
         { _, _, _ -> null },
 )

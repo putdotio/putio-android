@@ -12,7 +12,7 @@ import io.putdotio.android.playback.PlaybackRepositoryResult
 import io.putdotio.android.playback.putioFailure
 import io.putdotio.android.settings.AccountSettingsState
 import io.putdotio.android.settings.confirmedResumePlayback
-import io.putdotio.android.settings.loadedPlayedThreshold
+import io.putdotio.android.settings.savedPlayedThreshold
 import java.io.Closeable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,7 +76,7 @@ internal class TvPlaybackReporting(
         return current?.takeIf { it.fileId == fileId }?.token
             ?: writer.register(
                 fileId,
-                { settings.value.loadedPlayedThreshold() ?: PlayedThreshold.DEFAULT },
+                { settings.value.savedPlayedThreshold() ?: PlayedThreshold.DEFAULT },
                 playedAtOpen,
                 ::authorized,
             ).also { current = Lease(fileId, it) }

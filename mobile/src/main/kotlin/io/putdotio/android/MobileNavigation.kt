@@ -14,7 +14,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.lazy.LazyListState
@@ -123,7 +122,7 @@ import io.putdotio.android.settings.StreamingMethod
 import io.putdotio.android.settings.AppDiagnostics
 import io.putdotio.android.settings.TunnelRouteOption
 import io.putdotio.android.settings.confirmedResumePlayback
-import io.putdotio.android.settings.loadedPlayedThreshold
+import io.putdotio.android.settings.savedPlayedThreshold
 import io.putdotio.android.settings.confirmedShowSubtitles
 import io.putdotio.android.settings.confirmedTrashEnabled
 import io.putdotio.android.share.MobileFileDragOut
@@ -254,15 +253,8 @@ internal fun MobileNavHost(
                 composable(MobileDestination.Files.route) {
                     val askForDownloadNotifications = rememberFirstDownloadNotificationPrompt()
                     val showSubtitles = accountSettingsState.confirmedShowSubtitles()
-                    val downloadScope = rememberCoroutineScope()
                     val fileDownloads = downloadsController?.let {
-                        MobileFileDownloads(
-                            it,
-                            showSubtitles,
-                            askForDownloadNotifications,
-                            downloadScope,
-                            playedRules.details,
-                        )
+                        MobileFileDownloads(it, showSubtitles, askForDownloadNotifications)
                     }
                     val startDownload = fileDownloads?.bySetting
                     val pinnedIds = pinnedFiles?.ids?.collectAsStateWithLifecycle()?.value
@@ -763,7 +755,7 @@ private fun rememberPlayedRules(
     filesRepository: FilesRepository?,
     filesActions: MobileFilesActionsController?,
 ): MobilePlayedRules {
-    val playedThreshold = accountSettingsState.loadedPlayedThreshold() ?: PlayedThreshold.DEFAULT
+    val playedThreshold = accountSettingsState.savedPlayedThreshold() ?: PlayedThreshold.DEFAULT
     val canMarkPlayed = account.inactiveNotice == null
     val resumeOn = accountSettingsState.confirmedResumePlayback() == true
     return remember(playedThreshold, canMarkPlayed, resumeOn, filesRepository, filesActions) {

@@ -3,6 +3,7 @@ package io.putdotio.android.downloads
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.playback.DirectPlayDownload
 import io.putdotio.android.settings.StreamingMethod
+import io.putdotio.sdk.files.PutioFileType
 import java.io.Closeable
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -181,13 +182,21 @@ internal class DownloadsController(
         } else {
             null
         }
-        val pending = PendingStart(entry, directPlay, replaced, startup, redecides)
+        val lacksDuration = entry.durationSeconds == null &&
+            (entry.type == PutioFileType.VIDEO || entry.type == PutioFileType.AUDIO)
+        val duration = if (lacksDuration && !startup && !redecides) {
+            scope.async { lookups.withPermit { sources.durationSeconds(entry.fileId) } }
+        } else {
+            null
+        }
+        val pending = PendingStart(entry, directPlay, replaced, startup, redecides, duration)
         latestStarts[entry.fileId] = pending
         starts.trySend(pending)
     }
 
     private suspend fun startInOrder(pending: PendingStart) {
         val directPlay = pending.directPlay?.await()
+        val duration = pending.duration?.await()
         mutations.withLock {
             if (latestStarts[pending.entry.fileId] !== pending) return
             latestStarts -= pending.entry.fileId
@@ -198,7 +207,7 @@ internal class DownloadsController(
             } ?: return
             val refused = directPlay.unavailable || pending.redecides && directPlay == null
             val decided = if (pending.directPlay == null) current else current.decidedBy(directPlay)
-            val chosen = pending.replaced?.takeIf { refused } ?: decided
+            val chosen = (pending.replaced?.takeIf { refused } ?: decided).withDuration(duration)
             if (chosen != current) store.upsert(chosen)
             if (refused) {
                 engine.notifyFailed(chosen, chosen.refusalReason(directPlay))
@@ -313,12 +322,18 @@ internal class DownloadsController(
     }
 }
 
+private fun DownloadEntry.withDuration(seconds: Double?): DownloadEntry {
+    val known = seconds?.takeIf { it.isFinite() && it > 0.0 }
+    return if (durationSeconds == null && known != null) copy(durationSeconds = known) else this
+}
+
 private class PendingStart(
     val entry: DownloadEntry,
     val directPlay: Deferred<DirectPlayDownload?>?,
     val replaced: DownloadEntry?,
     val startup: Boolean,
     val redecides: Boolean,
+    val duration: Deferred<Double?>?,
 )
 
 private class ProgressWatch(

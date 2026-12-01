@@ -13,7 +13,7 @@ import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.settings.AccountSettingsState
 import io.putdotio.android.settings.StreamingMethod
 import io.putdotio.android.settings.confirmedResumePlayback
-import io.putdotio.android.settings.loadedPlayedThreshold
+import io.putdotio.android.settings.savedPlayedThreshold
 import io.putdotio.sdk.files.FilesApi
 import io.putdotio.sdk.files.PlaybackSource
 import io.putdotio.sdk.files.PlaybackSourceKind
@@ -54,7 +54,7 @@ internal class OfflinePositionsResume(
     override suspend fun position(entry: DownloadEntry): Double = positions.resumePosition(userId, entry)
 
     override fun threshold(): PlayedThreshold =
-        settings.value.loadedPlayedThreshold()
+        settings.value.savedPlayedThreshold()
             ?: positions.loadedStore(userId)?.playedThreshold
             ?: PlayedThreshold.DEFAULT
 }

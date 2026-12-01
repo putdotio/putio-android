@@ -5,7 +5,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.CompositionLocalProvider
-import io.putdotio.android.settings.loadedPlayedThreshold
+import io.putdotio.android.settings.savedPlayedThreshold
 import io.putdotio.android.tv.files.TvPlayedRules
 import io.putdotio.android.tv.files.LocalTvPlayedRules
 import androidx.compose.runtime.Composable
@@ -259,7 +259,7 @@ internal fun TvSessionShell(
     }
     CompositionLocalProvider(
         LocalTvPlayedRules provides TvPlayedRules(
-            threshold = settingsState.loadedPlayedThreshold() ?: PlayedThreshold.DEFAULT,
+            threshold = settingsState.savedPlayedThreshold() ?: PlayedThreshold.DEFAULT,
             canMarkPlayed = account.inactiveNotice == null,
         ),
     ) {
