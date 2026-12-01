@@ -322,12 +322,10 @@ internal class DownloadsController(
     }
 }
 
-private fun DownloadEntry.withDuration(seconds: Double?): DownloadEntry =
-    if (durationSeconds == null && seconds != null && seconds.isFinite() && seconds > 0.0) {
-        copy(durationSeconds = seconds)
-    } else {
-        this
-    }
+private fun DownloadEntry.withDuration(seconds: Double?): DownloadEntry {
+    val known = seconds?.takeIf { it.isFinite() && it > 0.0 }
+    return if (durationSeconds == null && known != null) copy(durationSeconds = known) else this
+}
 
 private class PendingStart(
     val entry: DownloadEntry,
