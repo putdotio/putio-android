@@ -3,7 +3,7 @@ package io.putdotio.android
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
-import io.putdotio.android.settings.loadedPlayedThreshold
+import io.putdotio.android.settings.savedPlayedThreshold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -225,13 +225,16 @@ internal fun SignedInMobileRoot(
     }
     val downloadsContext = LocalContext.current.applicationContext
     val downloadsController =
-        remember(downloadsViewModel, downloadsContext, appConfigController, account.userId, sessionId) {
+        remember(downloadsViewModel, downloadsContext, appConfigController, filesRepository, account.userId, sessionId) {
             appConfigController?.let { config ->
                 val directPlay = mobileDirectPlayDownloads(downloadsContext, runtime.putioClient)
                 val sources = DownloadSources(
                     setting = { config.state.value.confirmedStreamingMethod() },
                     online = validatedNetwork(downloadsContext),
                     directPlay = { id, subtitles, chosen -> directPlay.resolve(id, subtitles, chosen = chosen) },
+                    durationSeconds = { id ->
+                        (filesRepository.resolveItem(id) as? PutioResult.Success)?.value?.playback?.durationSeconds
+                    },
                 )
                 downloadsViewModel?.controllerFor(
                     downloadsContext,
@@ -256,7 +259,7 @@ internal fun SignedInMobileRoot(
         filesViewModel.prepareContinueWatching(
             account.userId,
             sessionId,
-            threshold = { accountSettingsController?.state?.value?.loadedPlayedThreshold() },
+            threshold = { accountSettingsController?.state?.value?.savedPlayedThreshold() },
         ) {
             DeviceContinueWatchingStore(downloadsContext, account.userId)
         }
@@ -726,7 +729,7 @@ private fun RememberResumeSettingEffect(
 ) {
     val settings by accountSettingsController.state.collectAsStateWithLifecycle()
     val confirmed = settings.confirmedResumePlayback()
-    val threshold = settings.loadedPlayedThreshold()
+    val threshold = settings.savedPlayedThreshold()
     LaunchedEffect(runtime, userId, confirmed, threshold) {
         if (confirmed == null && threshold == null) return@LaunchedEffect
         withContext(Dispatchers.IO) {

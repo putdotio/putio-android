@@ -46,6 +46,26 @@ class DownloadsControllerTest {
     }
 
     @Test
+    fun aMissingDurationIsFetchedByTheControllerBeforeTheEngineStarts() = runBlocking {
+        val lookup = CompletableDeferred<Double?>()
+        val asked = mutableListOf<FilesItemId>()
+        val sources = DownloadSources(durationSeconds = { id -> asked += id; lookup.await() })
+        DownloadsController(store, engine, this, sources).use { controller ->
+            assertTrue(controller.dispatch(DownloadsEvent.Start(video)))
+            store.await { it.any { entry -> entry.fileId == video.fileId } }
+            assertTrue(engine.started.isEmpty())
+            lookup.complete(1_200.0)
+            engine.await { it.started.size == 1 }
+            assertEquals(1_200.0, engine.started.single().durationSeconds)
+            assertEquals(1_200.0, store.find(video.fileId)?.durationSeconds)
+
+            assertTrue(controller.dispatch(DownloadsEvent.Start(audio.copy(durationSeconds = 300.0))))
+            engine.await { it.started.size == 2 }
+            assertEquals(listOf(video.fileId), asked)
+        }
+    }
+
+    @Test
     fun foldersAndDuplicatesAreRejected() = runBlocking {
         DownloadsController(store, engine, this).use { controller ->
             assertFalse(controller.dispatch(DownloadsEvent.Start(video.copy(type = PutioFileType.FOLDER))))

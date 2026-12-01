@@ -12,7 +12,7 @@ import io.putdotio.android.downloads.loadedStore
 import io.putdotio.android.settings.AccountSettingsContent
 import io.putdotio.android.settings.AccountSettingsState
 import io.putdotio.android.settings.confirmedResumePlayback
-import io.putdotio.android.settings.loadedPlayedThreshold
+import io.putdotio.android.settings.savedPlayedThreshold
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
@@ -100,7 +100,7 @@ internal class MobilePlaybackReporting(
                 }
                 val threshold = {
                     val userId = (auth.value as? MobileAuthState.SignedIn)?.account?.userId
-                    settingsState.value.loadedPlayedThreshold()
+                    settingsState.value.savedPlayedThreshold()
                         ?: userId?.let { offline()?.loadedStore(it)?.playedThreshold }
                         ?: PlayedThreshold.DEFAULT
                 }

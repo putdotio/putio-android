@@ -2,6 +2,7 @@ package io.putdotio.android.settings
 
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.files.FilesSort
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.sdk.errors.PutioConfigurationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,6 +66,23 @@ class AccountSettingsReducerTest {
 
         val confirmed = refreshing.state.reduce(AccountSettingsEvent.RefreshSucceeded(requestId, Preferences))
         assertTrue(confirmed.state.historyTabShown())
+    }
+
+    @Test
+    fun playedThresholdWritesReadTheSavedValueUntilTheServerAccepts() {
+        val loaded = loadedState(Preferences.copy(playedThreshold = PlayedThreshold(95)))
+        val change = AccountSettingsChange.PlayedAfter(PlayedThreshold(80))
+        val saving = loaded.reduce(AccountSettingsEvent.ChangeRequested(change))
+        assertEquals(PlayedThreshold(95), saving.state.savedPlayedThreshold())
+
+        val failed = saving.state.reduce(AccountSettingsEvent.SaveFailed(saving.saveRequestId(), Offline))
+        assertEquals(PlayedThreshold(95), failed.state.savedPlayedThreshold())
+
+        val retried = failed.state.reduce(AccountSettingsEvent.RetryChange)
+        assertEquals(PlayedThreshold(95), retried.state.savedPlayedThreshold())
+
+        val refreshing = retried.state.reduce(AccountSettingsEvent.SaveSucceeded(retried.saveRequestId()))
+        assertEquals(PlayedThreshold(80), refreshing.state.savedPlayedThreshold())
     }
 
     @Test

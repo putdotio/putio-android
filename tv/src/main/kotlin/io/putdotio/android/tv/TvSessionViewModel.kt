@@ -11,7 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.putdotio.sdk.files.PutioFileType
 import io.putdotio.android.settings.confirmedResumePlayback
-import io.putdotio.android.settings.loadedPlayedThreshold
+import io.putdotio.android.settings.savedPlayedThreshold
 import io.putdotio.android.files.PLAYED_START_FROM_SECONDS
 import io.putdotio.android.files.ContinueWatching
 import io.putdotio.android.files.ContinueWatchingEntry
@@ -172,7 +172,7 @@ internal class TvSession internal constructor(
     private val recentSearches = dependencies.recentSearchStore(parentScope)
     val continueWatching = ContinueWatching(
         dependencies.continueWatchingStore(accountId ?: 0L),
-        threshold = { settings.state.value.loadedPlayedThreshold() },
+        threshold = { settings.state.value.savedPlayedThreshold() },
     )
     val pins: PinnedFiles = dependencies.pinnedFiles(parentScope)
     val showHome = TvShowHomeSetting(dependencies.showHomeStore(accountId ?: 0L))
@@ -223,7 +223,7 @@ internal class TvSession internal constructor(
     val homeReturn = TvHomeReturn()
 
     internal val watchNextPlayback = TvWatchNextPlayback(watchNext, scope) {
-        settings.state.value.loadedPlayedThreshold() ?: PlayedThreshold.DEFAULT
+        settings.state.value.savedPlayedThreshold() ?: PlayedThreshold.DEFAULT
     }
 
     val trashUndo: TvTrashUndo = TvTrashUndo(
@@ -291,7 +291,7 @@ internal class TvSession internal constructor(
 
     init {
         scope.launch {
-            val threshold = settings.state.mapNotNull { it.loadedPlayedThreshold() }.first()
+            val threshold = settings.state.mapNotNull { it.savedPlayedThreshold() }.first()
             watchNext.reconcile(filesItemResolver::resolveItem, threshold)
                 ?.let(fileActionFailures::report)
         }

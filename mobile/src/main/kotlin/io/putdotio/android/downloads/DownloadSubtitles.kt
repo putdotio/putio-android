@@ -29,6 +29,7 @@ internal class DownloadSources(
     val online: Flow<Boolean> = emptyFlow(),
     val directPlay: suspend (FilesItemId, includeSubtitles: Boolean, chosen: Boolean) -> DirectPlayDownload? =
         { _, _, _ -> null },
+    val durationSeconds: suspend (FilesItemId) -> Double? = { null },
 )
 
 internal fun FileSubtitle.toDownloadSubtitle(isDefault: Boolean = false): DownloadSubtitle? {

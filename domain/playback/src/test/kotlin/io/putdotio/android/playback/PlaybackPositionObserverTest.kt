@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -321,7 +322,7 @@ class PlaybackPositionObserverTest {
     }
 
     @Test
-    fun completionReportsAnEndedSessionAndAPauseAStoppedOne() = runTest {
+    fun completionReportsAnEndedSessionAndAPauseKeepsTheSessionOpen() = runTest {
         val player = PositionPlayer()
         player.replace("first", 60_000L)
         player.play()
@@ -329,7 +330,7 @@ class PlaybackPositionObserverTest {
         val observer = PlaybackPositionObserver(player, backgroundScope) { _, report -> reports += report }
         runCurrent()
         player.pause()
-        assertEquals(PlaybackSessionEnd.Stopped, reports.last().end)
+        assertNull(reports.last().end)
         player.end()
         assertEquals(PlaybackSessionEnd.Ended, reports.last().end)
         observer.close()

@@ -3,6 +3,7 @@ package io.putdotio.android.downloads
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.playback.DirectPlayDownload
 import io.putdotio.android.settings.StreamingMethod
+import io.putdotio.sdk.files.PutioFileType
 import java.io.Closeable
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -149,7 +150,9 @@ internal class DownloadsController(
                 )
             } ?: fresh
             store.upsert(entry)
-            queueStart(entry, decide = kept == null, replaced = replaced)
+            val needsDuration = entry.durationSeconds == null &&
+                (request.type == PutioFileType.VIDEO || request.type == PutioFileType.AUDIO)
+            queueStart(entry, decide = kept == null, replaced = replaced, lookUpDuration = needsDuration)
         }
         return true
     }
@@ -171,6 +174,7 @@ internal class DownloadsController(
         replaced: DownloadEntry? = null,
         startup: Boolean = false,
         redecides: Boolean = false,
+        lookUpDuration: Boolean = false,
     ) {
         val directPlay = if (decide && entry.resolvesDirectPlay) {
             scope.async {
@@ -181,13 +185,19 @@ internal class DownloadsController(
         } else {
             null
         }
-        val pending = PendingStart(entry, directPlay, replaced, startup, redecides)
+        val duration = if (lookUpDuration) {
+            scope.async { lookups.withPermit { sources.durationSeconds(entry.fileId) } }
+        } else {
+            null
+        }
+        val pending = PendingStart(entry, directPlay, replaced, startup, redecides, duration)
         latestStarts[entry.fileId] = pending
         starts.trySend(pending)
     }
 
     private suspend fun startInOrder(pending: PendingStart) {
         val directPlay = pending.directPlay?.await()
+        val duration = pending.duration?.await()?.takeIf { it.isFinite() && it > 0.0 }
         mutations.withLock {
             if (latestStarts[pending.entry.fileId] !== pending) return
             latestStarts -= pending.entry.fileId
@@ -198,7 +208,8 @@ internal class DownloadsController(
             } ?: return
             val refused = directPlay.unavailable || pending.redecides && directPlay == null
             val decided = if (pending.directPlay == null) current else current.decidedBy(directPlay)
-            val chosen = pending.replaced?.takeIf { refused } ?: decided
+            val chosen = (pending.replaced?.takeIf { refused } ?: decided)
+                .let { if (duration != null && it.durationSeconds == null) it.copy(durationSeconds = duration) else it }
             if (chosen != current) store.upsert(chosen)
             if (refused) {
                 engine.notifyFailed(chosen, chosen.refusalReason(directPlay))
@@ -319,6 +330,7 @@ private class PendingStart(
     val replaced: DownloadEntry?,
     val startup: Boolean,
     val redecides: Boolean,
+    val duration: Deferred<Double?>?,
 )
 
 private class ProgressWatch(
