@@ -227,7 +227,7 @@ private fun MobileFilesMeta(
         MobileFilesRowPlace.Listing -> text.date
         is MobileFilesRowPlace.SearchResult -> place.folderName
     }
-    val finished = item.watchedChoice() == false
+    val finished = item.playback?.isPlayed(LocalPlayedRules.current.threshold) == true
     val style = MaterialTheme.typography.bodySmall
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     val parts = buildList<@Composable RowScope.() -> Unit> {
@@ -250,7 +250,7 @@ private fun MobileFilesMeta(
             add {
                 Icon(
                     painter = painterResource(R.drawable.ic_ph_eye),
-                    contentDescription = stringResource(R.string.mobile_files_watched),
+                    contentDescription = stringResource(R.string.mobile_files_played),
                     tint = color,
                     modifier = Modifier.size(FILES_META_ICON_SIZE).testTag(MOBILE_FILES_WATCHED_TAG),
                 )

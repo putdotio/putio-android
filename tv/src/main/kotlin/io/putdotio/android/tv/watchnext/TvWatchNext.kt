@@ -5,6 +5,7 @@ import io.putdotio.android.PutioFailure
 import io.putdotio.android.PutioResult
 import io.putdotio.android.files.FilesItem
 import io.putdotio.android.files.FilesItemId
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.tv.auth.TvAuthSessionId
 import io.putdotio.android.tv.auth.TvAuthState
 import kotlinx.coroutines.CoroutineScope
@@ -18,21 +19,30 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 internal interface TvWatchNextRecorder {
-    fun positionSaved(media: TvWatchNextMedia, positionSeconds: Double)
+    fun positionSaved(
+        media: TvWatchNextMedia,
+        positionSeconds: Double,
+        threshold: PlayedThreshold = PlayedThreshold.DEFAULT,
+    )
 
     fun fileGone(fileId: Long)
 
     suspend fun reconcile(
         resolve: suspend (FilesItemId) -> PutioResult<FilesItem>,
+        threshold: PlayedThreshold = PlayedThreshold.DEFAULT,
     ): PutioFailure.AuthenticationRequired?
 
     companion object {
         val None: TvWatchNextRecorder = object : TvWatchNextRecorder {
-            override fun positionSaved(media: TvWatchNextMedia, positionSeconds: Double) = Unit
+            override fun positionSaved(media: TvWatchNextMedia, positionSeconds: Double, threshold: PlayedThreshold) =
+                Unit
 
             override fun fileGone(fileId: Long) = Unit
 
-            override suspend fun reconcile(resolve: suspend (FilesItemId) -> PutioResult<FilesItem>) = null
+            override suspend fun reconcile(
+                resolve: suspend (FilesItemId) -> PutioResult<FilesItem>,
+                threshold: PlayedThreshold,
+            ) = null
         }
     }
 }
@@ -67,8 +77,8 @@ internal class TvWatchNext(
         private val userId: Long,
         private val sessionId: TvAuthSessionId,
     ) : TvWatchNextRecorder {
-        override fun positionSaved(media: TvWatchNextMedia, positionSeconds: Double) {
-            val change = watchNextChange(media, positionSeconds)
+        override fun positionSaved(media: TvWatchNextMedia, positionSeconds: Double, threshold: PlayedThreshold) {
+            val change = watchNextChange(media, positionSeconds, threshold)
             if (change == TvWatchNextChange.None) return
             scope.launch { whileCurrent { applyNewer(media.fileId, change, engagedAtMillis = clock()) } }
         }
@@ -80,6 +90,7 @@ internal class TvWatchNext(
 
         override suspend fun reconcile(
             resolve: suspend (FilesItemId) -> PutioResult<FilesItem>,
+            threshold: PlayedThreshold,
         ): PutioFailure.AuthenticationRequired? {
             val cards = whileCurrent {
                 if (reconciledUsers.add(userId)) {
@@ -89,7 +100,7 @@ internal class TvWatchNext(
                 }
             }.orEmpty()
             for ((card, changes) in cards) {
-                val verdict = reconcile(card, changes, resolve(FilesItemId(card.program.fileId)))
+                val verdict = reconcile(card, changes, resolve(FilesItemId(card.program.fileId)), threshold)
                 if (verdict != null) return verdict
             }
             return null
@@ -99,10 +110,11 @@ internal class TvWatchNext(
             card: TvStoredWatchNextProgram,
             changesBeforeRead: Int,
             result: PutioResult<FilesItem>,
+            threshold: PlayedThreshold,
         ): PutioFailure.AuthenticationRequired? {
             val change = when (result) {
                 is PutioResult.Success ->
-                    watchNextChange(card.media(result.value), result.value.playback?.startFromSeconds ?: 0.0)
+                    watchNextChange(card.media(result.value), result.value.playback?.startFromSeconds ?: 0.0, threshold)
                         .takeUnless { it.isNoOpFor(card) }
                 is PutioResult.Failure -> when {
                     result.failure is PutioFailure.AuthenticationRequired ->

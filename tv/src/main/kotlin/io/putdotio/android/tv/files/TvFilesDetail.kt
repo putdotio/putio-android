@@ -1,5 +1,8 @@
 package io.putdotio.android.tv.files
 
+import androidx.compose.runtime.LaunchedEffect
+import io.putdotio.android.files.savedPosition
+import io.putdotio.android.files.FilesPlaybackProgress
 import io.putdotio.android.playback.R as PlaybackR
 import android.content.Context
 import android.content.res.Resources
@@ -44,7 +47,7 @@ import io.putdotio.android.files.FilesRequestId
 import io.putdotio.android.files.FilesSubtitleLanguages
 import io.putdotio.android.files.FilesSubtitles
 import io.putdotio.android.files.items
-import io.putdotio.android.files.playbackFinishedAt
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.tv.TvDetailBody
 import io.putdotio.android.tv.TvDetailDivider
 import io.putdotio.android.tv.TvSheetOption
@@ -66,13 +69,30 @@ internal class TvFilesDetailSources(
     private val subtitleLanguages: FilesSubtitleLanguages? = null,
     private val onAuthenticationRequired: suspend () -> Unit = {},
     val thumbnails: TvItemThumbnails = TvItemThumbnails.None,
+    private val details: (suspend (FilesItemId) -> PutioResult<FilesItem>)? = null,
+    val heal: (FilesItem) -> Unit = {},
 ) {
+    private val durations = mutableMapOf<Long, Double>()
     private val counts = mutableMapOf<Long, String?>()
     private val subtitles = mutableMapOf<Long, String?>()
     private val countListings = mutableMapOf<Long, Any>()
     private val subtitleListings = mutableMapOf<Long, Any>()
 
     fun knownCount(id: FilesItemId): String? = counts[id.value]
+
+    fun knownDuration(id: FilesItemId): Double? = durations[id.value]
+
+    suspend fun duration(id: FilesItemId): Double? {
+        durations[id.value]?.let { return it }
+        return when (val result = details?.takeIf { id.value > 0L }?.invoke(id)) {
+            null -> null
+            is PutioResult.Success -> result.value.playback?.durationSeconds?.also { durations[id.value] = it }
+            is PutioResult.Failure -> {
+                if (result.failure is PutioFailure.AuthenticationRequired) onAuthenticationRequired()
+                null
+            }
+        }
+    }
 
     fun knownSubtitles(id: FilesItemId): String? = subtitles[id.value]
 
@@ -235,6 +255,34 @@ internal fun rememberTvFilesDetailText(items: List<FilesItem>): RowText<FilesIte
 }
 
 @Composable
+private fun rememberPlayedDetail(
+    item: FilesItem,
+    sources: TvFilesDetailSources,
+    listed: TvFilesDetailText,
+): TvFilesDetailText {
+    val resources = LocalResources.current
+    val played = LocalTvPlayedRules.current
+    val loadedDuration by produceState(sources.knownDuration(item.id), item.id, sources) {
+        value = sources.knownDuration(item.id)
+        if (value == null && item.isPlayable && item.playback?.durationSeconds == null) {
+            delay(LOOKUP_DELAY_MILLIS)
+            value = sources.duration(item.id)
+        }
+    }
+    val start = item.playback?.startFromSeconds ?: 0.0
+    val knownDuration = loadedDuration ?: item.playback?.durationSeconds
+    val pastThreshold = savedPosition(start)?.let { played.threshold.reached(it, knownDuration) } == true
+    val heal = pastThreshold && played.canMarkPlayed
+    LaunchedEffect(item.id, heal) { if (heal) sources.heal(item) }
+    val duration = loadedDuration ?: return listed
+    val shown = item.copy(playback = FilesPlaybackProgress(start, duration))
+    return listed.copy(
+        duration = tvClock(duration),
+        resume = shown.resumePosition(resumePlayback = true, played.threshold)?.let { resumeLabel(resources, it) },
+    )
+}
+
+@Composable
 internal fun ColumnScope.TvFilesDetail(
     item: FilesItem,
     focus: TvFilesDetailFocus,
@@ -245,8 +293,8 @@ internal fun ColumnScope.TvFilesDetail(
     text: RowText<FilesItem, TvFilesDetailText>,
     place: TvFilesRowPlace = TvFilesRowPlace.Listing,
 ) {
-    val built = text[item]
     val resources = LocalResources.current
+    val built = rememberPlayedDetail(item, sources, text[item])
     val unknownLanguage = stringResource(PlaybackR.string.playback_subtitle_unknown)
     val labels = LocalBuildDispatcher.current
     val itemCount by produceState(sources.knownCount(item.id), item.id, sources, listing) {
@@ -276,7 +324,7 @@ internal fun ColumnScope.TvFilesDetail(
         rows = { firstRow ->
             TvFilesPrimaryRow(
                 item = item,
-                resume = item.shownResume(resumePlayback, built.resume),
+                resume = item.shownResume(resumePlayback, built.resume, LocalTvPlayedRules.current.threshold),
                 actions = actions,
                 current = { current },
                 modifier = firstRow
@@ -313,13 +361,13 @@ internal fun ColumnScope.TvFilesDetail(
 
 @Composable
 private fun detailMeta(item: FilesItem, text: TvFilesDetailText, itemCount: String?): AnnotatedString {
-    val watched = stringResource(R.string.tv_files_watched)
+    val watched = stringResource(R.string.tv_files_played)
     val parts = buildList {
         text.duration?.let { add(it.asMonoRun()) }
         itemCount?.let { add(AnnotatedString(it)) }
         text.size?.let { add(it.asMonoRun()) }
         text.date?.let { add(AnnotatedString(it)) }
-        if (item.showsWatched) add(AnnotatedString(watched))
+        if (item.showsPlayed(LocalTvPlayedRules.current.threshold)) add(AnnotatedString(watched))
     }
     return buildAnnotatedString {
         parts.forEachIndexed { index, part ->
@@ -413,23 +461,24 @@ internal class TvPrimaryAction(
     val onClick: () -> Unit,
 )
 
-internal fun FilesItem.shownResume(resumePlayback: Boolean, built: AnnotatedString?): AnnotatedString? =
-    built?.takeIf { resumePosition(resumePlayback) != null }
+internal fun FilesItem.shownResume(
+    resumePlayback: Boolean,
+    built: AnnotatedString?,
+    threshold: PlayedThreshold = PlayedThreshold.DEFAULT,
+): AnnotatedString? = built?.takeIf { resumePosition(resumePlayback, threshold) != null }
 
 internal fun resumeLabel(resources: Resources, seconds: Double): AnnotatedString {
     val time = tvClock(seconds)
     return resumeLabel(resources.getString(R.string.tv_files_detail_resume, time), time)
 }
 
-internal val FilesItem.showsWatched: Boolean
-    get() = !isFolder && playback?.isWatched == true && resumePosition(resumePlayback = true) == null
+internal fun FilesItem.showsPlayed(threshold: PlayedThreshold): Boolean =
+    isPlayable && playback?.isPlayed(threshold) == true
 
-internal fun FilesItem.resumePosition(resumePlayback: Boolean): Double? {
-    val playback = playback?.takeIf { type == PutioFileType.VIDEO } ?: return null
-    val position = playback.startFromSeconds
-    val duration = playback.durationSeconds
-    return position.takeIf { resumePlayback && it > 0.0 && !playbackFinishedAt(it, duration) }
-}
+internal fun FilesItem.resumePosition(
+    resumePlayback: Boolean,
+    threshold: PlayedThreshold = PlayedThreshold.DEFAULT,
+): Double? = playback?.takeIf { resumePlayback && type == PutioFileType.VIDEO }?.resumeSeconds(threshold)
 
 internal fun tvClock(seconds: Double): String {
     val total = seconds.toLong().coerceAtLeast(0L)

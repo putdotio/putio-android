@@ -73,7 +73,7 @@
     <string name="mobile_files_load_more">Load more</string>
     <string name="mobile_files_loading_more">Loading more files</string>
     <string name="mobile_files_paging_error">Couldn’t load more files.</string>
-    <string name="mobile_files_watched">Watched</string>
+    <string name="mobile_files_played">Played</string>
     <string name="mobile_files_open_folder">Open %1$s</string>
     <string name="mobile_files_play_media">Play %1$s</string>
     <string name="mobile_files_loading">Loading files</string>
@@ -99,11 +99,11 @@
     <string name="mobile_viewer_failed">Can’t show this file here.</string>
     <string name="mobile_viewer_open_with">Open with another app</string>
     <string name="mobile_viewer_text_truncated">Showing the first %1$s.</string>
-    <string name="mobile_files_continue_watching">Continue watching</string>
+    <string name="mobile_files_continue_watching">Continue playing</string>
     <string name="mobile_files_continue_watching_left">%1$s left</string>
     <string name="mobile_files_continue_watching_resume">Resume %1$s, %2$s left</string>
-    <string name="mobile_files_continue_watching_remove">Remove from Continue watching</string>
-    <string name="mobile_files_continue_watching_removed">Removed from Continue watching</string>
+    <string name="mobile_files_continue_watching_remove">Remove from Continue playing</string>
+    <string name="mobile_files_continue_watching_removed">Removed from Continue playing</string>
     <string name="mobile_files_all_files">All files</string>
     <string name="mobile_files_pinned">Pinned</string>
     <string name="mobile_files_pinned_show_all">Show all</string>
@@ -312,8 +312,13 @@
     <string name="mobile_settings_tunnel_route_error">Couldn’t load proxies</string>
     <string name="mobile_settings_tunnel_route_unavailable">That proxy isn’t available for your account. Choose another one.</string>
     <string name="mobile_settings_resume_playback">Resume where you left off</string>
+    <string name="mobile_settings_played_after">Mark as played after</string>
+    <string name="mobile_settings_played_after_description">Videos and audio count as played once you pass this point.</string>
+    <string name="mobile_settings_played_after_any">Any progress</string>
+    <string name="mobile_settings_played_after_percent">%1$d%%</string>
+    <string name="mobile_settings_played_after_default">Default</string>
     <string name="mobile_settings_resume_confirm_title">Turn off resume?</string>
-    <string name="mobile_settings_resume_confirm_message">This erases every saved playback position on your account, on all devices.</string>
+    <string name="mobile_settings_resume_confirm_message">This erases every saved playback position and played mark on your account, on all devices.</string>
     <string name="mobile_settings_history">Keep account history</string>
     <string name="mobile_settings_trash">Move deleted files to trash</string>
     <string name="mobile_settings_trash_confirm_title">Turn off trash?</string>
@@ -823,7 +828,7 @@
     <string name="mobile_files_open_with">Open with…</string>
     <string name="mobile_files_select">Select</string>
     <!-- Selection toolbar words; each tile's spoken label is the full action. -->
-    <string name="mobile_files_unwatched">Unwatched</string>
+    <string name="mobile_files_unplayed">Unplayed</string>
     <string name="mobile_files_trash_short">Trash</string>
     <plurals name="mobile_files_selection_actions">
         <item quantity="one">Actions for %1$d item</item>
@@ -837,13 +842,13 @@
         <item quantity="one">Couldn’t restore %1$d item from trash. %2$s</item>
         <item quantity="other">Couldn’t restore %1$d items from trash. %2$s</item>
     </plurals>
-    <plurals name="mobile_files_mark_watched_failed_many">
-        <item quantity="one">Couldn’t mark %1$d item as watched. %2$s</item>
-        <item quantity="other">Couldn’t mark %1$d items as watched. %2$s</item>
+    <plurals name="mobile_files_mark_played_failed_many">
+        <item quantity="one">Couldn’t mark %1$d item as played. %2$s</item>
+        <item quantity="other">Couldn’t mark %1$d items as played. %2$s</item>
     </plurals>
-    <plurals name="mobile_files_mark_unwatched_failed_many">
-        <item quantity="one">Couldn’t mark %1$d item as unwatched. %2$s</item>
-        <item quantity="other">Couldn’t mark %1$d items as unwatched. %2$s</item>
+    <plurals name="mobile_files_mark_unplayed_failed_many">
+        <item quantity="one">Couldn’t mark %1$d item as unplayed. %2$s</item>
+        <item quantity="other">Couldn’t mark %1$d items as unplayed. %2$s</item>
     </plurals>
     <plurals name="mobile_files_delete_unavailable_many">
         <item quantity="one">%1$d item is no longer available in Files.</item>
@@ -877,8 +882,8 @@
         <item quantity="one">Couldn’t move %1$d item. Choose another folder and try again.</item>
         <item quantity="other">Couldn’t move %1$d items. Choose another folder and try again.</item>
     </plurals>
-    <string name="mobile_files_mark_watched">Mark as watched</string>
-    <string name="mobile_files_mark_unwatched">Mark as unwatched</string>
+    <string name="mobile_files_mark_played">Mark as played</string>
+    <string name="mobile_files_mark_unplayed">Mark as unplayed</string>
     <string name="mobile_files_exclusive_link">Exclusive link</string>
     <string name="mobile_files_delete_permanently">Delete permanently</string>
     <plurals name="mobile_files_delete_permanently_title">
@@ -889,8 +894,8 @@
     <string name="mobile_files_shared_by">Shared by %1$s</string>
     <string name="mobile_files_undo">Undo</string>
     <string name="mobile_files_undo_failed">Couldn’t restore “%1$s” from trash. %2$s</string>
-    <string name="mobile_files_mark_watched_failed">Couldn’t mark “%1$s” as watched. %2$s</string>
-    <string name="mobile_files_mark_unwatched_failed">Couldn’t mark “%1$s” as unwatched. %2$s</string>
+    <string name="mobile_files_mark_played_failed">Couldn’t mark “%1$s” as played. %2$s</string>
+    <string name="mobile_files_mark_unplayed_failed">Couldn’t mark “%1$s” as unplayed. %2$s</string>
     <string name="mobile_files_folder_not_found">File not found</string>
     <string name="mobile_files_vlc_missing">Install VLC to open “%1$s”.</string>
     <string name="mobile_files_get_vlc">Get VLC</string>

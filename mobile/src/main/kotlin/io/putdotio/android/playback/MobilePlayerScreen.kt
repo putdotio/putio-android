@@ -352,6 +352,7 @@ private fun MobileReadyContent(
             source = ready?.source,
             offline = ready?.offline == true,
             useStartFrom = ready?.useStartFrom == true,
+            playedAtOpen = ready?.playedAtOpen == true,
             fileId = state.target.fileId.value,
             title = state.target.name,
             mediaType = state.target.mediaType,
@@ -430,6 +431,7 @@ private fun MobileReadyPlayer(
     source: PlaybackSource?,
     offline: Boolean,
     useStartFrom: Boolean,
+    playedAtOpen: Boolean,
     fileId: Long,
     title: String,
     mediaType: PlaybackMediaType,
@@ -551,6 +553,7 @@ private fun MobileReadyPlayer(
         source = source,
         fileId = fileId,
         useStartFrom = useStartFrom,
+        playedAtOpen = playedAtOpen,
         startPositionMillis = startPositionMillis,
         retainedSubtitleSelection = retainedSubtitleSelection,
         subtitleStartupPolicy = subtitleStartupPolicy,
@@ -774,6 +777,7 @@ private fun PlaybackPreparationEffect(
     source: PlaybackSource?,
     fileId: Long,
     useStartFrom: Boolean,
+    playedAtOpen: Boolean,
     startPositionMillis: Long?,
     retainedSubtitleSelection: SubtitleSelection?,
     subtitleStartupPolicy: SubtitleStartupPolicy?,
@@ -849,7 +853,10 @@ private fun PlaybackPreparationEffect(
         )
         playerState.optionsInitialized = true
         playerState.resetForMediaItem()
-        player.setMediaItem(playerFactory.reportableItem(preparedPlayback.mediaItem, useStartFrom), replacementPosition)
+        player.setMediaItem(
+            playerFactory.reportableItem(preparedPlayback.mediaItem, useStartFrom, playedAtOpen),
+            replacementPosition,
+        )
         player.prepare()
         playerState.seekWindow = player.currentSeekWindow()
         playerState.playerWantsToPlay =

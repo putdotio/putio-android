@@ -1,6 +1,7 @@
 package io.putdotio.android.playback
 
 import io.putdotio.android.PutioFailure
+import io.putdotio.android.files.PlayedThreshold
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -40,6 +41,76 @@ class PlaybackPositionWriterTest {
         writer.offer("unknown", 25_000L)
         runCurrent()
         assertEquals(2, calls.size)
+        writer.close()
+    }
+
+    @Test
+    fun aSessionEndingPastTheThresholdWritesThePlayedMark() = runTest {
+        val calls = mutableListOf<Double>()
+        val writer = PlaybackPositionWriter(backgroundScope) { _, seconds ->
+            calls += seconds
+            PlaybackRepositoryResult.Success(Unit)
+        }
+        val lease = writer.register(1L, { PlayedThreshold(80) }) { true }
+        writer.offer(lease, PlaybackPositionReport(85_000L, durationMillis = 100_000L))
+        runCurrent()
+        writer.offer(lease, PlaybackPositionReport(85_000L, 100_000L, PlaybackSessionEnd.Stopped))
+        runCurrent()
+        writer.offer(lease, PlaybackPositionReport(79_000L, 100_000L, PlaybackSessionEnd.Stopped))
+        runCurrent()
+        assertEquals(listOf(85.0, 1.0, 79.0), calls)
+        writer.close()
+    }
+
+    @Test
+    fun aThresholdLoadedAfterTheLeaseDecidesTheSessionEnd() = runTest {
+        val calls = mutableListOf<Double>()
+        val writer = PlaybackPositionWriter(backgroundScope) { _, seconds ->
+            calls += seconds
+            PlaybackRepositoryResult.Success(Unit)
+        }
+        var threshold = PlayedThreshold.DEFAULT
+        val lease = writer.register(1L, { threshold }) { true }
+        threshold = PlayedThreshold(95)
+        writer.offer(lease, PlaybackPositionReport(92_000L, 100_000L, PlaybackSessionEnd.Stopped))
+        runCurrent()
+        assertEquals(listOf(92.0), calls)
+        writer.close()
+    }
+
+    @Test
+    fun anEndedSessionIsPlayedWhateverTheThreshold() = runTest {
+        val calls = mutableListOf<Double>()
+        val writer = PlaybackPositionWriter(backgroundScope) { _, seconds ->
+            calls += seconds
+            PlaybackRepositoryResult.Success(Unit)
+        }
+        val lease = writer.register(1L, { PlayedThreshold(0) }) { true }
+        writer.offer(lease, PlaybackPositionReport(3_000L, null, PlaybackSessionEnd.Stopped))
+        runCurrent()
+        writer.offer(lease, PlaybackPositionReport(3_000L, null, PlaybackSessionEnd.Ended))
+        runCurrent()
+        assertEquals(listOf(0.0, 1.0), calls)
+        writer.close()
+    }
+
+    @Test
+    fun aRewatchKeepsThePlayedMarkUntilAMinuteIn() = runTest {
+        val calls = mutableListOf<Double>()
+        val writer = PlaybackPositionWriter(backgroundScope) { _, seconds ->
+            calls += seconds
+            PlaybackRepositoryResult.Success(Unit)
+        }
+        val lease = writer.register(1L, playedAtOpen = true) { true }
+        writer.offer(lease, 30_000L)
+        writer.offer(lease, PlaybackPositionReport(40_000L, 600_000L, PlaybackSessionEnd.Stopped))
+        runCurrent()
+        assertTrue(calls.isEmpty())
+        writer.offer(lease, 61_000L)
+        runCurrent()
+        writer.offer(lease, 20_000L)
+        runCurrent()
+        assertEquals(listOf(61.0, 20.0), calls)
         writer.close()
     }
 
@@ -373,3 +444,6 @@ class PlaybackPositionWriterTest {
         writer.close()
     }
 }
+
+private fun PlaybackPositionWriter.offer(token: String, offeredMillis: Long) =
+    offer(token, PlaybackPositionReport(offeredMillis))

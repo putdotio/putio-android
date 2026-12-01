@@ -2,6 +2,7 @@ package io.putdotio.android.settings
 
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.files.FilesSort
+import io.putdotio.android.files.PlayedThreshold
 
 @JvmInline
 public value class AccountSettingsRequestId(
@@ -19,6 +20,7 @@ public data class AccountSettingsPreferences(
     val diagnosticsEnabled: Boolean = true,
     val productAnalyticsEnabled: Boolean = false,
     val nextEpisode: Boolean = false,
+    val playedThreshold: PlayedThreshold = PlayedThreshold.DEFAULT,
 )
 
 @JvmInline
@@ -46,6 +48,7 @@ public enum class AccountSettingsKey {
     ShowSubtitles,
     AutoSelectSubtitles,
     ResumePlayback,
+    PlayedThreshold,
     TunnelRoute,
     DefaultSort,
     FolderSorts,
@@ -75,6 +78,12 @@ public sealed interface AccountSettingsChange {
         val sort: FilesSort,
     ) : AccountSettingsChange {
         override val key: AccountSettingsKey get() = AccountSettingsKey.DefaultSort
+    }
+
+    public data class PlayedAfter(
+        val threshold: PlayedThreshold,
+    ) : AccountSettingsChange {
+        override val key: AccountSettingsKey get() = AccountSettingsKey.PlayedThreshold
     }
 
     public data object ResetFolderSorts : AccountSettingsChange {
@@ -134,6 +143,8 @@ public data class AccountSettingsState internal constructor(
 
 public sealed interface AccountSettingsEvent {
     public data object RetryLoad : AccountSettingsEvent
+
+    public data object ReloadRequested : AccountSettingsEvent
 
     public data class ChangeRequested(
         val change: AccountSettingsChange,
@@ -213,7 +224,8 @@ public object AccountSettingsReducer {
         event: AccountSettingsEvent,
     ): AccountSettingsTransition =
         when (event) {
-            AccountSettingsEvent.RetryLoad -> state.retryLoad()
+            AccountSettingsEvent.RetryLoad -> state.loadAgain(reload = false)
+            AccountSettingsEvent.ReloadRequested -> state.loadAgain(reload = true)
             is AccountSettingsEvent.ChangeRequested -> state.requestChange(event.change)
             AccountSettingsEvent.RetryChange -> state.retryChange()
             is AccountSettingsEvent.LoadSucceeded -> state.loadSucceeded(event)
@@ -242,6 +254,9 @@ public val AccountSettingsState.trashOff: Boolean
 
 public fun AccountSettingsState.confirmedResumePlayback(): Boolean? =
     confirmedPreferences(AccountSettingsKey.ResumePlayback)?.resumePlayback
+
+public fun AccountSettingsState.loadedPlayedThreshold(): PlayedThreshold? =
+    (content as? AccountSettingsContent.Ready)?.preferences?.playedThreshold
 
 public fun AccountSettingsState.confirmedShowSubtitles(): Boolean? =
     confirmedPreferences(AccountSettingsKey.ShowSubtitles)?.showSubtitles
@@ -282,7 +297,12 @@ internal val AccountSettingsMutation.pending: Pair<AccountSettingsKey, AccountSe
 
 private const val INITIAL_REQUEST_VALUE = 1L
 private val NON_TOGGLE_KEYS =
-    setOf(AccountSettingsKey.TunnelRoute, AccountSettingsKey.DefaultSort, AccountSettingsKey.FolderSorts)
+    setOf(
+        AccountSettingsKey.TunnelRoute,
+        AccountSettingsKey.PlayedThreshold,
+        AccountSettingsKey.DefaultSort,
+        AccountSettingsKey.FolderSorts,
+    )
 private val UNSETTLED_SORT_WRITES = setOf(
     AccountSettingsKey.DefaultSort to AccountSettingsMutation.Operation.Save,
     AccountSettingsKey.FolderSorts to AccountSettingsMutation.Operation.Save,

@@ -335,7 +335,7 @@ class TvPlayerScreenTest {
             }
         }
         val reporter = object : TvPlaybackReporter {
-            override fun lease(fileId: Long): String? = null
+            override fun lease(fileId: Long, playedAtOpen: Boolean): String? = null
             override fun observe(player: Player): Closeable {
                 observations += 1
                 return Closeable { observationsClosed += 1 }

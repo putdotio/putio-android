@@ -1,8 +1,10 @@
 package io.putdotio.android.playback
 
+import io.putdotio.android.files.PlayedThreshold
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import io.putdotio.android.PutioFailure
+import io.putdotio.android.isFeatureDisabled
 import io.putdotio.android.auth.MobileAuthSessionId
 import io.putdotio.android.auth.MobileAuthState
 import io.putdotio.android.downloads.OfflinePlaybackPositions
@@ -10,6 +12,7 @@ import io.putdotio.android.downloads.loadedStore
 import io.putdotio.android.settings.AccountSettingsContent
 import io.putdotio.android.settings.AccountSettingsState
 import io.putdotio.android.settings.confirmedResumePlayback
+import io.putdotio.android.settings.loadedPlayedThreshold
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
@@ -32,11 +35,21 @@ internal class MobilePlaybackReporting(
 
     val savedPositions: SharedFlow<SavedPlaybackPosition> = mutableSavedPositions
 
+    private val mutableFeatureDisabled = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    val featureDisabled: SharedFlow<Unit> = mutableFeatureDisabled
+
     private val writer = PlaybackPositionWriter(scope) { fileId, seconds ->
         val signedIn = auth.value as? MobileAuthState.SignedIn
         val sessionId = signedIn?.sessionId
         write(fileId, seconds).also { result ->
             if (result is PlaybackRepositoryResult.Success) publishSaved(fileId, seconds)
+            if ((result as? PlaybackRepositoryResult.Failure)?.failure?.putioFailure?.isFeatureDisabled == true) {
+                mutableFeatureDisabled.tryEmit(Unit)
+            }
             signedIn?.let { offline()?.afterWrite(it.account.userId, fileId, seconds, result) }
             if (sessionId != null && result is PlaybackRepositoryResult.Failure &&
                 result.failure.putioFailure is PutioFailure.AuthenticationRequired
@@ -78,14 +91,20 @@ internal class MobilePlaybackReporting(
             settingsJob = scope.launch { settingsState.collect { writer.reconcile() } }
         }
         return object : MobilePlayerFactory by delegate {
-            override fun reportableItem(item: MediaItem, useStartFrom: Boolean): MediaItem {
+            override fun reportableItem(item: MediaItem, useStartFrom: Boolean, playedAtOpen: Boolean): MediaItem {
                 val fileId = item.mediaId.toLongOrNull()?.takeIf { it > 0L }
                 if (fileId == null || !useStartFrom ||
                     (auth.value as? MobileAuthState.SignedIn)?.sessionId != sessionId
                 ) {
                     return item
                 }
-                val token = writer.register(fileId) {
+                val threshold = {
+                    val userId = (auth.value as? MobileAuthState.SignedIn)?.account?.userId
+                    settingsState.value.loadedPlayedThreshold()
+                        ?: userId?.let { offline()?.loadedStore(it)?.playedThreshold }
+                        ?: PlayedThreshold.DEFAULT
+                }
+                val token = writer.register(fileId, threshold, playedAtOpen) {
                     val signedIn = auth.value as? MobileAuthState.SignedIn
                     signedIn?.sessionId == sessionId && resumeAllowed(sessionId, signedIn.account.userId, fileId)
                 }

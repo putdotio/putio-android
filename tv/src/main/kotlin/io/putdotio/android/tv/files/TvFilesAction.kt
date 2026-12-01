@@ -52,6 +52,7 @@ internal data class TvFilesActionContext(
     val playbackMethod: StreamingMethod? = null,
     val canRename: Boolean = false,
     val canMove: Boolean = false,
+    val played: TvPlayedRules = TvPlayedRules(),
 )
 
 internal fun FilesItem.tvActions(context: TvFilesActionContext): List<TvFilesAction> =
@@ -59,11 +60,11 @@ internal fun FilesItem.tvActions(context: TvFilesActionContext): List<TvFilesAct
         if (isPlayable) addAll(playActions(context))
         if (!acceptsOwnerActions) return@buildList
         val watchedToggle = when {
-            playback?.durationSeconds != null -> TvFilesAction.SetWatched(!showsWatched)
-            playback?.isWatched == true -> TvFilesAction.SetWatched(false)
+            showsPlayed(context.played.threshold) -> TvFilesAction.SetWatched(false)
+            context.played.canMarkPlayed -> TvFilesAction.SetWatched(true)
             else -> null
         }
-        if (type == PutioFileType.VIDEO && context.watchedToggleEnabled && watchedToggle != null) add(watchedToggle)
+        if (isPlayable && context.watchedToggleEnabled && watchedToggle != null) add(watchedToggle)
         addAll(listedActions(context))
     }
 
@@ -79,7 +80,7 @@ private fun FilesItem.listedActions(context: TvFilesActionContext): List<TvFiles
 
 private fun FilesItem.playActions(context: TvFilesActionContext): List<TvFilesAction> =
     buildList {
-        if (resumePosition(context.resumePlayback) != null) {
+        if (resumePosition(context.resumePlayback, context.played.threshold) != null) {
             add(TvFilesAction.Resume)
             add(TvFilesAction.StartOver)
         } else {

@@ -40,6 +40,7 @@ import io.putdotio.android.files.FilesDeleteMode
 import io.putdotio.android.files.FilesItem
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.files.FilesPage
+import io.putdotio.android.files.FilesPlaybackProgress
 import io.putdotio.android.files.StubFilesRepository
 import io.putdotio.android.playback.PlaybackNextResult
 import io.putdotio.android.playback.PlaybackRepository
@@ -80,6 +81,19 @@ class MobileShellDownloadsTest {
     private val filesEvents = mutableListOf<FilesBrowserEvent>()
     private val repository = object : StubFilesRepository() {
         override suspend fun loadFolder(folderId: FilesItemId) = error("Unexpected folder load")
+
+        override suspend fun resolveItem(itemId: FilesItemId): PutioResult<FilesItem> =
+            PutioResult.Success(
+                FilesItem(
+                    id = itemId,
+                    parentId = FilesItemId(0L),
+                    name = "Sintel.mkv",
+                    type = PutioFileType.VIDEO,
+                    sizeBytes = 1_000L,
+                    createdAt = "2026-10-01T00:00:00Z",
+                    playback = FilesPlaybackProgress(0.0, 888.0),
+                ),
+            )
 
         override suspend fun delete(itemIds: List<FilesItemId>, mode: FilesDeleteMode): PutioResult<FileDeleteResult> {
             remoteDeletes += itemIds
@@ -158,6 +172,7 @@ class MobileShellDownloadsTest {
             val started = engine.started.single()
             assertEquals(true, started.subtitlesHidden)
             assertEquals(DownloadArtifact.HLS, started.artifact)
+            assertEquals(888.0, started.durationSeconds)
         }
     }
 

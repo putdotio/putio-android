@@ -65,6 +65,7 @@ import io.putdotio.android.tv.paneSection
 import io.putdotio.android.tv.tracksFocusedItem
 import io.putdotio.android.tv.files.TvFilesRow
 import io.putdotio.android.tv.files.TvFilesRowPlace
+import io.putdotio.android.tv.files.LocalTvPlayedRules
 import io.putdotio.android.tv.files.TvFilesRowText
 import io.putdotio.android.tv.files.rowText
 
@@ -120,6 +121,7 @@ internal fun rememberTvSearchRowText(
     val context = LocalContext.current
     val currentNames by rememberUpdatedState(folderNames)
     val currentRoot by rememberUpdatedState(rootName)
+    val threshold = LocalTvPlayedRules.current.threshold
     return rememberRowText(
         groups.ordered,
         context,
@@ -127,7 +129,7 @@ internal fun rememberTvSearchRowText(
         placeholder = TvFilesRowText.Pending,
         refresh = Identity(folderNames) to rootName,
     ) {
-        it.rowText(context, searchPlace(it, currentNames, currentRoot), System.currentTimeMillis())
+        it.rowText(context, searchPlace(it, currentNames, currentRoot), System.currentTimeMillis(), threshold)
     }
 }
 

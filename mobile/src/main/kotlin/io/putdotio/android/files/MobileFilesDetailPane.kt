@@ -111,6 +111,7 @@ internal fun MobileFilesDetailPane(
             return@Box
         }
         val scroll = key(item.id) { rememberScrollState() }
+        val shown = rememberPlayableDetails(item)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -125,8 +126,8 @@ internal fun MobileFilesDetailPane(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
-            MobileFilesDetailButtons(item, downloadStatus, actions)
-            MobileFilesDetailFacts(item, folderPath, subtitleLanguages, onAuthenticationRequired)
+            MobileFilesDetailButtons(shown, downloadStatus, actions)
+            MobileFilesDetailFacts(shown, folderPath, subtitleLanguages, onAuthenticationRequired)
         }
     }
 }
@@ -238,7 +239,7 @@ private fun MobileFilesDetailButtons(
 
 @Composable
 private fun primaryAction(item: FilesItem, resumePlayback: Boolean): Pair<Int, AnnotatedString> {
-    val resumeAt = item.resumeAt(resumePlayback)
+    val resumeAt = item.resumeAt(resumePlayback, LocalPlayedRules.current.threshold)
     return when {
         resumeAt != null ->
             DesignR.drawable.ic_ph_play_fill to resumeLabel(resumeAt, MaterialTheme.typography.labelLarge)

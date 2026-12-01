@@ -231,6 +231,7 @@ internal fun TvFilesScreen(
         playbackMethod = playbackMethod,
         canRename = edits != null,
         canMove = edits != null,
+        played = LocalTvPlayedRules.current,
     )
     val actionContextOf = { item: FilesItem -> actionContext.copy(pinned = item.pinnedIn(pinnedIds)) }
     val actionsOf = { item: FilesItem -> item.tvActions(actionContextOf(item)) }

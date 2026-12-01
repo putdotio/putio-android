@@ -236,7 +236,12 @@ internal class TvPlaybackQueue(
                     )
                     val player = factory.create(context, target.mediaType)
                     player.start(
-                        prepared.mediaItem.leasedBy(reporter, target.fileId.value, ready.useStartFrom),
+                        prepared.mediaItem.leasedBy(
+                            reporter,
+                            target.fileId.value,
+                            ready.useStartFrom,
+                            ready.playedAtOpen,
+                        ),
                         prepared.startPositionMillis,
                         playWhenReady = loading?.playWhenReady ?: true,
                     )

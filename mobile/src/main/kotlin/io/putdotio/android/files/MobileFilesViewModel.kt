@@ -76,13 +76,14 @@ internal class MobileFilesViewModel(
     fun prepareContinueWatching(
         userId: Long,
         sessionId: MobileAuthSessionId,
+        threshold: () -> PlayedThreshold? = { PlayedThreshold.DEFAULT },
         store: () -> ContinueWatchingStore,
     ) {
         val key = MobileSessionKey(userId, sessionId)
         if (preparingContinueWatching == key) return
         preparingContinueWatching = key
         viewModelScope.launch {
-            val created = withContext(ioContext) { ContinueWatching(store()) }
+            val created = withContext(ioContext) { ContinueWatching(store(), threshold = threshold) }
             var adopted = false
             val held = continueWatching.valueFor(key) { created.also { adopted = true } }
             if (!adopted) created.close()

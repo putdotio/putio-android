@@ -31,6 +31,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.core.app.ApplicationProvider
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.auth.MobileAccount
 import io.putdotio.android.AccountStorage
 import io.putdotio.android.auth.MobileAuthSessionId
@@ -170,7 +171,7 @@ class MobileAccountScreenTest {
         val events = mutableListOf<AccountSettingsEvent>()
         compose.setAccountContent(events = events)
         val resume = "Resume where you left off"
-        val message = "This erases every saved playback position on your account, on all devices."
+        val message = "This erases every saved playback position and played mark on your account, on all devices."
 
         compose.onNodeWithTag(MOBILE_ACCOUNT_LIST_TAG).performScrollToNode(hasText(resume))
         compose.onNodeWithText(resume).assertIsOn().performClick()
@@ -192,6 +193,32 @@ class MobileAccountScreenTest {
             ),
             events,
         )
+    }
+
+    @Test
+    fun thePlayedThresholdRowPicksFromARadioDialog() {
+        val events = mutableListOf<AccountSettingsEvent>()
+        compose.setAccountContent(events = events)
+        val row = "Mark as played after"
+
+        compose.onNodeWithTag(MOBILE_ACCOUNT_LIST_TAG).performScrollToNode(hasText(row))
+        compose.onNode(hasText(row) and hasText("90%")).assertIsDisplayed().performClick()
+        compose.onNode(hasText("Default") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        compose.onNode(hasText("Any progress") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        compose.onNode(hasText("95%") and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(
+            listOf(AccountSettingsEvent.ChangeRequested(AccountSettingsChange.PlayedAfter(PlayedThreshold(95)))),
+            events,
+        )
+    }
+
+    @Test
+    fun thePlayedThresholdRowHidesWhileResumeIsOff() {
+        compose.setAccountContent(
+            state = { readyAccountSettingsState(DefaultAccountSettingsPreferences.copy(resumePlayback = false)) },
+        )
+        compose.onNodeWithTag(MOBILE_ACCOUNT_LIST_TAG).performScrollToNode(hasText("Resume where you left off"))
+        compose.onAllNodesWithText("Mark as played after").assertCountEquals(0)
     }
 
     @Test

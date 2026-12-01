@@ -57,5 +57,5 @@ Preconditions:
 - The account's sort applies to every client. Read it first and restore it.
 - Airplane mode acts on the whole emulator. Turn it off before the next
   recipe, or the app keeps its offline state.
-- Continue watching needs a video played past its first report on this
+- Continue playing needs a video played past its first report on this
   device; a fresh AVD shows no row. Play one first ([Video player](./video-player.md)).

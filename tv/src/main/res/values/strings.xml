@@ -43,14 +43,14 @@
     <string name="tv_destination_search">Search</string>
     <string name="tv_destination_history">History</string>
     <string name="tv_destination_account">Account</string>
-    <string name="tv_placeholder_home">Continue watching and pinned files will show up here.</string>
+    <string name="tv_placeholder_home">Continue playing and pinned files will show up here.</string>
     <string name="tv_placeholder_files">Your files will show up here.</string>
     <string name="tv_placeholder_search">Search your files from here.</string>
     <string name="tv_placeholder_history">Recent activity will show up here.</string>
-    <string name="tv_home_continue_watching">Continue watching</string>
+    <string name="tv_home_continue_watching">Continue playing</string>
     <string name="tv_home_left">%1$s left</string>
     <string name="tv_home_resume_description">Resume %1$s, %2$s left</string>
-    <string name="tv_home_remove_continue_watching">Remove from Continue watching</string>
+    <string name="tv_home_remove_continue_watching">Remove from Continue playing</string>
     <string name="tv_home_pinned">Pinned</string>
     <string name="tv_home_pinned_empty_title">Nothing pinned yet.</string>
     <string name="tv_home_pinned_empty_message">Pin a folder or file from its actions to keep it here.</string>
@@ -115,7 +115,7 @@
     <string name="tv_files_error_title">Couldn’t load your files.</string>
     <string name="tv_files_open_folder">Open %1$s</string>
     <string name="tv_files_play_media">Play %1$s</string>
-    <string name="tv_files_watched">Watched</string>
+    <string name="tv_files_played">Played</string>
     <string name="tv_files_detail_resume">Resume from %1$s</string>
     <string name="tv_files_detail_play">Play</string>
     <string name="tv_files_detail_start_over">Start over</string>
@@ -142,8 +142,8 @@
     <string name="tv_files_action_play_standard">Play with Standard</string>
     <string name="tv_files_action_play_direct">Play with Direct play</string>
     <string name="tv_files_action_vlc">Open in VLC</string>
-    <string name="tv_files_action_mark_watched">Mark as watched</string>
-    <string name="tv_files_action_mark_unwatched">Mark as unwatched</string>
+    <string name="tv_files_action_mark_played">Mark as played</string>
+    <string name="tv_files_action_mark_unplayed">Mark as unplayed</string>
     <string name="tv_files_action_pin">Pin to Home</string>
     <string name="tv_files_action_unpin">Unpin from Home</string>
     <string name="tv_files_action_trash">Move to trash</string>
@@ -186,7 +186,7 @@
     <string name="tv_files_vlc_missing">VLC isn’t installed</string>
     <string name="tv_files_stream_unavailable">Couldn’t prepare the stream. Sign in again.</string>
     <string name="tv_files_stream_error">Couldn’t prepare the stream. %1$s</string>
-    <string name="tv_files_watched_error">Couldn’t update the watched state. %1$s</string>
+    <string name="tv_files_played_error">Couldn’t update the played state. %1$s</string>
     <string name="tv_files_pin_error">Couldn’t update your pins. %1$s</string>
     <string name="tv_files_deleting">Moving to trash</string>
     <string name="tv_files_deleting_permanently">Deleting</string>
@@ -298,6 +298,10 @@
     <string name="tv_account_group_about">About</string>
     <string name="tv_account_library_value">Trash %1$s</string>
     <string name="tv_account_proxy">Proxy</string>
+    <string name="tv_account_played_after">Mark as played after</string>
+    <string name="tv_account_played_after_any">Any progress</string>
+    <string name="tv_account_played_after_percent">%1$d%%</string>
+    <string name="tv_account_played_after_default">Default</string>
     <string name="tv_account_tunnel_route">Choose your proxy</string>
     <string name="tv_account_tunnel_route_default">Amsterdam (Direct)</string>
     <string name="tv_account_tunnel_route_default_description">Straight from put.io’s servers in Amsterdam.</string>
@@ -305,7 +309,7 @@
     <string name="tv_account_tunnel_route_error">Couldn’t load proxies</string>
     <string name="tv_account_resume_playback">Resume where you left off</string>
     <string name="tv_account_resume_disable_title">Turn off resume?</string>
-    <string name="tv_account_resume_disable_message">This erases every saved playback position on your account, on all devices.</string>
+    <string name="tv_account_resume_disable_message">This erases every saved playback position and played mark on your account, on all devices.</string>
     <string name="tv_account_playback_method">Playback method</string>
     <string name="tv_account_playback_standard">Standard</string>
     <string name="tv_account_playback_direct">Direct play</string>

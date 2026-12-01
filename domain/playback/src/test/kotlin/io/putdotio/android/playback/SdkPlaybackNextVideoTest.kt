@@ -16,16 +16,18 @@ class SdkPlaybackNextVideoTest {
                 playbackPreference = { PlaybackPreference.HLS },
                 loadAccount = { error("Account must not load") },
                 resolvePlayback = { error("Playback must not resolve") },
-                loadFile = {
-                    PutioFile(
-                        id = 42L,
-                        name = "video-42.mp4",
-                        parentId = null,
-                        size = 0L,
-                        createdAt = "2026-09-05",
-                        fileType = PutioFileType.VIDEO,
-                    )
-                },
+                files = PlaybackFiles(
+                    loadFile = {
+                        PutioFile(
+                            id = 42L,
+                            name = "video-42.mp4",
+                            parentId = null,
+                            size = 0L,
+                            createdAt = "2026-09-05",
+                            fileType = PutioFileType.VIDEO,
+                        )
+                    },
+                ),
                 listFolder = { _, _ -> error("A file with no parent folder must not list") },
                 continueListing = { _, _ -> error("Unexpected pagination") },
             )

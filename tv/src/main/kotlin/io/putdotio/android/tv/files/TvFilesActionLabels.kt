@@ -29,7 +29,7 @@ internal fun TvFilesAction.label(): String =
 
 @StringRes
 private fun TvFilesAction.SetWatched.labelRes(): Int =
-    if (watched) R.string.tv_files_action_mark_watched else R.string.tv_files_action_mark_unwatched
+    if (watched) R.string.tv_files_action_mark_played else R.string.tv_files_action_mark_unplayed
 
 @StringRes
 private fun TvFilesAction.SetPinned.labelRes(): Int =

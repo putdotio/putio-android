@@ -106,7 +106,7 @@ class MobileFilesActionsSheetTest {
         compose.onNodeWithText("Download").assertIsDisplayed()
         compose.onNodeWithText("Share").assertIsDisplayed()
         compose.onNodeWithText("Move to trash").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Mark as watched").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Mark as played").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Exclusive link").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(MOBILE_FILES_VLC_ACTION_TAG).performScrollTo().performClick()
         compose.onNodeWithTag(MOBILE_FILES_SELECT_ACTION_TAG).performScrollTo().performClick()
@@ -303,8 +303,8 @@ class MobileFilesActionsSheetTest {
     }
 
     @Test
-    fun aVideoPast95PercentReadsAsFinished() {
-        var progress by mutableStateOf(FilesPlaybackProgress(startFromSeconds = 2_849.0, durationSeconds = 3_000.0))
+    fun aVideoPastTheThresholdStartsOverAndOnlyAPlayedMarkReadsAsPlayed() {
+        var progress by mutableStateOf(FilesPlaybackProgress(startFromSeconds = 2_699.0, durationSeconds = 3_000.0))
         compose.setBuiltContent {
             PutioTheme {
                 MobileFilesActions(
@@ -320,13 +320,14 @@ class MobileFilesActionsSheetTest {
                 )
             }
         }
-        compose.onNodeWithText("Resume from 47:29").assertIsDisplayed()
-        compose.onNodeWithText("Mark as watched").performScrollTo().assertIsDisplayed()
-        compose.runOnIdle { progress = FilesPlaybackProgress(startFromSeconds = 2_850.0, durationSeconds = 3_000.0) }
+        compose.onNodeWithText("Resume from 44:59").assertIsDisplayed()
+        compose.onNodeWithText("Mark as played").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { progress = FilesPlaybackProgress(startFromSeconds = 2_700.0, durationSeconds = 3_000.0) }
         compose.onNodeWithText("Play").assertIsDisplayed()
-        compose.onNodeWithText("Mark as unwatched").performScrollTo().assertIsDisplayed()
-        compose.runOnIdle { progress = FilesPlaybackProgress(startFromSeconds = 600.0, durationSeconds = null) }
-        compose.onNodeWithText("Mark as unwatched").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Mark as played").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { progress = FilesPlaybackProgress(startFromSeconds = 1.0, durationSeconds = null) }
+        compose.onNodeWithText("Play").assertIsDisplayed()
+        compose.onNodeWithText("Mark as unplayed").performScrollTo().assertIsDisplayed()
     }
 
     @Test

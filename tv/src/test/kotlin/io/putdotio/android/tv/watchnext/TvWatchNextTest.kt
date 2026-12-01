@@ -176,7 +176,7 @@ class TvWatchNextTest {
                 11L to PutioResult.Failure(PutioFailure.NetworkUnavailable(IllegalStateException("offline"))),
             )
 
-            val verdict = recorder.reconcile { id -> responses.getValue(id.value) }
+            val verdict = recorder.reconcile(resolve = { id -> responses.getValue(id.value) })
 
             assertNull(verdict)
             assertEquals(listOf(9L, 10L, 11L), store.rows.map { it.program.fileId })
@@ -193,10 +193,10 @@ class TvWatchNextTest {
             listOf(7L, 8L).forEach { recorder.positionSaved(video(it), 120.0) }
             val reads = CompletableDeferred<Unit>()
             backgroundScope.launch {
-                recorder.reconcile { id ->
+                recorder.reconcile(resolve = { id ->
                     reads.await()
                     PutioResult.Success(file(id.value, startFrom = 200.0))
-                }
+                })
             }
 
             recorder.positionSaved(video(7L), 300.0)
@@ -214,7 +214,7 @@ class TvWatchNextTest {
         store.rows += FakeWatchNextStore.Row(5L, TvWatchNextOwner(1L, 7L), program, 0L, outdated = true)
         val recorder = watchNext().recorder(1L, TvAuthSessionId(1L))
 
-        recorder.reconcile { PutioResult.Success(file(7L, startFrom = 120.0).copy(screenshotUrl = null)) }
+        recorder.reconcile(resolve = { PutioResult.Success(file(7L, startFrom = 120.0).copy(screenshotUrl = null)) })
 
         assertEquals(listOf(7L), store.updates)
         assertEquals(false, store.rows.single().outdated)
@@ -227,7 +227,7 @@ class TvWatchNextTest {
             recorder.positionSaved(video(7L), 120.0)
             val rejected = PutioFailure.AuthenticationRequired(PutioConfigurationException("401"))
 
-            assertEquals(rejected, recorder.reconcile { PutioResult.Failure(rejected) })
+            assertEquals(rejected, recorder.reconcile(resolve = { PutioResult.Failure(rejected) }))
             assertEquals(1, store.rows.size)
         }
 

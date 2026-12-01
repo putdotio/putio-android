@@ -96,6 +96,7 @@ internal class SignedInCastAccount(
                 item = playerFactory.reportableItem(
                     source.toMediaItem(target.name, target.mediaType, artist = appName),
                     ready.useStartFrom,
+                    ready.playedAtOpen,
                 ),
                 startMillis = ready.unattendedStartMillis(target.durationSeconds),
             )
@@ -429,6 +430,7 @@ private fun PlaybackState.castItem(playerFactory: MobilePlayerFactory, appName: 
         ready?.source?.toMediaItem(target.name, target.mediaType, artist = appName)
             ?: bareItem(target.fileId.value, target.name, appName),
         ready?.useStartFrom ?: true,
+        ready?.playedAtOpen == true,
     )
 }
 

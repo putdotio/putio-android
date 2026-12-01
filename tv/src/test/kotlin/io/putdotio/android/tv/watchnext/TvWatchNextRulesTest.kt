@@ -1,5 +1,6 @@
 package io.putdotio.android.tv.watchnext
 
+import io.putdotio.android.files.PlayedThreshold
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -26,27 +27,23 @@ class TvWatchNextRulesTest {
             ),
             watchNextChange(video, 125.5),
         )
-        assertEquals(TvWatchNextChange.Publish::class, watchNextChange(video, 0.5)::class)
-        assertEquals(TvWatchNextChange.Publish::class, watchNextChange(video, 569.9)::class)
+        assertEquals(TvWatchNextChange.Publish::class, watchNextChange(video, 5.0)::class)
+        assertEquals(TvWatchNextChange.Publish::class, watchNextChange(video, 539.9)::class)
     }
 
     @Test
-    fun `a video at 95 percent or later is finished and leaves the row`() {
-        assertEquals(TvWatchNextChange.Remove(7L), watchNextChange(video, 570.0))
+    fun `a video past the played threshold leaves the row`() {
+        assertEquals(TvWatchNextChange.Remove(7L), watchNextChange(video, 540.0))
         assertEquals(TvWatchNextChange.Remove(7L), watchNextChange(video, 600.0))
+        assertEquals(TvWatchNextChange.Publish::class, watchNextChange(video, 560.0, PlayedThreshold(95))::class)
+        assertEquals(TvWatchNextChange.Publish::class, watchNextChange(video, 599.0, PlayedThreshold(0))::class)
     }
 
     @Test
-    fun `a two hour film is finished from 1h54m`() {
-        val film = video.copy(durationSeconds = 7_200.0)
-
-        assertEquals(TvWatchNextChange.Publish::class, watchNextChange(film, 6_839.0)::class)
-        assertEquals(TvWatchNextChange.Remove(7L), watchNextChange(film, 6_840.0))
-    }
-
-    @Test
-    fun `an unwatched video leaves the row`() {
+    fun `an unstarted or played video leaves the row`() {
         assertEquals(TvWatchNextChange.Remove(7L), watchNextChange(video, 0.0))
+        assertEquals(TvWatchNextChange.Remove(7L), watchNextChange(video, 1.0))
+        assertEquals(TvWatchNextChange.Remove(7L), watchNextChange(video, 4.9))
         assertEquals(TvWatchNextChange.Remove(7L), watchNextChange(video.copy(durationSeconds = null), 0.0))
     }
 

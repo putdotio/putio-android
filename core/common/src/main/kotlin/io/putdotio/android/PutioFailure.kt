@@ -66,6 +66,9 @@ public sealed interface PutioFailure : FilesFailure {
 public val PutioFailure.apiReason: String?
     get() = (this as? PutioFailure.ApiRejected)?.cause?.apiRejectionReason()
 
+public val PutioFailure.isFeatureDisabled: Boolean
+    get() = this is PutioFailure.ApiRejected && errorType == FEATURE_DISABLED_ERROR_TYPE
+
 public val PutioFailure?.isNotFound: Boolean
     get() = this is PutioFailure.ApiRejected && statusCode == HTTP_NOT_FOUND && httpStatusCode == HTTP_NOT_FOUND
 
@@ -139,3 +142,4 @@ private const val HTTP_SERVER_ERROR_START = 500
 private const val HTTP_SERVER_ERROR_END = 599
 
 private const val INVALID_SCOPE_ERROR_TYPE = "invalid_scope"
+private const val FEATURE_DISABLED_ERROR_TYPE = "FEATURE_DISABLED"

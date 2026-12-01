@@ -1,5 +1,9 @@
 package io.putdotio.android
 
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.Lifecycle
+import io.putdotio.android.settings.loadedPlayedThreshold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +48,7 @@ import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.files.AppConfigPinnedFiles
 import io.putdotio.android.files.ContinueWatching
 import io.putdotio.android.files.DeviceContinueWatchingStore
+import io.putdotio.android.files.MobileFilesAccountHooks
 import io.putdotio.android.files.MobileFilesActionSources
 import io.putdotio.android.files.MobileFilesActionsController
 import io.putdotio.android.files.LocalMobileFilesViewports
@@ -248,7 +253,11 @@ internal fun SignedInMobileRoot(
             loggedInAppsViewModel?.controllerFor(account.userId, sessionId, loggedInAppsRepository)
         }
     LaunchedEffect(filesViewModel, downloadsContext, account.userId, sessionId) {
-        filesViewModel.prepareContinueWatching(account.userId, sessionId) {
+        filesViewModel.prepareContinueWatching(
+            account.userId,
+            sessionId,
+            threshold = { accountSettingsController?.state?.value?.loadedPlayedThreshold() },
+        ) {
             DeviceContinueWatchingStore(downloadsContext, account.userId)
         }
     }
@@ -264,7 +273,7 @@ internal fun SignedInMobileRoot(
     val filesActions =
         remember(
             filesViewModel, filesController, trashRepository, pinnedFiles, searchHistorySession,
-            account.userId, sessionId,
+            accountSettingsController, account.userId, sessionId,
         ) {
             filesController?.let { browser ->
                 filesViewModel.actionsFor(account.userId, sessionId) { scope ->
@@ -290,7 +299,13 @@ internal fun SignedInMobileRoot(
                                 account.userId, fileId.value, seconds, PlaybackRepositoryResult.Success(Unit),
                             )
                         },
-                        onAuthenticationRequired = { authController.rejectAuthoritativeSession(sessionId) },
+                        account = MobileFilesAccountHooks(
+                            onAuthenticationRequired = { authController.rejectAuthoritativeSession(sessionId) },
+                            onFeatureDisabled = {
+                                accountSettingsController?.dispatch(AccountSettingsEvent.ReloadRequested)
+                                filesViewModel.continueWatchingIfPrepared(account.userId, sessionId)?.clear()
+                            },
+                        ),
                         handoff = MobileVlcIntentHandoff(downloadsContext),
                     )
                 }
@@ -429,6 +444,12 @@ private fun SignedInMobileSession(
         searchHistorySession.search,
         authController,
     )
+    LaunchedEffect(runtime, accountSettingsController, continueWatching) {
+        runtime.playbackReporting.featureDisabled.collect {
+            accountSettingsController.dispatch(AccountSettingsEvent.ReloadRequested)
+            continueWatching?.clear()
+        }
+    }
     LaunchedEffect(pinnedFiles, filesController) { pinnedFiles?.follow(filesController.state) }
     val pinsRejected = pinnedFiles?.sessionRejected?.collectAsStateWithLifecycle()?.value
     val trashState = trashController.state.collectAsStateWithLifecycle()
@@ -650,9 +671,14 @@ private fun SavedPositionEffects(
             search.positionSaved(fileId, saved.seconds)
         }
     }
-    LaunchedEffect(continueWatching, filesRepository, sessionId) {
-        if (continueWatching?.reconcile(filesRepository::resolveItem) != null) {
-            authController.rejectAuthoritativeSession(sessionId)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(continueWatching, filesRepository, sessionId, lifecycle) {
+        val row = continueWatching ?: return@LaunchedEffect
+        val watched = SdkFilesWatchedRepository(runtime.putioClient)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            if (row.reconcile(filesRepository::resolveItem, watched::markPlayed) != null) {
+                authController.rejectAuthoritativeSession(sessionId)
+            }
         }
     }
     LaunchedEffect(filesController, continueWatching) {
@@ -700,11 +726,13 @@ private fun RememberResumeSettingEffect(
 ) {
     val settings by accountSettingsController.state.collectAsStateWithLifecycle()
     val confirmed = settings.confirmedResumePlayback()
-    LaunchedEffect(runtime, userId, confirmed) {
-        confirmed?.let { enabled ->
-            withContext(Dispatchers.IO) {
-                runtime.offlinePositions?.store(userId)?.rememberResumeSetting(enabled)
-            }
+    val threshold = settings.loadedPlayedThreshold()
+    LaunchedEffect(runtime, userId, confirmed, threshold) {
+        if (confirmed == null && threshold == null) return@LaunchedEffect
+        withContext(Dispatchers.IO) {
+            val store = runtime.offlinePositions?.store(userId)
+            confirmed?.let { store?.rememberResumeSetting(it) }
+            threshold?.let { store?.rememberPlayedThreshold(it) }
         }
     }
 }

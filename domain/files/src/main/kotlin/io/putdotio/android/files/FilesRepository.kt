@@ -126,7 +126,7 @@ public class SdkFilesRepository internal constructor(
         putioRequest {
             listFolder(
                 folderId.value,
-                FilesListQuery(perPage = FILES_PAGE_SIZE, total = true, videoMetadata = true),
+                FilesListQuery(perPage = FILES_PAGE_SIZE, total = true),
             ).toFilesPage()
         }
 
@@ -216,7 +216,7 @@ public fun PutioFile.toFilesItem(): FilesItem =
 private fun PutioFile.toPlaybackProgress(): FilesPlaybackProgress? {
     val isMedia = fileType == PutioFileType.VIDEO || fileType == PutioFileType.AUDIO
     val position = startFrom ?: 0.0
-    val duration = videoMetadata?.duration
+    val duration = (mediaMetadata ?: videoMetadata)?.duration
     val durationValid = duration == null || (duration.isFinite() && duration > 0.0)
     val known = startFrom != null || duration != null
     val usable = isMedia && known && position.isFinite() && position >= 0.0 && durationValid
@@ -230,4 +230,6 @@ private val ITEM_DETAILS_QUERY = FileDetailsQuery(
     startFrom = true,
     streamUrl = false,
     mp4StreamUrl = false,
+    videoMetadata = true,
+    mediaMetadata = true,
 )

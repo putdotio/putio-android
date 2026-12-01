@@ -1,6 +1,7 @@
 package io.putdotio.android.downloads
 
 import io.putdotio.android.files.FilesItemId
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.playback.PlaybackCastMedia
 import io.putdotio.android.playback.PlaybackMediaType
 import io.putdotio.android.playback.PlaybackNeighbours
@@ -12,6 +13,7 @@ import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.settings.AccountSettingsState
 import io.putdotio.android.settings.StreamingMethod
 import io.putdotio.android.settings.confirmedResumePlayback
+import io.putdotio.android.settings.loadedPlayedThreshold
 import io.putdotio.sdk.files.FilesApi
 import io.putdotio.sdk.files.PlaybackSource
 import io.putdotio.sdk.files.PlaybackSourceKind
@@ -26,6 +28,8 @@ internal interface OfflineResume {
     suspend fun enabled(): Boolean
 
     suspend fun position(entry: DownloadEntry): Double
+
+    fun threshold(): PlayedThreshold = PlayedThreshold.DEFAULT
 
     companion object {
         val Off: OfflineResume = object : OfflineResume {
@@ -48,6 +52,11 @@ internal class OfflinePositionsResume(
             ?: false
 
     override suspend fun position(entry: DownloadEntry): Double = positions.resumePosition(userId, entry)
+
+    override fun threshold(): PlayedThreshold =
+        settings.value.loadedPlayedThreshold()
+            ?: positions.loadedStore(userId)?.playedThreshold
+            ?: PlayedThreshold.DEFAULT
 }
 
 internal data class OfflineRequest(
@@ -113,7 +122,8 @@ internal class OfflinePlaybackRepository(
                 subtitlesHidden = subtitlesHidden,
                 durationSeconds = entry.durationSeconds,
                 offline = true,
-            ),
+                playedThreshold = resume.threshold(),
+            ).withPlayedState(entry.durationSeconds),
         )
     }
 

@@ -1,5 +1,13 @@
 package io.putdotio.android
 
+import io.putdotio.android.files.PlayedThreshold
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.compose.runtime.CompositionLocalProvider
+import io.putdotio.android.settings.loadedPlayedThreshold
+import io.putdotio.android.tv.files.TvPlayedRules
+import io.putdotio.android.tv.files.LocalTvPlayedRules
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -234,6 +242,43 @@ private fun TvSignedInApp(
 
 @Composable
 internal fun TvSessionShell(
+    session: TvSession,
+    account: TvAccount,
+    sessionKey: Any,
+    onSignOut: () -> Unit,
+    onSessionRejected: suspend () -> Unit,
+    loadTunnelRoutes: suspend () -> AccountSettingsRepositoryResult<List<TunnelRouteOption>>,
+    pendingLaunch: TvLaunchRequest? = null,
+    onLaunchHandled: (TvLaunchRequest) -> Unit = {},
+    connectivity: TvConnectivity = rememberTvConnectivity(),
+) {
+    val settingsState by session.settings.state.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(session, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { session.foregrounded() }
+    }
+    CompositionLocalProvider(
+        LocalTvPlayedRules provides TvPlayedRules(
+            threshold = settingsState.loadedPlayedThreshold() ?: PlayedThreshold.DEFAULT,
+            canMarkPlayed = account.inactiveNotice == null,
+        ),
+    ) {
+        TvSessionShellContent(
+            session = session,
+            account = account,
+            sessionKey = sessionKey,
+            onSignOut = onSignOut,
+            onSessionRejected = onSessionRejected,
+            loadTunnelRoutes = loadTunnelRoutes,
+            pendingLaunch = pendingLaunch,
+            onLaunchHandled = onLaunchHandled,
+            connectivity = connectivity,
+        )
+    }
+}
+
+@Composable
+private fun TvSessionShellContent(
     session: TvSession,
     account: TvAccount,
     sessionKey: Any,
@@ -579,6 +624,8 @@ private fun TvFilesPane(
                 session.subtitleLanguages,
                 onSessionRejected,
                 session.itemThumbnails,
+                details = session::playableDetails,
+                heal = session::healPlayed,
             )
         },
         viewerUrl = session::originalStreamUrl,
@@ -705,7 +752,7 @@ private fun filesBrief(
         ?: streamFailure?.let { stringResource(R.string.tv_files_stream_error, it.tvMessageText()) }
         ?: pinFailure?.takeIf { it.shown() }?.let { stringResource(R.string.tv_files_pin_error, it.tvMessageText()) }
         ?: fileActionFailure?.takeIf { it.shown() }
-            ?.let { stringResource(R.string.tv_files_watched_error, it.tvMessageText()) }
+            ?.let { stringResource(R.string.tv_files_played_error, it.tvMessageText()) }
     return text?.let { TvBrief(it, onShown) }
 }
 
@@ -740,6 +787,7 @@ private fun TvSearchPane(
         playbackMethod = playbackMethod,
         canRename = true,
         canMove = true,
+        played = LocalTvPlayedRules.current,
     )
     val currentPins by rememberUpdatedState(pins)
     val currentContext by rememberUpdatedState(actionContext)
@@ -796,11 +844,13 @@ private fun TvSearchPane(
             folderNames = folderNames,
             sources = remember(session) {
                 TvFilesDetailSources(
-                session.folderCounts,
-                session.subtitleLanguages,
-                onSessionRejected,
-                session.itemThumbnails,
-            )
+                    session.folderCounts,
+                    session.subtitleLanguages,
+                    onSessionRejected,
+                    session.itemThumbnails,
+                    details = session::playableDetails,
+                    heal = session::healPlayed,
+                )
             },
             resumePlayback = resumePlayback,
             viewerUrl = session::originalStreamUrl,

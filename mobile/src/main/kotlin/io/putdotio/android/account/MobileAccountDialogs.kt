@@ -39,6 +39,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.R
 import io.putdotio.android.files.formatFileSize
@@ -88,6 +89,34 @@ internal fun MobilePlaybackMethodDialog(
         onDismiss = onDismiss,
     )
 }
+
+@Composable
+internal fun MobilePlayedThresholdDialog(
+    selected: PlayedThreshold,
+    onSelect: (PlayedThreshold) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    MobileChoiceDialog(
+        title = stringResource(R.string.mobile_settings_played_after),
+        message = stringResource(R.string.mobile_settings_played_after_description),
+        choices = PlayedThreshold.choices(selected),
+        label = { playedThresholdLabel(it) },
+        description = {
+            if (it == PlayedThreshold.DEFAULT) stringResource(R.string.mobile_settings_played_after_default) else null
+        },
+        selected = selected,
+        onSelect = onSelect,
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+internal fun playedThresholdLabel(threshold: PlayedThreshold): String =
+    if (threshold.percent == 0) {
+        stringResource(R.string.mobile_settings_played_after_any)
+    } else {
+        stringResource(R.string.mobile_settings_played_after_percent, threshold.percent)
+    }
 
 @Composable
 internal fun MobileTunnelRouteDialog(

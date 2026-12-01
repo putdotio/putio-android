@@ -484,7 +484,7 @@ internal fun MobileFilesActionTiles(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         play?.let {
-            val resumeAt = item.resumeAt(resumes)
+            val resumeAt = item.resumeAt(resumes, LocalPlayedRules.current.threshold)
             MobileFilesActionTile(
                 icon = DesignR.drawable.ic_ph_play_fill,
                 label = resumeAt?.let { seconds -> resumeLabel(seconds, MaterialTheme.typography.titleSmall) }
@@ -656,14 +656,14 @@ private fun MobileFilesWatchedRow(
     setWatched: (List<FilesItem>, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val finished = when (item.watchedChoice()) {
+    val finished = when (item.watchedChoice(LocalPlayedRules.current)) {
         true -> false
         false -> true
         null -> return
     }
     MobileFilesActionRow(
         if (finished) R.drawable.ic_ph_eye_slash else R.drawable.ic_ph_eye,
-        if (finished) R.string.mobile_files_mark_unwatched else R.string.mobile_files_mark_watched,
+        if (finished) R.string.mobile_files_mark_unplayed else R.string.mobile_files_mark_played,
         MOBILE_FILES_WATCHED_ACTION_TAG,
     ) {
         setWatched(listOf(item), !finished)
@@ -831,20 +831,16 @@ internal fun MobileFilesKeyDelete(
     }
 }
 
-internal fun FilesItem.watchedChoice(): Boolean? {
-    if (!isPlayable) return null
-    val progress = playback
-    val duration = progress?.durationSeconds
-    val finished = progress != null && progress.isWatched && (duration == null || !progress.resumesPlayback())
-    return when {
-        finished -> false
-        duration == null -> null
-        else -> true
+internal fun FilesItem.watchedChoice(rules: MobilePlayedRules = MobilePlayedRules()): Boolean? =
+    when {
+        !isPlayable -> null
+        playback?.isPlayed(rules.threshold) == true -> false
+        rules.canMarkPlayed -> true
+        else -> null
     }
-}
 
-internal fun FilesItem.resumeAt(resumes: Boolean): Double? =
-    playback?.takeIf { resumes && it.resumesPlayback() }?.startFromSeconds
+internal fun FilesItem.resumeAt(resumes: Boolean, threshold: PlayedThreshold = PlayedThreshold.DEFAULT): Double? =
+    playback?.takeIf { resumes }?.resumeSeconds(threshold)
 
 @Composable
 internal fun resumeLabel(seconds: Double, style: TextStyle): AnnotatedString = monoArguments(
@@ -852,9 +848,6 @@ internal fun resumeLabel(seconds: Double, style: TextStyle): AnnotatedString = m
     style.putioMono().toSpanStyle(),
     DateUtils.formatElapsedTime(seconds.toLong()),
 )
-
-private fun FilesPlaybackProgress.resumesPlayback(): Boolean =
-    startFromSeconds > 0.0 && !playbackFinishedAt(startFromSeconds, durationSeconds)
 
 internal fun confirmedDeleteMode(trashEnabled: Boolean?): FilesDeleteMode? =
     when (trashEnabled) {

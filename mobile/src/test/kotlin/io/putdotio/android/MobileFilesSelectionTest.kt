@@ -37,6 +37,7 @@ import io.putdotio.android.files.FilesRequestId
 import io.putdotio.android.files.MOBILE_FILES_SELECTION_BAR_TAG
 import io.putdotio.android.files.MOBILE_FILES_SELECTION_DELETE_TAG
 import io.putdotio.android.files.MOBILE_FILES_SELECTION_TOOLBAR_TAG
+import io.putdotio.android.files.MobilePlayedRules
 import io.putdotio.android.files.selectionActions
 import io.putdotio.android.playback.PlaybackNextResult
 import io.putdotio.android.playback.PlaybackRepository
@@ -154,7 +155,15 @@ class MobileFilesSelectionTest {
         assertTrue(videos.download)
         assertEquals(true, videos.watched)
         assertEquals(false, actions(FINISHED, FINISHED.copy(id = FilesItemId(14L))).watched)
-        assertNull(actions(SINTEL, unknownLength).watched)
+        assertEquals(true, actions(SINTEL, unknownLength).watched)
+        val unpaid = MobilePlayedRules(canMarkPlayed = false)
+        assertNull(
+            listOf(SINTEL).selectionActions(canMove = true, canDownload = true, canSetWatched = true, unpaid).watched,
+        )
+        assertEquals(
+            false,
+            listOf(FINISHED).selectionActions(canMove = true, canDownload = true, canSetWatched = true, unpaid).watched,
+        )
 
         val withShared = actions(SINTEL, shared)
         assertFalse(withShared.move || withShared.delete)
@@ -257,7 +266,7 @@ class MobileFilesSelectionTest {
         val FOLDER = file(7L, "Blue Lights", PutioFileType.FOLDER, parent = FilesFolder.Root.id)
         val SERIES = file(8L, "Series", PutioFileType.FOLDER)
         val SINTEL = file(9L, "Sintel.2010.1080p.mkv", PutioFileType.VIDEO, FilesPlaybackProgress(0.0, 600.0))
-        val FINISHED = file(10L, "Big_Buck_Bunny.mp4", PutioFileType.VIDEO, FilesPlaybackProgress(600.0, 600.0))
+        val FINISHED = file(10L, "Big_Buck_Bunny.mp4", PutioFileType.VIDEO, FilesPlaybackProgress(1.0, null))
 
         fun file(
             id: Long,

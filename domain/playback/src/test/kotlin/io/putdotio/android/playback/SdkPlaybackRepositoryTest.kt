@@ -23,9 +23,6 @@ import io.putdotio.sdk.files.PlaybackSourceKind
 import io.putdotio.sdk.files.PlaybackSubtitles
 import io.putdotio.sdk.files.PutioCredentialUrl
 import io.putdotio.sdk.files.PutioFileType
-import io.putdotio.sdk.files.PutioMediaFormat
-import io.putdotio.sdk.files.PutioMediaInfo
-import io.putdotio.sdk.files.PutioVideoMetadata
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -95,27 +92,6 @@ class SdkPlaybackRepositoryTest {
         }
 
     @Test
-    fun theProbedDurationSkipsTheFolderListing() =
-        runBlocking {
-            val repository = SdkPlaybackRepository(
-                playbackPreference = { PlaybackPreference.HLS },
-                loadAccount = { account(downloadToken = Token, useStartFrom = true) },
-                resolvePlayback = {
-                    io.putdotio.sdk.files.PlaybackResolution.Ready(
-                        playbackSource().copy(
-                            mediaInfo = PutioMediaInfo(format = PutioMediaFormat(duration = 60.019)),
-                        ),
-                    )
-                },
-                listFolder = { _, _ -> throw AssertionError("The probed duration needs no listing") },
-            )
-
-            val resolved = repository.resolve(Target) as PlaybackRepositoryResult.Success
-
-            assertEquals(60.019, (resolved.value as PlaybackResolution.Ready).durationSeconds)
-        }
-
-    @Test
     fun hideSubtitlesRequestsNoSubtitleTracks() =
         runBlocking {
             val requests = mutableListOf<PlaybackRequest>()
@@ -143,60 +119,6 @@ class SdkPlaybackRepositoryTest {
         }
 
     @Test
-    fun aVideoWithoutADurationListsTheFileForIt() =
-        runBlocking {
-            val listed = mutableListOf<Long>()
-            fun repository(startFrom: Double, useStartFrom: Boolean = true) = SdkPlaybackRepository(
-                playbackPreference = { PlaybackPreference.HLS },
-                loadAccount = { account(downloadToken = Token, useStartFrom = useStartFrom) },
-                resolvePlayback = {
-                    io.putdotio.sdk.files.PlaybackResolution.Ready(playbackSource().copy(startFromSeconds = startFrom))
-                },
-                listFolder = { parentId, _ ->
-                    listed += parentId
-                    FilesListResponse(
-                        parent = video(42L).copy(videoMetadata = PutioVideoMetadata(duration = 1_260.0)),
-                        status = "OK",
-                    )
-                },
-            )
-            fun duration(result: PlaybackRepositoryResult<PlaybackResolution>) =
-                ((result as PlaybackRepositoryResult.Success).value as PlaybackResolution.Ready).durationSeconds
-
-            assertEquals(1_260.0, duration(repository(1_255.0).resolve(Target)))
-            assertEquals(1_260.0, duration(repository(0.0).resolve(Target)))
-            assertEquals(1_260.0, duration(repository(0.0, useStartFrom = false).resolve(Target)))
-            assertEquals(listOf(42L, 42L, 42L), listed)
-            assertNull(duration(repository(1_255.0).resolve(Target.copy(durationSeconds = 1_260.0))))
-            assertNull(duration(repository(1_255.0).resolve(Target.copy(mediaType = PlaybackMediaType.AUDIO))))
-            assertEquals(listOf(42L, 42L, 42L), listed)
-        }
-
-    @Test
-    fun aFailedDurationLookupStillResolvesAndCancellationPropagates() {
-        fun repository(lookupFailure: Exception) = SdkPlaybackRepository(
-            playbackPreference = { PlaybackPreference.HLS },
-            loadAccount = { account(downloadToken = Token, useStartFrom = true) },
-            resolvePlayback = {
-                io.putdotio.sdk.files.PlaybackResolution.Ready(playbackSource().copy(startFromSeconds = 1_255.0))
-            },
-            listFolder = { _, _ -> throw lookupFailure },
-        )
-        val failed = runBlocking { repository(IllegalStateException("listing failed")).resolve(Target) }
-        val ready = (failed as PlaybackRepositoryResult.Success).value as PlaybackResolution.Ready
-        assertEquals(1_255.0, ready.source.startFromSeconds, 0.0)
-        assertNull(ready.durationSeconds)
-
-        val cancellation = CancellationException("route closed")
-        try {
-            runBlocking { repository(cancellation).resolve(Target) }
-            fail("Expected cancellation")
-        } catch (actual: CancellationException) {
-            assertSame(cancellation, actual)
-        }
-    }
-
-    @Test
     fun readySourceCarriesTheAccountResumePreference() =
         runBlocking {
             for (useStartFrom in listOf(true, false)) {
@@ -215,7 +137,7 @@ class SdkPlaybackRepositoryTest {
                     as PlaybackResolution.Ready
 
                 assertEquals(useStartFrom, requireNotNull(request).useStartFrom)
-                assertSame(source, ready.source)
+                assertEquals(source, ready.source)
                 assertEquals(useStartFrom, ready.useStartFrom)
             }
         }
@@ -393,7 +315,7 @@ class SdkPlaybackRepositoryTest {
                     assertEquals(PutioFileType.VIDEO, query.fileType)
                     assertEquals("NAME_ASC", query.sortBy)
                     assertEquals(200, query.perPage)
-                    assertTrue("TV's resume choice needs each video's duration", query.videoMetadata)
+                    assertFalse("Lists carry no metadata", query.videoMetadata)
                     filePage(video(40L), cursor = "page-two")
                 },
                 continueListing = { cursor, query ->
@@ -404,7 +326,7 @@ class SdkPlaybackRepositoryTest {
                         "page-three" -> filePage(
                             video(99L, parentId = 8L),
                             video(100L).copy(fileType = PutioFileType.FOLDER),
-                            video(43L).copy(videoMetadata = PutioVideoMetadata(duration = 1_260.0)),
+                            video(43L),
                             cursor = "unused-page",
                         )
                         else -> error("Must stop after finding the next video")
@@ -413,7 +335,7 @@ class SdkPlaybackRepositoryTest {
             )
 
             assertEquals(
-                PlaybackNextResult.Found(PlaybackTarget(FilesItemId(43L), "video-43.mp4", durationSeconds = 1_260.0)),
+                PlaybackNextResult.Found(PlaybackTarget(FilesItemId(43L), "video-43.mp4")),
                 repository.findNextVideo(Target),
             )
             assertEquals(listOf("page-two", "page-three"), pages)
@@ -605,7 +527,9 @@ class SdkPlaybackRepositoryTest {
             playbackPreference = { PlaybackPreference.HLS },
             loadAccount = { error("Account must not load") },
             resolvePlayback = { error("Playback must not resolve") },
-            loadFile = { throw error },
+            files = PlaybackFiles(
+                loadFile = { throw error },
+            ),
         )
 
     private fun nextRepository(
@@ -619,10 +543,12 @@ class SdkPlaybackRepositoryTest {
             playbackPreference = { PlaybackPreference.HLS },
             loadAccount = { error("Account must not load") },
             resolvePlayback = { error("Playback must not resolve") },
-            loadFile = { id ->
-                assertEquals(Target.fileId.value, id)
-                current
-            },
+            files = PlaybackFiles(
+                loadFile = { id ->
+                    assertEquals(Target.fileId.value, id)
+                    current
+                },
+            ),
             listFolder = listFolder,
             continueListing = continueListing,
         )

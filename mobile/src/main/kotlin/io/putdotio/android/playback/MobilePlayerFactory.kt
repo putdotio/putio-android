@@ -20,7 +20,7 @@ internal fun interface MobilePlayerFactory {
         mediaType: PlaybackMediaType,
     ): Media3Player
 
-    fun reportableItem(item: MediaItem, useStartFrom: Boolean): MediaItem = item
+    fun reportableItem(item: MediaItem, useStartFrom: Boolean, playedAtOpen: Boolean = false): MediaItem = item
 
     fun observePositions(context: android.content.Context, player: Media3Player): Closeable = Closeable {}
 

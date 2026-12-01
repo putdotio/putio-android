@@ -22,6 +22,7 @@ public data class ContinueWatchingEntry(
     val positionSeconds: Double,
     val durationSeconds: Double,
     val watchedAt: Long,
+    val type: PutioFileType = PutioFileType.VIDEO,
 ) {
     public val fraction: Float
         get() = (positionSeconds / durationSeconds).coerceIn(0.0, 1.0).toFloat()
@@ -34,16 +35,20 @@ public data class ContinueWatchingEntry(
             id = fileId,
             parentId = null,
             name = name,
-            type = PutioFileType.VIDEO,
+            type = type,
             sizeBytes = 0L,
             createdAt = "",
             playback = FilesPlaybackProgress(positionSeconds, durationSeconds),
         )
 }
 
-internal fun isInProgress(positionSeconds: Double, durationSeconds: Double?): Boolean {
+internal fun isInProgress(
+    positionSeconds: Double,
+    durationSeconds: Double?,
+    threshold: PlayedThreshold = PlayedThreshold.fromServer(0),
+): Boolean {
     val duration = durationSeconds?.takeIf { it.isFinite() && it > 0.0 } ?: return false
-    return positionSeconds.isFinite() && positionSeconds > 0.0 && !playbackFinishedAt(positionSeconds, duration)
+    return savedPosition(positionSeconds) != null && !threshold.reached(positionSeconds, duration)
 }
 
 public interface ContinueWatchingStore {
@@ -52,36 +57,40 @@ public interface ContinueWatchingStore {
     public fun write(entries: List<ContinueWatchingEntry>)
 }
 
-/**
- * put.io keeps a position per file but has no list of started videos, so the row comes from videos
- * played on this device, on the phone and on TV alike. It records a video once the player has
- * resolved its name and duration and put.io has accepted a position for it, newest first, at most
- * [MAX_ENTRIES]. Finished, unwatched and deleted videos leave. Main-thread only.
- */
 // One entry point per change the player, put.io or the viewer makes to the row.
 @Suppress("TooManyFunctions")
 public class ContinueWatching(
     private val store: ContinueWatchingStore,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val threshold: () -> PlayedThreshold? = { PlayedThreshold.DEFAULT },
 ) {
-    private data class Media(val name: String, val durationSeconds: Double)
+    private data class Media(val name: String, val durationSeconds: Double, val type: PutioFileType)
 
     private val media = mutableMapOf<FilesItemId, Media>()
     private val mutableEntries = MutableStateFlow(store.read())
     private val handledDeletes = mutableSetOf<FilesRequestId>()
     private val recheckRequests = MutableStateFlow(0)
     private var rechecksDone = 0
-    private var reconciled = false
+    private var reconciledAt: Long? = null
     private var closed = false
 
     public val entries: StateFlow<List<ContinueWatchingEntry>> = mutableEntries.asStateFlow()
 
-    public fun opened(fileId: FilesItemId, name: String, durationSeconds: Double?) {
+    public fun opened(
+        fileId: FilesItemId,
+        name: String,
+        durationSeconds: Double?,
+        type: PutioFileType = PutioFileType.VIDEO,
+    ) {
         val duration = durationSeconds?.takeIf { it.isFinite() && it > 0.0 } ?: return
-        media[fileId] = Media(name, duration)
+        media[fileId] = Media(name, duration, type)
         val current = mutableEntries.value
         if (current.any { it.fileId == fileId }) {
-            update(current.map { if (it.fileId == fileId) it.copy(name = name, durationSeconds = duration) else it })
+            update(
+                current.map {
+                    if (it.fileId == fileId) it.copy(name = name, durationSeconds = duration, type = type) else it
+                },
+            )
         }
     }
 
@@ -93,23 +102,29 @@ public class ContinueWatching(
     public fun positionSaved(fileId: FilesItemId, seconds: Double) {
         val current = mutableEntries.value
         val existing = current.firstOrNull { it.fileId == fileId }
-        val known = media[fileId] ?: existing?.let { Media(it.name, it.durationSeconds) } ?: return
+        val known = media[fileId] ?: existing?.let { Media(it.name, it.durationSeconds, it.type) } ?: return
         val others = current.filterNot { it.fileId == fileId }
-        if (isInProgress(seconds, known.durationSeconds)) {
-            val entry = ContinueWatchingEntry(fileId, known.name, seconds, known.durationSeconds, clock())
+        if (isInProgress(seconds, known.durationSeconds, threshold() ?: PlayedThreshold.DEFAULT)) {
+            val entry = ContinueWatchingEntry(fileId, known.name, seconds, known.durationSeconds, clock(), known.type)
             update(listOf(entry) + others)
         } else if (existing != null) {
             update(others)
         }
     }
 
+    public fun clear() {
+        media.clear()
+        update(emptyList())
+    }
+
     public suspend fun reconcile(
         resolve: suspend (FilesItemId) -> PutioResult<FilesItem>,
+        markPlayed: suspend (FilesItemId) -> PutioResult<Unit> = { PutioResult.Success(Unit) },
     ): PutioFailure.AuthenticationRequired? {
-        if (reconciled || closed) return null
-        val rejected = readEntries(resolve)
-        reconciled = true
-        return rejected
+        val last = reconciledAt
+        if (closed || (last != null && clock() - last < RECONCILE_INTERVAL_MILLIS)) return null
+        reconciledAt = clock()
+        return readEntries(resolve, markPlayed)
     }
 
     public fun removed(fileId: FilesItemId): () -> Unit {
@@ -118,7 +133,7 @@ public class ContinueWatching(
         update(mutableEntries.value.filterNot { it.fileId == fileId })
         return {
             if (entry != null && mutableEntries.value.none { it.fileId == fileId }) {
-                media[fileId] = known ?: Media(entry.name, entry.durationSeconds)
+                media[fileId] = known ?: Media(entry.name, entry.durationSeconds, entry.type)
                 update(mutableEntries.value + entry)
             }
         }
@@ -144,6 +159,7 @@ public class ContinueWatching(
 
     private suspend fun readEntries(
         resolve: suspend (FilesItemId) -> PutioResult<FilesItem>,
+        markPlayed: (suspend (FilesItemId) -> PutioResult<Unit>)? = null,
     ): PutioFailure.AuthenticationRequired? {
         for (read in mutableEntries.value) {
             val result = resolve(read.fileId)
@@ -153,7 +169,7 @@ public class ContinueWatching(
             when {
                 closed -> Unit
                 result is PutioResult.Success ->
-                    if (mutableEntries.value.any { it == read }) refresh(read, result.value)
+                    if (mutableEntries.value.any { it == read }) refresh(read, result.value, markPlayed)
                 failure?.isNotFound == true -> removed(read.fileId)
             }
         }
@@ -164,18 +180,26 @@ public class ContinueWatching(
         closed = true
     }
 
-    private fun refresh(entry: ContinueWatchingEntry, item: FilesItem) {
-        val current = mutableEntries.value
+    private suspend fun refresh(
+        entry: ContinueWatchingEntry,
+        item: FilesItem,
+        markPlayed: (suspend (FilesItemId) -> PutioResult<Unit>)?,
+    ) {
         val fileId = entry.fileId
-        val duration = item.playback?.durationSeconds ?: entry.durationSeconds
+        val duration = entry.durationSeconds
         val position = item.playback?.startFromSeconds ?: 0.0
+        val reached = savedPosition(position)?.let { threshold()?.reached(it, duration) } == true
+        if (reached && markPlayed != null) {
+            if (markPlayed(fileId) is PutioResult.Failure || mutableEntries.value.none { it == entry }) return
+        }
+        val current = mutableEntries.value
         update(
-            if (isInProgress(position, duration)) {
+            if (!reached && isInProgress(position, duration)) {
                 current.map {
                     if (it.fileId != fileId) {
                         it
                     } else {
-                        it.copy(name = item.name, positionSeconds = position, durationSeconds = duration)
+                        it.copy(name = item.name, positionSeconds = position)
                     }
                 }
             } else {
@@ -193,6 +217,7 @@ public class ContinueWatching(
 
     public companion object {
         public const val MAX_ENTRIES: Int = 10
+        public const val RECONCILE_INTERVAL_MILLIS: Long = 15 * 60 * 1_000L
     }
 }
 
@@ -241,7 +266,8 @@ private fun List<ContinueWatchingEntry>.toJson(): JSONArray =
                     .put("name", it.name)
                     .put("position", it.positionSeconds)
                     .put("duration", it.durationSeconds)
-                    .put("watchedAt", it.watchedAt),
+                    .put("watchedAt", it.watchedAt)
+                    .put("type", it.type.raw),
             )
         }
     }
@@ -256,7 +282,14 @@ private fun JSONArray.toEntries(): List<ContinueWatchingEntry> =
         if (id <= 0L || name.isEmpty() || !isInProgress(position, duration)) {
             null
         } else {
-            ContinueWatchingEntry(FilesItemId(id), name, position, duration, entry.optLong("watchedAt", 0L))
+            ContinueWatchingEntry(
+                FilesItemId(id),
+                name,
+                position,
+                duration,
+                entry.optLong("watchedAt", 0L),
+                if (entry.optString("type") == PutioFileType.AUDIO.raw) PutioFileType.AUDIO else PutioFileType.VIDEO,
+            )
         }
     }
 

@@ -76,7 +76,7 @@ class TvPlayerAutoplayTest {
             assertTrue(players.first().released)
             val (fileId, seconds) = writes.single()
             assertEquals("The finished video's end is written under its own lease", 9L, fileId)
-            assertEquals(DURATION_SECONDS.toDouble(), seconds, 0.001)
+            assertEquals("An ended video is written as played", 1.0, seconds, 0.001)
             val next = players.last()
             assertEquals(2, players.size)
             assertEquals("10", next.mediaItems.single().mediaId)

@@ -178,7 +178,7 @@ class MobileFailureReportsTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val failure = PutioFailure.Unexpected(IllegalStateException("delete failed"))
         RecordingDiagnostics.nextId = ERROR_ID
-        val notice = MobileFilesNotice(R.string.mobile_files_mark_watched_failed, "clip.mkv", failure)
+        val notice = MobileFilesNotice(R.string.mobile_files_mark_played_failed, "clip.mkv", failure)
 
         val firstText = notice.text(context)
         val secondText = notice.text(context)

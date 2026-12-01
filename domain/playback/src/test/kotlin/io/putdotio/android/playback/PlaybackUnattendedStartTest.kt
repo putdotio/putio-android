@@ -25,9 +25,11 @@ class PlaybackUnattendedStartTest {
     }
 
     @Test
-    fun aFiftyMinuteVideoIsFinishedFrom47m30s() {
-        assertEquals(2_849_000L, ready(savedSeconds = 2_849.0).unattendedStartMillis(durationSeconds = 3_000.0))
-        assertEquals(0L, ready(savedSeconds = 2_850.0).unattendedStartMillis(durationSeconds = 3_000.0))
+    fun aFiftyMinuteVideoStartsOverFromTheThresholdAndAfterAPlayedMark() {
+        assertEquals(2_699_000L, ready(savedSeconds = 2_699.0).unattendedStartMillis(durationSeconds = 3_000.0))
+        assertEquals(0L, ready(savedSeconds = 2_700.0).unattendedStartMillis(durationSeconds = 3_000.0))
+        assertEquals(0L, ready(savedSeconds = 1.0).unattendedStartMillis(durationSeconds = null))
+        assertEquals(0L, ready(savedSeconds = 4.0).unattendedStartMillis(durationSeconds = null))
     }
 
     private fun ready(

@@ -149,23 +149,24 @@ internal fun List<FilesItem>.selectionActions(
     canMove: Boolean,
     canDownload: Boolean,
     canSetWatched: Boolean,
+    rules: MobilePlayedRules = MobilePlayedRules(),
 ): FilesSelectionActions {
     if (isEmpty()) return FilesSelectionActions(move = false, download = false, watched = null, delete = false)
     val owned = all { it.acceptsOwnerActions && it.id.value > 0L }
     return FilesSelectionActions(
         move = canMove && owned,
         download = canDownload && all { it.isPlayable && it.id.value > 0L },
-        watched = if (canSetWatched && owned) selectionWatchedChoice() else null,
+        watched = if (canSetWatched && owned) selectionWatchedChoice(rules) else null,
         delete = owned,
     )
 }
 
-private fun List<FilesItem>.selectionWatchedChoice(): Boolean? {
-    val choices = map { it.watchedChoice() }
+private fun List<FilesItem>.selectionWatchedChoice(rules: MobilePlayedRules): Boolean? {
+    val choices = map { it.watchedChoice(rules.copy(canMarkPlayed = true)) }
     return when {
         choices.any { it == null } -> null
         choices.all { it == false } -> false
-        all { it.playback?.durationSeconds != null } -> true
+        rules.canMarkPlayed -> true
         else -> null
     }
 }
@@ -190,6 +191,7 @@ internal fun MobileFilesSelectionToolbar(
         canMove = handlers.onMove != null,
         canDownload = handlers.onDownload != null,
         canSetWatched = handlers.onSetWatched != null,
+        rules = LocalPlayedRules.current,
     )
     val label = pluralStringResource(R.plurals.mobile_files_selection_actions, items.size, items.size)
     val notHere = items.filter { (downloads.entry(it.id)?.status).downloadable }
@@ -271,9 +273,9 @@ private fun DownloadTile(onClick: () -> Unit) {
 private fun WatchedTile(watched: Boolean, onClick: () -> Unit) {
     MobileToolbarTile(
         icon = if (watched) R.drawable.ic_ph_eye else R.drawable.ic_ph_eye_slash,
-        label = stringResource(if (watched) R.string.mobile_files_watched else R.string.mobile_files_unwatched),
+        label = stringResource(if (watched) R.string.mobile_files_played else R.string.mobile_files_unplayed),
         description = stringResource(
-            if (watched) R.string.mobile_files_mark_watched else R.string.mobile_files_mark_unwatched,
+            if (watched) R.string.mobile_files_mark_played else R.string.mobile_files_mark_unplayed,
         ),
         onClick = onClick,
         modifier = Modifier.testTag(MOBILE_FILES_SELECTION_WATCHED_TAG),
@@ -318,6 +320,7 @@ internal fun MobileFilesSelectionToolbarSlot(
         canMove = actions.onMove != null,
         canDownload = actions.onDownload != null,
         canSetWatched = actions.onSetWatched != null,
+        rules = LocalPlayedRules.current,
     ).any
     if (selection == null || !offered) {
         SideEffect { onHeightChanged(0) }

@@ -85,16 +85,85 @@ class ContinueWatchingTest {
     fun reconcileLeavesANewerSaveAloneAndReturnsARejectedSession() = runBlocking {
         row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
         row.positionSaved(Tears, 60.0)
-        val stale = row.reconcile { id ->
+        val stale = row.reconcile(resolve = { id ->
             row.positionSaved(id, 120.0)
             PutioResult.Success(video(Tears, "Tears.of.Steel.mkv", startFrom = 0.0))
-        }
+        })
         assertEquals(null, stale)
         assertEquals(120.0, row.entries.value.single().positionSeconds, 0.0)
 
         val rejected = ContinueWatching(MemoryStore(row.entries.value))
-            .reconcile { PutioResult.Failure(PutioFailure.AuthenticationRequired(apiException(401))) }
+            .reconcile(resolve = { PutioResult.Failure(PutioFailure.AuthenticationRequired(apiException(401))) })
         assertTrue(rejected is PutioFailure.AuthenticationRequired)
+    }
+
+    @Test
+    fun aServerPositionPastTheThresholdIsMarkedPlayedAndLeaves() = runBlocking {
+        var percent = 90
+        val row = ContinueWatching(MemoryStore(), clock = { now }, threshold = { PlayedThreshold(percent) })
+        listOf(Tears, Sintel).forEach { id ->
+            row.opened(id, "video-${id.value}.mkv", 600.0)
+            row.positionSaved(id, 60.0)
+        }
+        val marked = mutableListOf<FilesItemId>()
+        val resolve: suspend (FilesItemId) -> PutioResult<FilesItem> = { id ->
+            PutioResult.Success(video(id, "video-${id.value}.mkv", startFrom = if (id == Tears) 560.0 else 500.0))
+        }
+
+        row.reconcile(resolve) { marked += it; PutioResult.Success(Unit) }
+
+        assertEquals(listOf(Tears), marked)
+        assertEquals(listOf(Sintel), row.entries.value.map { it.fileId })
+
+        percent = 80
+        now += 15 * 60 * 1_000L
+        row.reconcile(resolve) { marked += it; PutioResult.Success(Unit) }
+        assertEquals(listOf(Tears, Sintel), marked)
+        assertTrue(row.entries.value.isEmpty())
+    }
+
+    @Test
+    fun aFailedPlayedMarkKeepsTheCardForTheNextReconcile() = runBlocking {
+        val row = ContinueWatching(MemoryStore(), clock = { now }, threshold = { PlayedThreshold(90) })
+        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.positionSaved(Tears, 60.0)
+
+        row.reconcile({ PutioResult.Success(video(it, "Tears.of.Steel.mkv", startFrom = 560.0)) }) {
+            PutioResult.Failure(PutioFailure.NetworkUnavailable(java.io.IOException("offline")))
+        }
+
+        assertEquals(listOf(Tears), row.entries.value.map { it.fileId })
+    }
+
+    @Test
+    fun anUnloadedThresholdMarksNothingAndKeepsTheCard() = runBlocking {
+        val row = ContinueWatching(MemoryStore(), clock = { now }, threshold = { null })
+        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.positionSaved(Tears, 60.0)
+        val marked = mutableListOf<FilesItemId>()
+
+        row.reconcile({ PutioResult.Success(video(it, "Tears.of.Steel.mkv", startFrom = 560.0)) }) {
+            marked += it
+            PutioResult.Success(Unit)
+        }
+
+        assertTrue(marked.isEmpty())
+        assertEquals(560.0, row.entries.value.single().positionSeconds, 0.0)
+    }
+
+    @Test
+    fun aSaveAtTheChosenThresholdTakesTheCardOff() {
+        val row = ContinueWatching(MemoryStore(), clock = { now++ }, threshold = { PlayedThreshold(80) })
+        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.positionSaved(Tears, 470.0)
+        assertEquals(listOf(Tears), row.entries.value.map { it.fileId })
+
+        row.positionSaved(Tears, 480.0)
+        assertTrue(row.entries.value.isEmpty())
+
+        row.opened(Sintel, "Sintel.mp3", 600.0, PutioFileType.AUDIO)
+        row.positionSaved(Sintel, 60.0)
+        assertEquals(PutioFileType.AUDIO, row.entries.value.single().type)
     }
 
     @Test
@@ -105,7 +174,7 @@ class ContinueWatchingTest {
         row.positionSaved(Tears, 90.0)
 
         val reopened = ContinueWatching(MemoryStore(store.saved))
-        reopened.reconcile { PutioResult.Success(video(Tears, "Tears.of.Steel.mkv", startFrom = 90.0)) }
+        reopened.reconcile(resolve = { PutioResult.Success(video(Tears, "Tears.of.Steel.mkv", startFrom = 90.0)) })
         reopened.positionSaved(Tears, 120.0)
         assertTrue(reopened.entries.value.isEmpty())
 
@@ -184,10 +253,10 @@ class ContinueWatchingTest {
         row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
         row.positionSaved(Tears, 60.0)
 
-        row.reconcile { id ->
+        row.reconcile(resolve = { id ->
             row.positionSaved(id, 120.0)
             PutioResult.Failure(notFound())
-        }
+        })
 
         assertTrue(row.entries.value.isEmpty())
     }
