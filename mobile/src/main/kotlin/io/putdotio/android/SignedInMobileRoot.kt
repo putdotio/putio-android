@@ -225,7 +225,14 @@ internal fun SignedInMobileRoot(
     }
     val downloadsContext = LocalContext.current.applicationContext
     val downloadsController =
-        remember(downloadsViewModel, downloadsContext, appConfigController, filesRepository, account.userId, sessionId) {
+        remember(
+            downloadsViewModel,
+            downloadsContext,
+            appConfigController,
+            filesRepository,
+            account.userId,
+            sessionId,
+        ) {
             appConfigController?.let { config ->
                 val directPlay = mobileDirectPlayDownloads(downloadsContext, runtime.putioClient)
                 val sources = DownloadSources(

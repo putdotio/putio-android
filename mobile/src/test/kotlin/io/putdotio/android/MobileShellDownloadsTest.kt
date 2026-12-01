@@ -23,6 +23,7 @@ import io.putdotio.android.auth.MobileAuthSessionId
 import io.putdotio.android.design.PutioTheme
 import io.putdotio.android.downloads.DownloadArtifact
 import io.putdotio.android.downloads.DownloadEntry
+import io.putdotio.android.downloads.DownloadSources
 import io.putdotio.android.downloads.DownloadStatus
 import io.putdotio.android.downloads.DownloadsController
 import io.putdotio.android.downloads.FakeDownloadEngine
@@ -249,7 +250,12 @@ class MobileShellDownloadsTest {
             it()
         },
     ) {
-        val controller = DownloadsController(store, engine, scope)
+        val sources = DownloadSources(
+            durationSeconds = { id ->
+                (repository.resolveItem(id) as? PutioResult.Success)?.value?.playback?.durationSeconds
+            },
+        )
+        val controller = DownloadsController(store, engine, scope, sources)
         compose.setBuiltContent {
             wrapContent {
                 PutioTheme {
