@@ -270,7 +270,8 @@ private fun rememberPlayedDetail(
         }
     }
     val start = item.playback?.startFromSeconds ?: 0.0
-    val pastThreshold = savedPosition(start)?.let { played.threshold.reached(it, loadedDuration) } == true
+    val knownDuration = loadedDuration ?: item.playback?.durationSeconds
+    val pastThreshold = savedPosition(start)?.let { played.threshold.reached(it, knownDuration) } == true
     val heal = pastThreshold && played.canMarkPlayed
     LaunchedEffect(item.id, heal) { if (heal) sources.heal(item) }
     val duration = loadedDuration ?: return listed

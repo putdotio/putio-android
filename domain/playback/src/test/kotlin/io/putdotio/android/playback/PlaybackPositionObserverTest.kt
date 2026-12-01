@@ -333,6 +333,22 @@ class PlaybackPositionObserverTest {
         player.end()
         assertEquals(PlaybackSessionEnd.Ended, reports.last().end)
         observer.close()
+        assertEquals(PlaybackSessionEnd.Ended, reports.last().end)
+        player.release()
+    }
+
+    @Test
+    fun aReplacedItemReportsItsOwnDuration() = runTest {
+        val player = PositionPlayer()
+        player.replace("first", 30_000L, durationMillis = 60_000L)
+        player.play()
+        val reports = mutableListOf<Pair<String, PlaybackPositionReport>>()
+        val observer = PlaybackPositionObserver(player, backgroundScope) { lease, report -> reports += lease to report }
+        runCurrent()
+        player.replace("second", 0L, durationMillis = 20_000L)
+        val first = reports.last { it.first == "first" }.second
+        assertEquals(30_000L to 60_000L, first.positionMillis to first.durationMillis)
+        observer.close()
         player.release()
     }
 
@@ -357,13 +373,19 @@ private class PositionPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
 
     override fun handleRelease(): ListenableFuture<*> = Futures.immediateVoidFuture()
 
-    fun replace(lease: String?, positionMillis: Long, uid: String = lease ?: "unleased") {
+    fun replace(lease: String?, positionMillis: Long, uid: String = lease ?: "unleased", durationMillis: Long? = null) {
         val metadata = MediaMetadata.Builder()
             .setExtras(Bundle().apply { putString(PLAYBACK_REPORTING_LEASE_KEY, lease) })
             .build()
         val item = MediaItem.Builder().setMediaId(lease.orEmpty()).setMediaMetadata(metadata).build()
         state = state.buildUpon()
-            .setPlaylist(listOf(MediaItemData.Builder(uid).setMediaItem(item).build()))
+            .setPlaylist(
+                listOf(
+                    MediaItemData.Builder(uid).setMediaItem(item)
+                        .setDurationUs(durationMillis?.let { it * MICROS_PER_MILLI } ?: C.TIME_UNSET)
+                        .build(),
+                ),
+            )
             .setCurrentMediaItemIndex(0)
             .setPlaybackState(Media3Player.STATE_READY)
             .setContentPositionMs(positionMillis)
@@ -429,3 +451,5 @@ private class PositionPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
         return Futures.immediateVoidFuture()
     }
 }
+
+private const val MICROS_PER_MILLI = 1_000L

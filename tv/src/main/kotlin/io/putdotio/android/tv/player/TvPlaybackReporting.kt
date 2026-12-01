@@ -1,5 +1,6 @@
 package io.putdotio.android.tv.player
 
+import io.putdotio.android.files.PlayedThreshold
 import androidx.annotation.MainThread
 import androidx.media3.common.Player
 import io.putdotio.android.PutioFailure
@@ -11,7 +12,7 @@ import io.putdotio.android.playback.PlaybackRepositoryResult
 import io.putdotio.android.playback.putioFailure
 import io.putdotio.android.settings.AccountSettingsState
 import io.putdotio.android.settings.confirmedResumePlayback
-import io.putdotio.android.settings.playedThreshold
+import io.putdotio.android.settings.loadedPlayedThreshold
 import java.io.Closeable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,8 +74,12 @@ internal class TvPlaybackReporting(
     override fun lease(fileId: Long, playedAtOpen: Boolean): String? {
         if (closed) return null
         return current?.takeIf { it.fileId == fileId }?.token
-            ?: writer.register(fileId, settings.value.playedThreshold(), playedAtOpen, ::authorized)
-                .also { current = Lease(fileId, it) }
+            ?: writer.register(
+                fileId,
+                settings.value.loadedPlayedThreshold() ?: PlayedThreshold.DEFAULT,
+                playedAtOpen,
+                ::authorized,
+            ).also { current = Lease(fileId, it) }
     }
 
     suspend fun <T> supersede(fileId: Long, block: suspend () -> T): T = writer.supersede(fileId, block)

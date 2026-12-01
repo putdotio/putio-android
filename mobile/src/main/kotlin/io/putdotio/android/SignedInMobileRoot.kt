@@ -3,8 +3,7 @@ package io.putdotio.android
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
-import io.putdotio.android.settings.playedThreshold
-import io.putdotio.android.files.PlayedThreshold
+import io.putdotio.android.settings.loadedPlayedThreshold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -257,7 +256,7 @@ internal fun SignedInMobileRoot(
         filesViewModel.prepareContinueWatching(
             account.userId,
             sessionId,
-            threshold = { accountSettingsController?.state?.value?.playedThreshold() ?: PlayedThreshold.DEFAULT },
+            threshold = { accountSettingsController?.state?.value?.loadedPlayedThreshold() },
         ) {
             DeviceContinueWatchingStore(downloadsContext, account.userId)
         }

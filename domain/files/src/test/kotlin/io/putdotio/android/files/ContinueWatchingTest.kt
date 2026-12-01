@@ -123,6 +123,22 @@ class ContinueWatchingTest {
     }
 
     @Test
+    fun anUnloadedThresholdMarksNothingAndKeepsTheCard() = runBlocking {
+        val row = ContinueWatching(MemoryStore(), clock = { now }, threshold = { null })
+        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.positionSaved(Tears, 60.0)
+        val marked = mutableListOf<FilesItemId>()
+
+        row.reconcile({ PutioResult.Success(video(it, "Tears.of.Steel.mkv", startFrom = 560.0)) }) {
+            marked += it
+            PutioResult.Success(Unit)
+        }
+
+        assertTrue(marked.isEmpty())
+        assertEquals(560.0, row.entries.value.single().positionSeconds, 0.0)
+    }
+
+    @Test
     fun aSaveAtTheChosenThresholdTakesTheCardOff() {
         val row = ContinueWatching(MemoryStore(), clock = { now++ }, threshold = { PlayedThreshold(80) })
         row.opened(Tears, "Tears.of.Steel.mkv", 600.0)

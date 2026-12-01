@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 public const val PLAYBACK_REPORTING_LEASE_KEY: String = "io.putdotio.android.playback.reportingLease"
 private const val POSITION_REPORT_INTERVAL_MILLIS = 10_000L
 private const val SEEK_SETTLE_MILLIS = 1_000L
+private const val REMEMBERED_DURATIONS = 4
 
 public fun MediaItem.withReportingLease(token: String): MediaItem {
     val extras = Bundle(mediaMetadata.extras ?: Bundle())
@@ -36,10 +37,16 @@ public class PlaybackPositionObserver(
     private var ticker: Job? = null
     private var seekSave: Job? = null
     private var startSeekLease: String? = null
+    private val leaseDurations = object : LinkedHashMap<String, Long>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?): Boolean =
+            size > REMEMBERED_DURATIONS
+    }
+    private var endedLease: String? = null
     private var closed = false
     private val listener = object : Media3Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (closed) return
+            if (isPlaying) endedLease = null
             updateTicker()
         }
 
@@ -50,14 +57,22 @@ public class PlaybackPositionObserver(
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
-                Media3Player.STATE_ENDED -> report(PlaybackSessionEnd.Ended)
+                Media3Player.STATE_ENDED -> {
+                    endedLease = player.currentMediaItem.reportingLease()
+                    report(PlaybackSessionEnd.Ended)
+                }
                 Media3Player.STATE_IDLE -> flush()
-                Media3Player.STATE_BUFFERING, Media3Player.STATE_READY -> Unit
+                Media3Player.STATE_READY -> rememberDuration()
+                Media3Player.STATE_BUFFERING -> Unit
             }
             updateTicker()
         }
 
         override fun onPlayerError(error: PlaybackException) = flush()
+
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            if (!closed) rememberDuration()
+        }
 
         @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
         override fun onPositionDiscontinuity(
@@ -78,11 +93,12 @@ public class PlaybackPositionObserver(
                 } else {
                     PlaybackSessionEnd.Stopped
                 }
-                submitPosition(oldLease, oldPosition.positionMs, windowDurationMillis(oldPosition.mediaItemIndex), end)
+                submitPosition(oldLease, oldPosition.positionMs, oldLease?.let(leaseDurations::get), end)
                 if (newPosition.mediaItem.reportingLease() != oldLease) startSeekLease = null
             } else if (reason == Media3Player.DISCONTINUITY_REASON_SEEK ||
                 reason == Media3Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT
             ) {
+                endedLease = null
                 trackStartSeek(oldLease, oldPosition, newPosition)
                 saveWhenSeekSettles()
             }
@@ -92,23 +108,30 @@ public class PlaybackPositionObserver(
     init {
         checkApplicationLooper()
         player.addListener(listener)
+        rememberDuration()
         updateTicker()
     }
 
-    public fun flush(): Unit = report(PlaybackSessionEnd.Stopped)
+    public fun flush(): Unit = report(
+        if (endedLease != null && endedLease == player.currentMediaItem.reportingLease()) {
+            PlaybackSessionEnd.Ended
+        } else {
+            PlaybackSessionEnd.Stopped
+        },
+    )
 
     private fun report(end: PlaybackSessionEnd?) {
         if (closed) return
         checkApplicationLooper()
         cancelSeekSave()
-        val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0L }
-        submitPosition(player.currentMediaItem.reportingLease(), player.currentPosition, duration, end)
+        submitPosition(player.currentMediaItem.reportingLease(), player.currentPosition, rememberDuration(), end)
     }
 
-    private fun windowDurationMillis(index: Int): Long? {
-        val timeline = player.currentTimeline
-        if (index !in 0 until timeline.windowCount) return null
-        return timeline.getWindow(index, Timeline.Window()).durationMs.takeIf { it != C.TIME_UNSET && it > 0L }
+    private fun rememberDuration(): Long? {
+        val lease = player.currentMediaItem.reportingLease()
+        val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0L }
+        if (lease != null && duration != null) leaseDurations[lease] = duration
+        return duration
     }
 
     override fun close() {

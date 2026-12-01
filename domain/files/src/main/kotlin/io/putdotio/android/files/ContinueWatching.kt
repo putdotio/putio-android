@@ -62,7 +62,7 @@ public interface ContinueWatchingStore {
 public class ContinueWatching(
     private val store: ContinueWatchingStore,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val threshold: () -> PlayedThreshold = { PlayedThreshold.DEFAULT },
+    private val threshold: () -> PlayedThreshold? = { PlayedThreshold.DEFAULT },
 ) {
     private data class Media(val name: String, val durationSeconds: Double, val type: PutioFileType)
 
@@ -104,7 +104,7 @@ public class ContinueWatching(
         val existing = current.firstOrNull { it.fileId == fileId }
         val known = media[fileId] ?: existing?.let { Media(it.name, it.durationSeconds, it.type) } ?: return
         val others = current.filterNot { it.fileId == fileId }
-        if (isInProgress(seconds, known.durationSeconds, threshold())) {
+        if (isInProgress(seconds, known.durationSeconds, threshold() ?: PlayedThreshold.DEFAULT)) {
             val entry = ContinueWatchingEntry(fileId, known.name, seconds, known.durationSeconds, clock(), known.type)
             update(listOf(entry) + others)
         } else if (existing != null) {
@@ -188,7 +188,7 @@ public class ContinueWatching(
         val fileId = entry.fileId
         val duration = entry.durationSeconds
         val position = item.playback?.startFromSeconds ?: 0.0
-        val reached = savedPosition(position)?.let { threshold().reached(it, duration) } == true
+        val reached = savedPosition(position)?.let { threshold()?.reached(it, duration) } == true
         if (reached && markPlayed != null) markPlayed(fileId)
         val current = mutableEntries.value
         update(

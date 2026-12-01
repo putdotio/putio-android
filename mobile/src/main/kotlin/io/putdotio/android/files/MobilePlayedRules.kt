@@ -24,7 +24,7 @@ internal fun rememberPlayableDetails(item: FilesItem): FilesItem {
         val details = rules.details?.takeIf { item.isPlayable && item.id.value > 0L } ?: return@produceState
         value = (details(item.id) as? PutioResult.Success)?.value
     }
-    val duration = loaded?.playback?.durationSeconds ?: return item
+    val duration = loaded?.playback?.durationSeconds ?: item.playback?.durationSeconds ?: return item
     val start = item.playback?.startFromSeconds ?: loaded?.playback?.startFromSeconds ?: 0.0
     val playback = FilesPlaybackProgress(start, duration)
     val pastThreshold = savedPosition(start)?.let { rules.threshold.reached(it, playback.durationSeconds) } == true

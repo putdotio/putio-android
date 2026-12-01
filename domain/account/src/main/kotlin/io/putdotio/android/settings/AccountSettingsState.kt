@@ -255,8 +255,8 @@ public val AccountSettingsState.trashOff: Boolean
 public fun AccountSettingsState.confirmedResumePlayback(): Boolean? =
     confirmedPreferences(AccountSettingsKey.ResumePlayback)?.resumePlayback
 
-public fun AccountSettingsState.playedThreshold(): PlayedThreshold =
-    (content as? AccountSettingsContent.Ready)?.preferences?.playedThreshold ?: PlayedThreshold.DEFAULT
+public fun AccountSettingsState.loadedPlayedThreshold(): PlayedThreshold? =
+    (content as? AccountSettingsContent.Ready)?.preferences?.playedThreshold
 
 public fun AccountSettingsState.confirmedShowSubtitles(): Boolean? =
     confirmedPreferences(AccountSettingsKey.ShowSubtitles)?.showSubtitles

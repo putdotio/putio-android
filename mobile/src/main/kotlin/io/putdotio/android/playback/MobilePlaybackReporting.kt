@@ -1,5 +1,6 @@
 package io.putdotio.android.playback
 
+import io.putdotio.android.files.PlayedThreshold
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import io.putdotio.android.PutioFailure
@@ -11,7 +12,7 @@ import io.putdotio.android.downloads.loadedStore
 import io.putdotio.android.settings.AccountSettingsContent
 import io.putdotio.android.settings.AccountSettingsState
 import io.putdotio.android.settings.confirmedResumePlayback
-import io.putdotio.android.settings.playedThreshold
+import io.putdotio.android.settings.loadedPlayedThreshold
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
@@ -97,7 +98,8 @@ internal class MobilePlaybackReporting(
                 ) {
                     return item
                 }
-                val token = writer.register(fileId, settingsState.value.playedThreshold(), playedAtOpen) {
+                val threshold = settingsState.value.loadedPlayedThreshold() ?: PlayedThreshold.DEFAULT
+                val token = writer.register(fileId, threshold, playedAtOpen) {
                     val signedIn = auth.value as? MobileAuthState.SignedIn
                     signedIn?.sessionId == sessionId && resumeAllowed(sessionId, signedIn.account.userId, fileId)
                 }

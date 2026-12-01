@@ -1,5 +1,8 @@
 package io.putdotio.android.tv
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
+import io.putdotio.android.files.PlayedThreshold
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -8,7 +11,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.putdotio.sdk.files.PutioFileType
 import io.putdotio.android.settings.confirmedResumePlayback
-import io.putdotio.android.settings.playedThreshold
+import io.putdotio.android.settings.loadedPlayedThreshold
 import io.putdotio.android.files.PLAYED_START_FROM_SECONDS
 import io.putdotio.android.files.ContinueWatching
 import io.putdotio.android.files.ContinueWatchingEntry
@@ -58,6 +61,7 @@ import io.putdotio.android.playback.PlaybackNeighbours
 import io.putdotio.android.playback.PlaybackNextResult
 import io.putdotio.android.playback.PlaybackRepository
 import io.putdotio.android.playback.PlaybackRepositoryResult
+import io.putdotio.android.playback.putioFailure
 import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.search.RecentSearchStoreOwner
 import io.putdotio.android.search.SearchController
@@ -168,7 +172,7 @@ internal class TvSession internal constructor(
     private val recentSearches = dependencies.recentSearchStore(parentScope)
     val continueWatching = ContinueWatching(
         dependencies.continueWatchingStore(accountId ?: 0L),
-        threshold = { settings.state.value.playedThreshold() },
+        threshold = { settings.state.value.loadedPlayedThreshold() },
     )
     val pins: PinnedFiles = dependencies.pinnedFiles(parentScope)
     val showHome = TvShowHomeSetting(dependencies.showHomeStore(accountId ?: 0L))
@@ -187,6 +191,12 @@ internal class TvSession internal constructor(
     private val watchedRepository = dependencies.watchedRepository
     private val streamUrls = dependencies.streamUrls
     private val writePlaybackPosition = dependencies.writePlaybackPosition
+    private val writeAudioPosition: suspend (Long, Double) -> PlaybackRepositoryResult<Unit> = { fileId, seconds ->
+        writePlaybackPosition(fileId, seconds).also { result ->
+            val failure = (result as? PlaybackRepositoryResult.Failure)?.failure?.putioFailure
+            if (failure?.isFeatureDisabled == true) resumeTurnedOffElsewhere()
+        }
+    }
     private val sessionJob = SupervisorJob(parentScope.coroutineContext[Job])
     private val scope = CoroutineScope(parentScope.coroutineContext + sessionJob)
     private val historyOpenChannel = Channel<TvExternalOpen>(Channel.BUFFERED)
@@ -212,7 +222,9 @@ internal class TvSession internal constructor(
     private var playingFromHome = false
     val homeReturn = TvHomeReturn()
 
-    internal val watchNextPlayback = TvWatchNextPlayback(watchNext, scope) { settings.state.value.playedThreshold() }
+    internal val watchNextPlayback = TvWatchNextPlayback(watchNext, scope) {
+        settings.state.value.loadedPlayedThreshold() ?: PlayedThreshold.DEFAULT
+    }
 
     val trashUndo: TvTrashUndo = TvTrashUndo(
         dependencies.trashRepository,
@@ -279,7 +291,8 @@ internal class TvSession internal constructor(
 
     init {
         scope.launch {
-            watchNext.reconcile(filesItemResolver::resolveItem, settings.state.value.playedThreshold())
+            val threshold = settings.state.mapNotNull { it.loadedPlayedThreshold() }.first()
+            watchNext.reconcile(filesItemResolver::resolveItem, threshold)
                 ?.let(fileActionFailures::report)
         }
         itemChanges.listen(files::hear)
@@ -417,7 +430,7 @@ internal class TvSession internal constructor(
                     callbacks = TvAudioSessionCallbacks(
                         playbackRepository = playbackRepository,
                         settings = settings.state,
-                        writePlaybackPosition = writePlaybackPosition,
+                        writePlaybackPosition = writeAudioPosition,
                         onSaved = positionSaved,
                         onAuthenticationRejected = playbackReporting::markAuthenticationRejected,
                     ),

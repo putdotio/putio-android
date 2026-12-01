@@ -76,7 +76,7 @@ internal class MobileFilesViewModel(
     fun prepareContinueWatching(
         userId: Long,
         sessionId: MobileAuthSessionId,
-        threshold: () -> PlayedThreshold = { PlayedThreshold.DEFAULT },
+        threshold: () -> PlayedThreshold? = { PlayedThreshold.DEFAULT },
         store: () -> ContinueWatchingStore,
     ) {
         val key = MobileSessionKey(userId, sessionId)
