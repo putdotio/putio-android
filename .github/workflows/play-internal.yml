@@ -84,7 +84,7 @@ jobs:
           echo "base=$base" >> "$GITHUB_OUTPUT"
       - name: Write release notes
         id: notes
-        uses: putdotio/.github/.github/actions/beta-notes@ee50827ef66cf4e3e6736703b3eb1300e0525336 # v2.3.4
+        uses: putdotio/.github/.github/actions/beta-notes@5f34c3a75a452ff6e72662483d657b50c3f8bc3a # v2.3.5
         with:
           app: put.io for Android
           base: ${{ steps.base.outputs.base }}
