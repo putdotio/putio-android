@@ -123,6 +123,19 @@ class ContinueWatchingTest {
     }
 
     @Test
+    fun aFailedPlayedMarkKeepsTheCardForTheNextReconcile() = runBlocking {
+        val row = ContinueWatching(MemoryStore(), clock = { now }, threshold = { PlayedThreshold(90) })
+        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.positionSaved(Tears, 60.0)
+
+        row.reconcile({ PutioResult.Success(video(it, "Tears.of.Steel.mkv", startFrom = 560.0)) }) {
+            PutioResult.Failure(PutioFailure.NetworkUnavailable(java.io.IOException("offline")))
+        }
+
+        assertEquals(listOf(Tears), row.entries.value.map { it.fileId })
+    }
+
+    @Test
     fun anUnloadedThresholdMarksNothingAndKeepsTheCard() = runBlocking {
         val row = ContinueWatching(MemoryStore(), clock = { now }, threshold = { null })
         row.opened(Tears, "Tears.of.Steel.mkv", 600.0)

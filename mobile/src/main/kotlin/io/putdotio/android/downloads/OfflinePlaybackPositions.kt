@@ -3,6 +3,7 @@ package io.putdotio.android.downloads
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.putdotio.android.PutioFailure
+import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.files.isPlayedMark
 import io.putdotio.android.playback.PlaybackFailure
 import io.putdotio.android.playback.PlaybackRepositoryResult
@@ -64,6 +65,14 @@ internal class OfflinePositionStore(private val preferences: SharedPreferences, 
     @Synchronized
     fun rememberResumeSetting(enabled: Boolean) {
         if (snapshot.resume != enabled) write(snapshot.copy(resume = enabled))
+    }
+
+    @get:Synchronized
+    val playedThreshold: PlayedThreshold? get() = snapshot.threshold?.let(PlayedThreshold::fromServer)
+
+    @Synchronized
+    fun rememberPlayedThreshold(threshold: PlayedThreshold) {
+        if (snapshot.threshold != threshold.percent) write(snapshot.copy(threshold = threshold.percent))
     }
 
     @Synchronized
@@ -160,6 +169,7 @@ internal class OfflinePositionStore(private val preferences: SharedPreferences, 
 
     private data class Snapshot(
         val resume: Boolean? = null,
+        val threshold: Int? = null,
         val known: Map<Long, Double> = emptyMap(),
         val pending: Map<Long, PendingPosition> = emptyMap(),
         val nextRevision: Long = 1L,
@@ -182,6 +192,7 @@ internal class OfflinePositionStore(private val preferences: SharedPreferences, 
                 }
             })
             .also { json -> resume?.let { json.put("resume", it) } }
+            .also { json -> threshold?.let { json.put("threshold", it) } }
     }
 
     private fun JSONObject.toSnapshot(): Snapshot {
@@ -206,6 +217,7 @@ internal class OfflinePositionStore(private val preferences: SharedPreferences, 
         }.associateBy { it.fileId }
         return Snapshot(
             resume = if (has("resume")) optBoolean("resume") else null,
+            threshold = if (has("threshold")) optInt("threshold") else null,
             known = known,
             pending = pending,
             nextRevision = optLong("nextRevision", 1L)

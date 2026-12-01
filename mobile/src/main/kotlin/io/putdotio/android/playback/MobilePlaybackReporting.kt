@@ -98,7 +98,10 @@ internal class MobilePlaybackReporting(
                 ) {
                     return item
                 }
-                val threshold = settingsState.value.loadedPlayedThreshold() ?: PlayedThreshold.DEFAULT
+                val userId = (auth.value as? MobileAuthState.SignedIn)?.account?.userId
+                val threshold = settingsState.value.loadedPlayedThreshold()
+                    ?: userId?.let { offline()?.loadedStore(it)?.playedThreshold }
+                    ?: PlayedThreshold.DEFAULT
                 val token = writer.register(fileId, threshold, playedAtOpen) {
                     val signedIn = auth.value as? MobileAuthState.SignedIn
                     signedIn?.sessionId == sessionId && resumeAllowed(sessionId, signedIn.account.userId, fileId)

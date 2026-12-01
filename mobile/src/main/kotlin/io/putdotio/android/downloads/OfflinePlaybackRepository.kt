@@ -53,7 +53,10 @@ internal class OfflinePositionsResume(
 
     override suspend fun position(entry: DownloadEntry): Double = positions.resumePosition(userId, entry)
 
-    override fun threshold(): PlayedThreshold = settings.value.loadedPlayedThreshold() ?: PlayedThreshold.DEFAULT
+    override fun threshold(): PlayedThreshold =
+        settings.value.loadedPlayedThreshold()
+            ?: positions.loadedStore(userId)?.playedThreshold
+            ?: PlayedThreshold.DEFAULT
 }
 
 internal data class OfflineRequest(

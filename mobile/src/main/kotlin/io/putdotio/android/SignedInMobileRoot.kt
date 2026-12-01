@@ -726,11 +726,13 @@ private fun RememberResumeSettingEffect(
 ) {
     val settings by accountSettingsController.state.collectAsStateWithLifecycle()
     val confirmed = settings.confirmedResumePlayback()
-    LaunchedEffect(runtime, userId, confirmed) {
-        confirmed?.let { enabled ->
-            withContext(Dispatchers.IO) {
-                runtime.offlinePositions?.store(userId)?.rememberResumeSetting(enabled)
-            }
+    val threshold = settings.loadedPlayedThreshold()
+    LaunchedEffect(runtime, userId, confirmed, threshold) {
+        if (confirmed == null && threshold == null) return@LaunchedEffect
+        withContext(Dispatchers.IO) {
+            val store = runtime.offlinePositions?.store(userId)
+            confirmed?.let { store?.rememberResumeSetting(it) }
+            threshold?.let { store?.rememberPlayedThreshold(it) }
         }
     }
 }

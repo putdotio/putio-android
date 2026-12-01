@@ -1,5 +1,6 @@
 package io.putdotio.android.downloads
 
+import io.putdotio.android.files.PlayedThreshold
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Looper
@@ -252,6 +253,12 @@ class OfflinePlaybackPositionsTest {
         remote.readFailure = PlaybackFailure.Putio(PutioFailure.AccessDenied(PutioConfigurationException("denied")))
         positions.syncNow(USER)
         assertNull(positions.store(USER).pending(FILE))
+    }
+
+    @Test
+    fun theLastLoadedThresholdSurvivesAColdStart() {
+        OfflinePositionStore(preferences, USER).rememberPlayedThreshold(PlayedThreshold(95))
+        assertEquals(PlayedThreshold(95), OfflinePositionStore(preferences, USER).playedThreshold)
     }
 
     @Test
