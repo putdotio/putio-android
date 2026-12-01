@@ -350,6 +350,7 @@ internal class TvSession internal constructor(
             playbackStart = hosted.startItem
             playingFromHome = hosted.playingFromHome
             watchNextPlayback.follow(hosted.controller)
+            followContinuePlaying(hosted.controller)
         }
         scope.launch {
             audio.host.active.collect { currentHosted ->
@@ -441,22 +442,28 @@ internal class TvSession internal constructor(
                 if (previous !== controller) previous.close()
             }
             watchNextPlayback.follow(controller)
+            followContinuePlaying(controller)
         } else {
             audio.host.stop()
             attachedAudio = null
             val controller = PlaybackController(target, playbackRepository, scope, analytics = true)
             mutablePlayback.getAndUpdate { controller }?.close()
             watchNextPlayback.follow(controller)
-            continueWatchingFollow = scope.launch {
-                controller.state.map { it.target }.distinctUntilChanged().collect { target ->
-                    val type = when (target.mediaType) {
-                        PlaybackMediaType.VIDEO -> PutioFileType.VIDEO
-                        PlaybackMediaType.AUDIO -> PutioFileType.AUDIO
-                    }
-                    continueWatching.opened(target.fileId, target.name, target.durationSeconds, type)
-                }
-            }
+            followContinuePlaying(controller)
             continueSaved = scope.launch { controller.answerResumePrompts(item.id, start.answer) }
+        }
+    }
+
+    private fun followContinuePlaying(controller: PlaybackController) {
+        continueWatchingFollow?.cancel()
+        continueWatchingFollow = scope.launch {
+            controller.state.map { it.target }.distinctUntilChanged().collect { target ->
+                val type = when (target.mediaType) {
+                    PlaybackMediaType.VIDEO -> PutioFileType.VIDEO
+                    PlaybackMediaType.AUDIO -> PutioFileType.AUDIO
+                }
+                continueWatching.opened(target.fileId, target.name, target.durationSeconds, type)
+            }
         }
     }
 

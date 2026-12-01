@@ -338,6 +338,21 @@ class PlaybackPositionObserverTest {
     }
 
     @Test
+    fun clearingACompletedItemKeepsItEnded() = runTest {
+        val player = PositionPlayer()
+        player.replace("first", 60_000L, durationMillis = 60_000L)
+        player.play()
+        val reports = mutableListOf<Pair<String, PlaybackPositionReport>>()
+        val observer = PlaybackPositionObserver(player, backgroundScope) { lease, report -> reports += lease to report }
+        runCurrent()
+        player.end()
+        player.replace("second", 0L)
+        assertEquals(PlaybackSessionEnd.Ended, reports.last { it.first == "first" }.second.end)
+        observer.close()
+        player.release()
+    }
+
+    @Test
     fun aReplacedItemReportsItsOwnDuration() = runTest {
         val player = PositionPlayer()
         player.replace("first", 30_000L, durationMillis = 60_000L)

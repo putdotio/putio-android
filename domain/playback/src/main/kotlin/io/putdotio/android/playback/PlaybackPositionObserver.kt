@@ -88,7 +88,9 @@ public class PlaybackPositionObserver(
                 reason == Media3Player.DISCONTINUITY_REASON_AUTO_TRANSITION
             if (itemChanged) {
                 cancelSeekSave()
-                val end = if (reason == Media3Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                val end = if (reason == Media3Player.DISCONTINUITY_REASON_AUTO_TRANSITION ||
+                    oldLease != null && oldLease == endedLease
+                ) {
                     PlaybackSessionEnd.Ended
                 } else {
                     PlaybackSessionEnd.Stopped
