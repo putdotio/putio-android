@@ -58,6 +58,8 @@ public class PlaybackPositionWriter(
             leases.values.filter { it.fileId in targets }.forEach {
                 it.generation++
                 it.delivery = Delivery.Unsent
+                it.rewatch = false
+                it.playedInSession = false
             }
             if (pending?.allowed() == false) pending = null
         }
@@ -144,6 +146,8 @@ public class PlaybackPositionWriter(
         var delivery: Delivery = Delivery.Unsent,
         var generation: Int = 0,
     ) {
+        var playedInSession = false
+
         fun savedPosition(report: PlaybackPositionReport): Long? {
             val offeredMillis = report.positionMillis
             val played = report.end == PlaybackSessionEnd.Ended ||
@@ -151,10 +155,17 @@ public class PlaybackPositionWriter(
                     offeredMillis / MILLIS_PER_SECOND,
                     report.durationMillis?.takeIf { it > 0L }?.let { it / MILLIS_PER_SECOND },
                 )
-            if (!played && offeredMillis >= REWATCH_SAVE_AFTER_MILLIS) rewatch = false
+            if (played) {
+                rewatch = true
+                playedInSession = true
+            } else if (offeredMillis >= REWATCH_SAVE_AFTER_MILLIS) {
+                rewatch = false
+                playedInSession = false
+            }
             return when {
                 played -> PLAYED_POSITION_MILLIS
-                rewatch && offeredMillis < REWATCH_SAVE_AFTER_MILLIS -> null
+                rewatch && offeredMillis < REWATCH_SAVE_AFTER_MILLIS ->
+                    PLAYED_POSITION_MILLIS.takeIf { playedInSession }
                 offeredMillis >= MIN_SAVED_POSITION_MILLIS -> offeredMillis
                 else -> 0L
             }
