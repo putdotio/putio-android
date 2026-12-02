@@ -115,6 +115,27 @@ class PlaybackPositionWriterTest {
     }
 
     @Test
+    fun aReplayAfterThePlayedMarkKeepsItUntilAMinuteIn() = runTest {
+        val calls = mutableListOf<Double>()
+        val writer = PlaybackPositionWriter(backgroundScope) { _, seconds ->
+            calls += seconds
+            PlaybackRepositoryResult.Success(Unit)
+        }
+        val lease = writer.register(1L) { true }
+        writer.offer(lease, PlaybackPositionReport(600_000L, 600_000L, PlaybackSessionEnd.Ended))
+        runCurrent()
+        writer.offer(lease, 0L)
+        runCurrent()
+        writer.offer(lease, PlaybackPositionReport(30_000L, 600_000L, PlaybackSessionEnd.Stopped))
+        runCurrent()
+        assertEquals(listOf(1.0), calls)
+        writer.offer(lease, 61_000L)
+        runCurrent()
+        assertEquals(listOf(1.0, 61.0), calls)
+        writer.close()
+    }
+
+    @Test
     fun aPositionAtTheStartIsWrittenOnceAsZero() = runTest {
         val calls = mutableListOf<Pair<Long, Double>>()
         val writer = PlaybackPositionWriter(backgroundScope) { fileId, seconds ->

@@ -151,7 +151,7 @@ public class PlaybackPositionWriter(
                     offeredMillis / MILLIS_PER_SECOND,
                     report.durationMillis?.takeIf { it > 0L }?.let { it / MILLIS_PER_SECOND },
                 )
-            if (!played && offeredMillis >= REWATCH_SAVE_AFTER_MILLIS) rewatch = false
+            if (played) rewatch = true else if (offeredMillis >= REWATCH_SAVE_AFTER_MILLIS) rewatch = false
             return when {
                 played -> PLAYED_POSITION_MILLIS
                 rewatch && offeredMillis < REWATCH_SAVE_AFTER_MILLIS -> null
