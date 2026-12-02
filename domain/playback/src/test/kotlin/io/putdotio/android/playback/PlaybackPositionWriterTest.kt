@@ -136,6 +136,42 @@ class PlaybackPositionWriterTest {
     }
 
     @Test
+    fun aReplayRetriesAPlayedMarkThatFailedToSave() = runTest {
+        val failure = PlaybackFailure.Putio(PutioFailure.NetworkUnavailable(IllegalStateException("offline")))
+        val calls = mutableListOf<Double>()
+        val writer = PlaybackPositionWriter(backgroundScope) { _, seconds ->
+            calls += seconds
+            if (calls.size == 1) PlaybackRepositoryResult.Failure(failure) else PlaybackRepositoryResult.Success(Unit)
+        }
+        val lease = writer.register(1L) { true }
+        writer.offer(lease, PlaybackPositionReport(600_000L, 600_000L, PlaybackSessionEnd.Ended))
+        runCurrent()
+        writer.offer(lease, 0L)
+        runCurrent()
+        writer.offer(lease, PlaybackPositionReport(30_000L, 600_000L, PlaybackSessionEnd.Stopped))
+        runCurrent()
+        assertEquals(listOf(1.0, 1.0), calls)
+        writer.close()
+    }
+
+    @Test
+    fun aWatchedChangeDuringARewatchEndsIt() = runTest {
+        val calls = mutableListOf<Double>()
+        val writer = PlaybackPositionWriter(backgroundScope) { _, seconds ->
+            calls += seconds
+            PlaybackRepositoryResult.Success(Unit)
+        }
+        val lease = writer.register(1L, playedAtOpen = true) { true }
+        writer.offer(lease, 10_000L)
+        runCurrent()
+        writer.supersede(1L) { calls += 0.0 }
+        writer.offer(lease, 20_000L)
+        runCurrent()
+        assertEquals(listOf(0.0, 20.0), calls)
+        writer.close()
+    }
+
+    @Test
     fun aPositionAtTheStartIsWrittenOnceAsZero() = runTest {
         val calls = mutableListOf<Pair<Long, Double>>()
         val writer = PlaybackPositionWriter(backgroundScope) { fileId, seconds ->
