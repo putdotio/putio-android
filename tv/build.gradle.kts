@@ -30,6 +30,8 @@ android {
 
 baselineProfile {
     mergeIntoMain = true
+    saveInSrc = true
+    automaticGenerationDuringBuild = false
 }
 
 val playBundle = configurations.consumable("playBundle") {

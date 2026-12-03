@@ -90,9 +90,75 @@ jobs:
           base: ${{ steps.base.outputs.base }}
           max-length: 500
 
+  generate-profiles:
+    name: Generate baseline profiles
+    needs: [ref]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || true
+          id
+          if [[ ! -c /dev/kvm ]]; then
+            exit 1
+          fi
+      - name: Free disk space for emulator
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/share/swift /usr/local/share/powershell
+          df -h /
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.ref.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      # Release profile inputs start from scratch, without dependency caches.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          validate-wrappers: true
+          cache-disabled: true
+      - name: Generate mobile baseline profile
+        run: >-
+          ./gradlew --stacktrace :mobile:generateBaselineProfile
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader
+      - name: Generate TV baseline profile
+        run: >-
+          ./gradlew --stacktrace :tv:generateBaselineProfile
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader
+      - name: Stage and verify generated baseline profiles
+        run: |
+          for app in mobile tv; do
+            mkdir -p "$RUNNER_TEMP/baseline-profiles/$app"
+            for file in baseline-prof.txt startup-prof.txt; do
+              src="$app/src/main/generated/baselineProfiles/$file"
+              if [ ! -f "$src" ] || [ ! -s "$src" ]; then
+                echo "Missing or empty generated baseline profile: $src" >&2
+                exit 1
+              fi
+              cp "$src" "$RUNNER_TEMP/baseline-profiles/$app/$file"
+            done
+          done
+          ls -lh "$RUNNER_TEMP/baseline-profiles"/*/*
+      - name: Upload baseline profiles
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baseline-profiles
+          if-no-files-found: error
+          path: ${{ runner.temp }}/baseline-profiles
+          retention-days: 1
+
   upload:
     name: Upload to the internal track
-    needs: [ref, inputs, notes]
+    needs: [ref, inputs, notes, generate-profiles]
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     environment: release
@@ -112,6 +178,25 @@ jobs:
         with:
           validate-wrappers: true
           cache-disabled: true
+      - name: Download baseline profiles
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: baseline-profiles
+          path: ${{ runner.temp }}/baseline-profiles
+      - name: Install and verify baseline profiles
+        run: |
+          for app in mobile tv; do
+            dest="$app/src/main/generated/baselineProfiles"
+            mkdir -p "$dest"
+            for file in baseline-prof.txt startup-prof.txt; do
+              src="$RUNNER_TEMP/baseline-profiles/$app/$file"
+              if [ -L "$src" ] || [ ! -f "$src" ] || [ ! -s "$src" ]; then
+                echo "Missing or empty baseline profile artifact: $src" >&2
+                exit 1
+              fi
+              cp "$src" "$dest/$file"
+            done
+          done
       # Release bundles fail without every locked font.
       - name: Fetch brand fonts
         run: ./scripts/sync-brand-fonts.sh --no-daemon

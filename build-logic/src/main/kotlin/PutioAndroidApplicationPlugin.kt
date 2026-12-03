@@ -126,6 +126,19 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
             source.setFrom("src")
         }
 
+        val app = path.removePrefix(":")
+        val requireBaselineProfiles = tasks.register<RequireBaselineProfilesTask>("requireBaselineProfiles") {
+            group = "verification"
+            description = "Require non-empty generated baseline and startup profiles for a Google Play release"
+            appName.set(app)
+            profileFiles.from(
+                REQUIRED_BASELINE_PROFILE_FILES.map { name ->
+                    layout.projectDirectory.file("src/main/generated/baselineProfiles/$name")
+                },
+            )
+            stamp.set(layout.buildDirectory.file("verification/requireBaselineProfiles.stamp"))
+        }
+
         extensions.configure<ApplicationAndroidComponentsExtension> {
             beforeVariants(selector().withFlavor("channel" to "nightly")) { variant ->
                 variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
@@ -151,7 +164,10 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
 
                 if (variant.buildType == "release") {
                     val bundle = "bundle${variant.name.replaceFirstChar(Char::titlecase)}"
-                    tasks.matching { it.name == bundle }.configureEach { dependsOn(":core:design:requireBrandFonts") }
+                    tasks.matching { it.name == bundle }.configureEach {
+                        dependsOn(":core:design:requireBrandFonts")
+                        mustRunAfter(requireBaselineProfiles)
+                    }
 
                     tasks.register<VerifyR8KeepTask>(
                         "verify${variant.name.replaceFirstChar(Char::titlecase)}R8Keep",

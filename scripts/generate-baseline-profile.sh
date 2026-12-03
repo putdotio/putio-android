@@ -8,7 +8,8 @@ Usage: scripts/generate-baseline-profile.sh [tv|mobile] [<emulator-serial>]
 
 Runs :tv:generateBaselineProfile (default) or :mobile:generateBaselineProfile
 offline using the nonMinifiedRelease local HTTP fixture interceptor, and writes
-<app>/src/main/generated/baselineProfiles/.
+the gitignored <app>/src/main/generated/baselineProfiles/ directory for local
+release or nightly builds. Play Internal releases generate profiles in CI.
 Requires no putio CLI, devs-auto account, or network access.
 
   tv|mobile         app target to regenerate (defaults to tv)

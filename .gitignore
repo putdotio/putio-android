@@ -18,5 +18,7 @@ replay_pid*.log
 __pycache__/
 
 mobile/src/main/play/release-notes/
+mobile/src/main/generated/baselineProfiles/
+tv/src/main/generated/baselineProfiles/
 .worktrees/
 node_modules/
