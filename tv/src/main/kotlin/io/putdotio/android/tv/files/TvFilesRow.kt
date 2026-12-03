@@ -119,8 +119,9 @@ private fun TvPlaybackMark(item: FilesItem, state: PlaybackState, secondary: Col
         is PlaybackState.Started -> TV_STARTED_MARK_ALPHA to R.string.tv_files_started
         PlaybackState.Played -> 1f to R.string.tv_files_played
     }
+    val glyph = if (item.type == PutioFileType.AUDIO) R.drawable.ic_ph_headphones else R.drawable.ic_ph_eye
     Icon(
-        painter = painterResource(if (item.type == PutioFileType.AUDIO) R.drawable.ic_ph_headphones else R.drawable.ic_ph_eye),
+        painter = painterResource(glyph),
         contentDescription = stringResource(label),
         tint = secondary.copy(alpha = secondary.alpha * alpha),
         modifier = Modifier.size(TV_LIST_ROW_META_ICON),
