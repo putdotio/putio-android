@@ -77,7 +77,7 @@ import io.putdotio.android.files.MOBILE_FILES_PAGING_ACTION_TAG
 import io.putdotio.android.files.MOBILE_FILES_REFRESH_TAG
 import io.putdotio.android.files.MOBILE_FILES_RENAME_FIELD_TAG
 import io.putdotio.android.files.MOBILE_FILES_SHARE_ACTION_TAG
-import io.putdotio.android.files.MOBILE_FILES_WATCHED_TAG
+import io.putdotio.android.files.MOBILE_FILES_PLAYBACK_MARK_TAG
 import io.putdotio.android.files.MOBILE_FILES_DOWNLOAD_TAG
 import io.putdotio.android.files.MOBILE_FILES_DOWNLOAD_FAILED_TAG
 import io.putdotio.android.files.MOBILE_FILES_DOWNLOAD_RING_TAG
@@ -435,26 +435,29 @@ class MobileFilesScreenTest {
     }
 
     @Test
-    fun onlyAPlayedMarkShowsTheEye() {
+    fun aPlayableRowMarksItsStartedOrPlayedState() {
         val partly = filesItem(1L, "partly.mkv", PutioFileType.VIDEO)
             .copy(playback = FilesPlaybackProgress(355.0, null))
         val finished = filesItem(5L, "finished.mkv", PutioFileType.VIDEO)
             .copy(playback = FilesPlaybackProgress(1.0, null))
-        val unknown = filesItem(2L, "unknown.mp3", PutioFileType.AUDIO)
+        val heard = filesItem(2L, "heard.mp3", PutioFileType.AUDIO)
             .copy(playback = FilesPlaybackProgress(1.0, null))
+        val halfHeard = filesItem(6L, "half.mp3", PutioFileType.AUDIO)
+            .copy(playback = FilesPlaybackProgress(42.0, null))
         val fresh = filesItem(3L, "fresh.mkv", PutioFileType.VIDEO).copy(playback = FilesPlaybackProgress(0.0, 100.0))
         val plain = filesItem(4L, "plain.txt")
-        val items = listOf(partly, finished, unknown, fresh, plain)
+        val items = listOf(partly, finished, heard, halfHeard, fresh, plain)
         val state = browserState(FilesContent.Ready(items, FilesPaging.Complete))
         compose.setBuiltContent { PutioTheme { MobileFilesScreen(state, onEvent = {}, onPlayMedia = {}) } }
         compose.awaitText("128 B")
-        compose.onNode(hasText("partly.mkv") and hasText("128 B")).assertIsDisplayed()
-        compose.onNode(hasText("partly.mkv") and hasContentDescription("25% watched")).assertDoesNotExist()
+        compose.onNode(hasText("partly.mkv") and hasContentDescription("Started")).assertIsDisplayed()
         compose.onNode(hasText("partly.mkv") and hasContentDescription("Played")).assertDoesNotExist()
         compose.onNode(hasText("finished.mkv") and hasContentDescription("Played")).assertIsDisplayed()
-        compose.onNode(hasText("unknown.mp3") and hasContentDescription("Played")).assertIsDisplayed()
-        compose.onAllNodesWithTag(MOBILE_FILES_WATCHED_TAG, useUnmergedTree = true).assertCountEquals(2)
+        compose.onNode(hasText("heard.mp3") and hasContentDescription("Played")).assertIsDisplayed()
+        compose.onNode(hasText("half.mp3") and hasContentDescription("Started")).assertIsDisplayed()
+        compose.onNode(hasText("fresh.mkv") and hasContentDescription("Started")).assertDoesNotExist()
         compose.onNode(hasText("fresh.mkv") and hasContentDescription("Played")).assertDoesNotExist()
+        compose.onAllNodesWithTag(MOBILE_FILES_PLAYBACK_MARK_TAG, useUnmergedTree = true).assertCountEquals(4)
     }
 
     @Test

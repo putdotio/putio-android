@@ -54,10 +54,12 @@ import io.putdotio.android.downloads.DownloadRingTrack
 import io.putdotio.android.downloads.DownloadStatus
 import io.putdotio.android.downloads.label
 import io.putdotio.android.playbackContainer
+import io.putdotio.sdk.files.PlaybackState
+import io.putdotio.sdk.files.PutioFileType
 import io.putdotio.sdk.files.PutioFolderType
 import io.putdotio.android.MobileRowIconButton
 
-internal const val MOBILE_FILES_WATCHED_TAG = "mobile-files-watched"
+internal const val MOBILE_FILES_PLAYBACK_MARK_TAG = "mobile-files-playback-mark"
 internal const val MOBILE_FILES_DOWNLOAD_TAG = "mobile-files-download"
 internal const val MOBILE_FILES_DOWNLOAD_RING_TAG = "mobile-files-download-ring"
 internal const val MOBILE_FILES_DOWNLOAD_FAILED_TAG = "mobile-files-download-failed"
@@ -227,7 +229,7 @@ private fun MobileFilesMeta(
         MobileFilesRowPlace.Listing -> text.date
         is MobileFilesRowPlace.SearchResult -> place.folderName
     }
-    val finished = item.playback?.isPlayed(LocalPlayedRules.current.threshold) == true
+    val playback = item.playbackState(LocalPlayedRules.current.threshold)
     val style = MaterialTheme.typography.bodySmall
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     val parts = buildList<@Composable RowScope.() -> Unit> {
@@ -246,15 +248,8 @@ private fun MobileFilesMeta(
                 )
             }
         }
-        if (finished) {
-            add {
-                Icon(
-                    painter = painterResource(R.drawable.ic_ph_eye),
-                    contentDescription = stringResource(R.string.mobile_files_played),
-                    tint = color,
-                    modifier = Modifier.size(FILES_META_ICON_SIZE).testTag(MOBILE_FILES_WATCHED_TAG),
-                )
-            }
+        if (playback != PlaybackState.Unplayed) {
+            add { MobilePlaybackMark(item, playback, color) }
         }
         downloadStatus?.takeIf { it != DownloadStatus.Missing }?.let { status ->
             add { MobileFilesDownloadMark(status) }
@@ -271,6 +266,23 @@ private fun MobileFilesMeta(
         }
     }
 }
+
+@Composable
+private fun MobilePlaybackMark(item: FilesItem, state: PlaybackState, secondary: Color) {
+    val (alpha, label) = when (state) {
+        PlaybackState.Unplayed -> return
+        is PlaybackState.Started -> MOBILE_STARTED_MARK_ALPHA to R.string.mobile_files_started
+        PlaybackState.Played -> 1f to R.string.mobile_files_played
+    }
+    Icon(
+        painter = painterResource(if (item.type == PutioFileType.AUDIO) R.drawable.ic_ph_headphones else R.drawable.ic_ph_eye),
+        contentDescription = stringResource(label),
+        tint = secondary.copy(alpha = secondary.alpha * alpha),
+        modifier = Modifier.size(FILES_META_ICON_SIZE).testTag(MOBILE_FILES_PLAYBACK_MARK_TAG),
+    )
+}
+
+private const val MOBILE_STARTED_MARK_ALPHA = 0.55f
 
 @Composable
 private fun MobileFilesDownloadMark(status: DownloadStatus) {

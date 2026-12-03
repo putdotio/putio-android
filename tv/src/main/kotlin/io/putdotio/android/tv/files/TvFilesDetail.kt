@@ -57,6 +57,7 @@ import io.putdotio.android.tv.TV_MONO_RUN
 import io.putdotio.android.tv.asMonoRun
 import io.putdotio.android.tv.focusRequesterIf
 import io.putdotio.android.design.R as DesignR
+import io.putdotio.sdk.files.PlaybackState
 import io.putdotio.sdk.files.PutioFileType
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
@@ -473,7 +474,7 @@ internal fun resumeLabel(resources: Resources, seconds: Double): AnnotatedString
 }
 
 internal fun FilesItem.showsPlayed(threshold: PlayedThreshold): Boolean =
-    isPlayable && playback?.isPlayed(threshold) == true
+    playbackState(threshold) == PlaybackState.Played
 
 internal fun FilesItem.resumePosition(
     resumePlayback: Boolean,

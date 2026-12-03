@@ -349,6 +349,11 @@ tabs and the nav indicator.
 - **Rows:** one line of name over one line of meta, no dividers. A name that
   doesn't fit is cut in the middle, keeping the extension. Progress never sits
   in a file row.
+- **Playback mark:** a video row's meta ends with the regular eye, an audio
+  row's with the regular headphones, both in the meta colour: 55% opacity when
+  started, full when played, nothing when unplayed. The row derives the state
+  once with the SDK's `playbackState`; the mark carries the label "Started" or
+  "Played" and no text, percentage or duration.
 - **Item actions:** a bottom sheet on the phone and a side sheet on the TV,
   showing only what the item allows. The delete action comes last, in red.
 - **Irreversible actions** confirm with a red button: permanent delete, Empty
