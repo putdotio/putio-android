@@ -50,7 +50,7 @@ class PutioRootPlugin : Plugin<Project> {
             }
 
             val testBaselineProfileHarness = tasks.register<Exec>("testBaselineProfileHarness") {
-                description = "Run the TV baseline profile script's contract tests"
+                description = "Run the baseline profile script's contract tests"
                 cacheableCheck(scripts, scriptCheckTools, windows)
                 commandLine(HostBash.path, "scripts/test-baseline-profile.sh")
             }
@@ -267,13 +267,16 @@ class PutioRootPlugin : Plugin<Project> {
 
             val verifyRelease = verifyLane(
                 "verifyRelease",
-                "Assemble the minified release builds and check kept R8 symbols",
+                "Assemble the minified release builds, check kept R8 symbols, and verify no baseline-profile fixtures ship",
                 ":mobile:assembleProductionRelease",
                 ":mobile:verifyProductionReleaseR8Keep",
+                ":mobile:verifyProductionReleaseNoBaselineProfileFixtures",
                 ":tv:assembleProductionRelease",
                 ":tv:verifyProductionReleaseR8Keep",
+                ":tv:verifyProductionReleaseNoBaselineProfileFixtures",
                 ":tv:assembleNightlyRelease",
                 ":tv:verifyNightlyReleaseR8Keep",
+                ":tv:verifyNightlyReleaseNoBaselineProfileFixtures",
             )
 
             tasks.register("verify") {

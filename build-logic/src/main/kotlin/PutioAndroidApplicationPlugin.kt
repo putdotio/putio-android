@@ -1,7 +1,9 @@
+import com.android.build.api.artifact.ScopedArtifact
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.HostTestBuilder
+import com.android.build.api.variant.ScopedArtifacts
 import com.mikepenz.aboutlibraries.plugin.AboutLibrariesExtension
 import com.mikepenz.aboutlibraries.plugin.DuplicateMode
 import com.mikepenz.aboutlibraries.plugin.StrictMode
@@ -165,6 +167,23 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
                         requiredClasses.addAll(REQUIRED_R8_KEPT_CLASSES)
                         stamp.set(layout.buildDirectory.file("verification/${variant.name}R8Keep.stamp"))
                     }
+
+                    val noFixtures = tasks.register<VerifyNoBaselineProfileFixturesTask>(
+                        "verify${variant.name.replaceFirstChar(Char::titlecase)}NoBaselineProfileFixtures",
+                    ) {
+                        group = "verification"
+                        description = "Require zero baseline-profile fixture classes in ${variant.name}"
+                        mappingFile.set(variant.artifacts.get(SingleArtifact.OBFUSCATION_MAPPING_FILE))
+                        forbiddenPackagePrefixes.addAll(FORBIDDEN_RELEASE_FIXTURE_PREFIXES)
+                        stamp.set(layout.buildDirectory.file("verification/${variant.name}NoBaselineProfileFixtures.stamp"))
+                    }
+                    variant.artifacts.forScope(ScopedArtifacts.Scope.PROJECT)
+                        .use(noFixtures)
+                        .toGet(
+                            ScopedArtifact.CLASSES,
+                            VerifyNoBaselineProfileFixturesTask::projectClassesJars,
+                            VerifyNoBaselineProfileFixturesTask::projectClassesDirs,
+                        )
                 }
             }
         }
@@ -226,6 +245,7 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
     private companion object {
         val ALLOWED_LICENSES = listOf("Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "ASDKL")
         val REQUIRED_R8_KEPT_CLASSES = listOf("com.posthog.PostHogEvent", "com.posthog.internal.PostHogBatchEvent")
+        val FORBIDDEN_RELEASE_FIXTURE_PREFIXES = listOf("io.putdotio.android.baselineprofile.")
         const val POSTHOG_TOKEN = "phc_DcWvN8MzbwTfNxki3GhGuBBBDHY5sfvtxfaKZQ3iRDvm"
         const val MAX_MAJOR = 2_099
         val VERSION_NAME = Regex("""[1-9]\d{0,3}\.(0|[1-9]\d?)\.(0|[1-9]\d{0,2})""")

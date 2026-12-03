@@ -11,4 +11,5 @@ internal fun mobileHttpClient(
 ): OkHttpClient =
     PutioHttpClient.newBuilder()
         .callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS)
+        .apply { mobileBaselineProfileHttpInterceptor?.let(::addInterceptor) }
         .build()

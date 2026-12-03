@@ -3,6 +3,11 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
+val useConnectedDevicesForProfile = providers.gradleProperty("putioBaselineProfileUseConnectedDevices")
+    .map(String::toBoolean)
+    .orElse(false)
+    .get()
+
 android {
     namespace = "io.putdotio.android.baselineprofile.mobile"
     PutioAndroidSdk.applyCompileSdk(this)
@@ -15,10 +20,27 @@ android {
     }
 
     targetProjectPath = ":mobile"
+
+    testOptions {
+        managedDevices {
+            localDevices {
+                create("pixel6Api34") {
+                    device = "Pixel 6"
+                    apiLevel = 34
+                    systemImageSource = "aosp"
+                }
+            }
+        }
+    }
 }
 
 baselineProfile {
-    useConnectedDevices = true
+    if (useConnectedDevicesForProfile) {
+        useConnectedDevices = true
+    } else {
+        managedDevices += "pixel6Api34"
+        useConnectedDevices = false
+    }
 }
 
 dependencies {

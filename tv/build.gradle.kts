@@ -23,6 +23,9 @@ android {
         }
     }
     buildFeatures.resValues = true
+    sourceSets.named("test") {
+        kotlin.directories.add("src/nonMinifiedRelease/kotlin")
+    }
 }
 
 baselineProfile {
@@ -47,7 +50,17 @@ androidComponents {
     onVariants(selector().withFlavor("channel" to "production").withBuildType("release")) { variant ->
         artifacts.add(playBundle.name, variant.artifacts.get(SingleArtifact.BUNDLE))
     }
+    onVariants(selector().withBuildType("nonMinifiedRelease")) { variant ->
+        variant.sources.kotlin?.addStaticSourceDirectory(
+            layout.projectDirectory.dir("src/nonMinifiedRelease/hook").asFile.absolutePath,
+        )
+    }
     onVariants { variant ->
+        if (variant.buildType != "nonMinifiedRelease") {
+            variant.sources.kotlin?.addStaticSourceDirectory(
+                layout.projectDirectory.dir("src/liveApi/kotlin").asFile.absolutePath,
+            )
+        }
         variant.resValues.put(
             variant.makeResValueKey("string", "tv_search_authority"),
             ResValue("${variant.applicationId.get()}.search", "System search suggestions provider"),

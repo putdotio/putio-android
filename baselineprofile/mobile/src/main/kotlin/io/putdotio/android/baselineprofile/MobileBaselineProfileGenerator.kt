@@ -1,7 +1,6 @@
 package io.putdotio.android.baselineprofile
 
 import android.os.SystemClock
-import android.util.Log
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -80,21 +79,11 @@ class MobileBaselineProfileGenerator {
             "Failed to launch $DEBUG_SIGN_IN_ACTIVITY: $started"
         }
         val deadline = SystemClock.uptimeMillis() + SIGN_IN_TIMEOUT_MS
-        var announced: String? = null
         while (!device.hasObject(By.textStartsWith(SIGNED_IN_PREFIX).pkg(PACKAGE_NAME))) {
             val stopped = device.findObject(By.textStartsWith(STOPPED_PREFIX).pkg(PACKAGE_NAME))?.text
             check(stopped == null) { stopped.orEmpty() }
             check(SystemClock.uptimeMillis() < deadline) {
-                "Device sign-in never completed; approve the activation code in logcat tag $TAG"
-            }
-            val code = device.findObject(By.textStartsWith(CODE_PREFIX).pkg(PACKAGE_NAME))
-                ?.text
-                ?.removePrefix(CODE_PREFIX)
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-            if (code != null && code != announced) {
-                Log.i(TAG, "activation code $code")
-                announced = code
+                "Offline device sign-in did not complete within ${SIGN_IN_TIMEOUT_MS}ms"
             }
             SystemClock.sleep(POLL_MS)
         }
@@ -200,19 +189,17 @@ class MobileBaselineProfileGenerator {
     private companion object {
         const val PACKAGE_NAME = "io.put.putio"
         const val DEBUG_SIGN_IN_ACTIVITY = "io.putdotio.android.auth.DebugDeviceSignInActivity"
-        const val TAG = "PutioBaselineProfile"
         const val WORDMARK = "put.io"
         const val SEARCH_FILES = "Search your files"
         const val FILES_TAB = "Files"
         const val FILES_EMPTY = "No files whatsoever!"
         const val FILES_ERROR = "Couldn’t load this"
         const val OFFLINE_TITLE = "put.io is out of reach"
-        const val CODE_PREFIX = "Activation code "
         const val SIGNED_IN_PREFIX = "Signed in account "
         const val STOPPED_PREFIX = "Device sign-in stopped: "
         const val POLL_MS = 250L
         const val CONTENT_TIMEOUT_MS = 15_000L
-        const val SIGN_IN_TIMEOUT_MS = 180_000L
+        const val SIGN_IN_TIMEOUT_MS = 30_000L
         const val GESTURE_MARGIN_DIVISOR = 5
         const val SCROLL_STEPS = 3
         const val SCROLL_PERCENT = 0.8f
