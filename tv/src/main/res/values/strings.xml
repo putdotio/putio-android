@@ -115,6 +115,7 @@
     <string name="tv_files_error_title">Couldn’t load your files.</string>
     <string name="tv_files_open_folder">Open %1$s</string>
     <string name="tv_files_play_media">Play %1$s</string>
+    <string name="tv_files_started">Started</string>
     <string name="tv_files_played">Played</string>
     <string name="tv_files_detail_resume">Resume from %1$s</string>
     <string name="tv_files_detail_play">Play</string>

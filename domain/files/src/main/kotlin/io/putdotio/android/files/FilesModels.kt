@@ -1,7 +1,9 @@
 package io.putdotio.android.files
 
+import io.putdotio.sdk.files.PlaybackState
 import io.putdotio.sdk.files.PutioFileType
 import io.putdotio.sdk.files.PutioFolderType
+import io.putdotio.sdk.files.playbackState as sdkPlaybackState
 
 public data class FilesFolder(
     val id: FilesItemId,
@@ -35,6 +37,9 @@ public data class FilesItem(
 
     val isPlayable: Boolean
         get() = type == PutioFileType.VIDEO || type == PutioFileType.AUDIO
+
+    public fun playbackState(threshold: PlayedThreshold): PlaybackState =
+        if (isPlayable) sdkPlaybackState(playback?.startFromSeconds, threshold.percent) else PlaybackState.Unplayed
 }
 
 public data class FilesPlaybackProgress(
@@ -49,7 +54,7 @@ public data class FilesPlaybackProgress(
     }
 
     public fun isPlayed(threshold: PlayedThreshold): Boolean =
-        isPlayedMark(startFromSeconds) || (threshold.percent == 0 && savedPosition(startFromSeconds) != null)
+        sdkPlaybackState(startFromSeconds, threshold.percent) == PlaybackState.Played
 
     public fun resumeSeconds(threshold: PlayedThreshold): Double? =
         savedPosition(startFromSeconds)?.takeUnless { threshold.reached(it, durationSeconds) }

@@ -64,7 +64,7 @@ class TvFilesScreenTest {
     val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     @Test
-    fun rootListsRowsWithSizeAndTheWatchedEyeAndFocusesTheFirstRow() {
+    fun rootListsRowsWithSizeAndPlaybackMarksAndFocusesTheFirstRow() {
         val events = mutableListOf<FilesBrowserEvent>()
         compose.showFiles(
             state = {
@@ -86,6 +86,7 @@ class TvFilesScreenTest {
         compose.onNodeWithText("Your files").assertIsDisplayed()
         compose.onNodeWithContentDescription("Open tears_of_steel").assertIsFocused()
         compose.onNodeWithContentDescription("Played", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Started", useUnmergedTree = true).assertIsDisplayed()
         compose.onAllNodesWithText("33%", substring = true).assertCountEquals(0)
         compose.onNodeWithText("1.1 kB").assertIsDisplayed()
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -29,6 +30,8 @@ import io.putdotio.android.tv.TvListRow
 import io.putdotio.android.tv.TvListRowMeta
 import io.putdotio.android.tv.TvRowMeta
 import io.putdotio.android.tv.TvRowMetaPart
+import io.putdotio.sdk.files.PlaybackState
+import io.putdotio.sdk.files.PutioFileType
 import io.putdotio.sdk.files.PutioFolderType
 
 internal const val TV_FILES_ROW_TAG = "tv-files-row"
@@ -59,7 +62,7 @@ internal fun FilesItem.rowText(
         metaSize?.let { TvRowMetaPart(it, mono = true) },
         where?.let { TvRowMetaPart(it, shrinks = true) },
     )
-    val meta = TvRowMeta(parts, endsWithDot = showsPlayed(threshold) && parts.isNotEmpty())
+    val meta = TvRowMeta(parts, endsWithDot = playbackState(threshold) != PlaybackState.Unplayed && parts.isNotEmpty())
     return TvFilesRowText(meta, rowLabel(context, place))
 }
 
@@ -103,16 +106,29 @@ internal fun TvFilesRow(
             .testTag(TV_FILES_ROW_TAG),
     ) { secondary ->
         TvListRowMeta(text.meta, secondary)
-        if (item.showsPlayed(LocalTvPlayedRules.current.threshold) && text !== TvFilesRowText.Pending) {
-            Icon(
-                painter = painterResource(R.drawable.ic_ph_eye),
-                contentDescription = stringResource(R.string.tv_files_played),
-                tint = secondary,
-                modifier = Modifier.size(TV_LIST_ROW_META_ICON),
-            )
+        if (text !== TvFilesRowText.Pending) {
+            TvPlaybackMark(item, item.playbackState(LocalTvPlayedRules.current.threshold), secondary)
         }
     }
 }
+
+@Composable
+private fun TvPlaybackMark(item: FilesItem, state: PlaybackState, secondary: Color) {
+    val (alpha, label) = when (state) {
+        PlaybackState.Unplayed -> return
+        is PlaybackState.Started -> TV_STARTED_MARK_ALPHA to R.string.tv_files_started
+        PlaybackState.Played -> 1f to R.string.tv_files_played
+    }
+    val glyph = if (item.type == PutioFileType.AUDIO) R.drawable.ic_ph_headphones else R.drawable.ic_ph_eye
+    Icon(
+        painter = painterResource(glyph),
+        contentDescription = stringResource(label),
+        tint = secondary.copy(alpha = secondary.alpha * alpha),
+        modifier = Modifier.size(TV_LIST_ROW_META_ICON),
+    )
+}
+
+private const val TV_STARTED_MARK_ALPHA = 0.55f
 
 internal val FilesItem.metaSize: String?
     get() = formatFileSize(sizeBytes).takeIf { !isFolder || folderType == PutioFolderType.REGULAR }
