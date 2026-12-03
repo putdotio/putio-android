@@ -40,12 +40,12 @@ flowchart TD
 - `mobile` and `tv`: navigation, screens, view models, the players, and the
   controllers of areas only one app has, such as sign-in and Downloads. Each
   app builds the SDK client and hands it to the repositories.
-- `baselineprofile:mobile`: the macrobenchmark journeys that write the mobile
-  app's baseline profile; `scripts/generate-baseline-profile.sh mobile <serial>`
-  runs them.
-- `baselineprofile:tv`: the macrobenchmark journeys that write the TV app's
-  baseline profile; `scripts/generate-baseline-profile.sh tv <serial>` runs
-  them.
+- `baselineprofile:mobile`: the offline macrobenchmark journeys that generate
+  the mobile app's baseline profile during Play Internal releases (or locally
+  with `scripts/generate-baseline-profile.sh mobile [<serial>]`).
+- `baselineprofile:tv`: the offline macrobenchmark journeys that generate the
+  TV app's baseline profile during Play Internal releases (or locally with
+  `scripts/generate-baseline-profile.sh tv [<serial>]`).
 
 The [Kotlin SDK](https://github.com/putdotio/putio-sdk-kotlin) is the only API
 boundary.

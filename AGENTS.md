@@ -32,10 +32,11 @@ script headers and `--help` own the harness.
 - Derive every `OkHttpClient` from `PutioHttpClient.newBuilder()` outside
   `core/common`, and use `PutioHttpClient.shared` for multipart uploads
   because a custom SDK client drops the SDK's upload-timeout exemption.
-- Regenerate mobile and TV baseline profiles once before a release, or after a
-  major Compose, Media3, or navigation change, with
-  `scripts/generate-baseline-profile.sh [mobile|tv] <serial>` on an emulator you
-  booted; skip regeneration on routine pull requests.
+- [Play Internal](.github/workflows/play-internal.yml) generates mobile and TV
+  baseline profiles in CI before signing; generated files under
+  `src/main/generated/baselineProfiles/` are gitignored and never committed.
+  Run `scripts/generate-baseline-profile.sh [mobile|tv] [<serial>]` to test
+  profile generation locally.
 - Design values and icons are generated: change the locks in `design/`, then
   run `./gradlew syncDesignAssets` or `./gradlew generateIcons`.
 - To take a design release:

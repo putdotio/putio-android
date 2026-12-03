@@ -72,6 +72,8 @@ android {
 
 baselineProfile {
     mergeIntoMain = true
+    saveInSrc = true
+    automaticGenerationDuringBuild = false
 }
 
 androidComponents {
@@ -132,7 +134,7 @@ val tvPlayBundleFiles = configurations.resolvable("tvPlayBundleFiles") {
 
 val playBundles = tasks.register<SyncPlayBundlesTask>("syncPlayBundles") {
     description = "Collect the mobile and TV production bundles for one Google Play release"
-    dependsOn("bundleProductionRelease", ":tv:bundleProductionRelease")
+    dependsOn("requireBaselineProfiles", ":tv:requireBaselineProfiles", "bundleProductionRelease", ":tv:bundleProductionRelease")
     tvBundle.from(tvPlayBundleFiles)
     outputDirectory.set(layout.buildDirectory.dir("play-bundles"))
 }
