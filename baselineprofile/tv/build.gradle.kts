@@ -3,6 +3,11 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
+val useConnectedDevicesForProfile = providers.gradleProperty("putioBaselineProfileUseConnectedDevices")
+    .map(String::toBoolean)
+    .orElse(false)
+    .get()
+
 android {
     namespace = "io.putdotio.android.baselineprofile.tv"
     PutioAndroidSdk.applyCompileSdk(this)
@@ -15,10 +20,27 @@ android {
     }
 
     targetProjectPath = ":tv"
+
+    testOptions {
+        managedDevices {
+            localDevices {
+                create("pixelTabletApi34") {
+                    device = "Pixel Tablet"
+                    apiLevel = 34
+                    systemImageSource = "aosp"
+                }
+            }
+        }
+    }
 }
 
 baselineProfile {
-    useConnectedDevices = true
+    if (useConnectedDevicesForProfile) {
+        useConnectedDevices = true
+    } else {
+        managedDevices += "pixelTabletApi34"
+        useConnectedDevices = false
+    }
 }
 
 dependencies {

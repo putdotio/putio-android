@@ -47,6 +47,9 @@ android {
     sourceSets.named("debug") {
         kotlin.directories.add("src/deviceSignIn/kotlin")
     }
+    sourceSets.named("test") {
+        kotlin.directories.add("src/nonMinifiedRelease/kotlin")
+    }
 
     playConfigs {
         register("productionRelease") {
@@ -86,11 +89,19 @@ androidComponents {
         variant.sources.kotlin?.addStaticSourceDirectory(
             layout.projectDirectory.dir("src/deviceSignIn/kotlin").asFile.absolutePath,
         )
+        variant.sources.kotlin?.addStaticSourceDirectory(
+            layout.projectDirectory.dir("src/nonMinifiedRelease/hook").asFile.absolutePath,
+        )
         variant.sources.manifests.addStaticManifestFile(
             layout.projectDirectory.file("src/nonMinifiedRelease/AndroidManifest.xml").asFile.absolutePath,
         )
     }
     onVariants { variant ->
+        if (variant.buildType != "nonMinifiedRelease") {
+            variant.sources.kotlin?.addStaticSourceDirectory(
+                layout.projectDirectory.dir("src/liveApi/kotlin").asFile.absolutePath,
+            )
+        }
         val shortcuts = tasks.register<GenerateShortcutsTask>(
             "generate${variant.name.replaceFirstChar(Char::titlecase)}Shortcuts",
         ) {

@@ -12,6 +12,7 @@ internal fun tvHttpClient(pause: (millis: Long, canceled: () -> Boolean) -> Unit
     PutioHttpClient.newBuilder()
         .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .addInterceptor(RateLimitRetry(pause))
+        .apply { tvBaselineProfileHttpInterceptor?.let(::addInterceptor) }
         .build()
 
 internal class RateLimitRetry(private val pause: (millis: Long, canceled: () -> Boolean) -> Unit) : Interceptor {
