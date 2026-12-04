@@ -49,7 +49,7 @@ $S/fixture.sh settle $RUN "<desc>"            # closes intent
 
 Cleanup checks every ID's name/parent against the ledger and deletes via `skip_trash` (never empties Trash).
 
-Opt-in `*ProofTest` in `mobile/src/androidTest/`: assemble `:mobile:assembleProductionDebugAndroidTest`, `adb install -r`, run via `am instrument -e class io.putdotio.android.<Class> -e putio.<lane>.enabled true -e putio.<lane>.runId <uuid> io.put.putio.mobile.debug.test/androidx.test.runner.AndroidJUnitRunner` (+ lane args). Push media to `/sdcard/Android/data/io.put.putio.mobile.debug/files/` only after letting the app create the dir (never `adb shell mkdir`). Most lanes fake API — label as synthetic proof. Drive TalkBack proof tests with `python3 -B scripts/talkback-input.py --serial "$SERIAL" --action swipe-right|swipe-left|double-tap --width <w> --height <h> --rotation <0..3>`.
+Opt-in `*ProofTest` in `mobile/src/androidTest/`: assemble `:mobile:assembleProductionDebugAndroidTest`, `adb -s "$SERIAL" install -r`, run via `adb -s "$SERIAL" shell am instrument -w -r -e class io.putdotio.android.<Class> -e putio.<lane>.enabled true -e putio.<lane>.runId <uuid> io.put.putio.mobile.debug.test/androidx.test.runner.AndroidJUnitRunner` (+ lane args), and require `OK (n tests)`. Push media to `/sdcard/Android/data/io.put.putio.mobile.debug/files/` only after letting the app create the dir (never `adb shell mkdir`). Most lanes fake API — label as synthetic proof. Drive TalkBack proof tests with `python3 -B scripts/talkback-input.py --serial "$SERIAL" --action swipe-right|swipe-left|double-tap --width <w> --height <h> --rotation <0..3>`.
 
 ## Evidence & Cleanup
 
