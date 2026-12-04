@@ -41,13 +41,13 @@ jobs:
               - '!**/*.md'
               - '!{.agents,.claude,docs,.github/ISSUE_TEMPLATE}/**'
               - '!.github/workflows/{delivery-ref,emulator-smoke,play-data-safety,play-internal,play-release}.yml'
-              - '!{LICENSE,NOTICE,renovate.json,skills-lock.json,.worktreeinclude}'
+              - '!{LICENSE,NOTICE,renovate.json,.worktreeinclude}'
             design:
               - 'DESIGN.md'
             skill-scripts:
               - '.agents/skills/verify-putio-android/scripts/**'
             markdown:
-              - '{*.md,**/*.md,skills-lock.json,.agents/**,.claude/**}'
+              - '{*.md,**/*.md,.agents/**,.claude/**}'
 
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

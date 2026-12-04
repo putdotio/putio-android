@@ -41,51 +41,31 @@ Recipes use `$S`, `$RUN`, `$SERIAL`, `adb` and `putio` as set above. In a
 new shell, repeat the first four lines with the same `RUN` and read the serial
 back: `SERIAL="$(sed -n 's/^SERIAL=//p' ".evidence/$RUN/run.env")"`.
 
-Three ways to get an emulator:
+`session.sh up` supports `--fresh` (default, disposable `putio-phone` AVD),
+`--snapshot <name>` (`-read-only` snapshot on a free port), and
+`--serial <serial>` (running emulator; run device-wide changes only on an
+emulator you started). See `session.sh` and `scripts/sign-in-devs-auto.sh --help`
+for mode details and failure recovery. Ready means `sign-in-devs-auto.sh`
+printed `SIGNED IN <account id>` and `PROOF PASS sign-in-devs-auto`.
 
-- `--fresh`, the default: a new AVD named `<run>` from the `putio-phone`
-  image, signed out; `session.sh down` deletes it. The sign-in script pushes
-  the host's cached devs-auto token into the app, so no device code is
-  requested. With no cached token, or one put.io rejects, it shows the
-  debug-only device-code screen, approves it with
-  `PUTIO_CLI_PROFILE=devs-auto putio auth approve <code>` and caches the new
-  token. Sign out in a `--fresh` run only for the
-  [sign-out proof](features/account-and-sign-out.md): it revokes the cached
-  token for every run on the host.
-- `--snapshot <name>`: a `-read-only` instance of `putio-phone`, loaded from
-  its snapshot `<name>` on a free port. Saved signed in, it starts signed in
-  and the sign-in script passes with no approval. Every instance shares that
-  one grant: never sign out in a snapshot run.
-- `--serial <serial>`: an emulator that already runs. `down` force-stops the
-  app and leaves the emulator up. Steps that change device-wide state
-  (airplane mode, Home, system settings) run only on an emulator you started.
-
-- Ready means the sign-in script printed `SIGNED IN <account id>` and
-  `PROOF PASS sign-in-devs-auto`: the app holds a devs-auto session and shows
-  Files. Its `--help` lists failures and fixes.
-- To save a snapshot, stop every `putio-phone` instance, boot it writable
-  with `./scripts/emulator.sh boot phone --headless`, install, and sign in.
-  Then run `adb -s <serial> emu avd snapshot save <name>` and
-  `./scripts/emulator.sh stop <serial>`. A snapshot loads only with the
-  renderer that saved it; both boots use `-gpu swiftshader_indirect`.
-- For a minute or two after a snapshot load the app can fail to check its
-  restored session: it shows `Couldn’t check your session` with `Try again`,
-  or Files offline when it confirmed the account before, and the sign-in
-  script stops with `Device sign-in stopped: app is ValidationUnavailable`
-  or `app is signed in offline`. The first
-  `relaunch` waits that out, tapping `Try again`. If the script still stops
-  there, relaunch and run it again.
-- After a snapshot load the app's window can composite black: the status bar
-  draws, the app does not, and `capture.sh` rejects the screenshot as
-  near-black. `session.sh relaunch` restarts the app, which draws it again.
-- After `install` on a snapshot, System UI can put the snapshot's device
-  sign-in screen back over the app. `relaunch` starts MainActivity again
-  when another of the app's activities is on top.
-- In a fresh AVD's first minutes Google Play services updates itself and can
-  kill the app (`forcing restart due to module cast.framework.dynamite` in
-  logcat). The app vanishes to the launcher; run `session.sh relaunch`.
-- After a code change: assemble, then `session.sh install`. `install -r`
-  keeps the session, so skip sign-in; Doctor confirms it.
+- Never sign out in a `--snapshot` run, and sign out in `--fresh` only for the
+  [sign-out proof](features/account-and-sign-out.md): signing out revokes the
+  host's cached token for every run.
+- To save a snapshot, stop every `putio-phone` instance, boot writable with
+  `./scripts/emulator.sh boot phone --headless`, install, sign in, run
+  `adb -s <serial> emu avd snapshot save <name>`, and stop it. Snapshots load
+  only with the `-gpu swiftshader_indirect` renderer that saved them.
+- For a minute or two after a snapshot load, the app can fail session validation
+  (`ValidationUnavailable` or signed in offline). The first `relaunch` retries
+  via `Try again`; if sign-in still stops there, relaunch and rerun it.
+- After a snapshot load, the app window can composite black (`capture.sh`
+  rejects near-black frames) or System UI can raise the snapshot's device
+  sign-in activity over the app; `session.sh relaunch` recovers both.
+- In a fresh AVD's first minutes, Google Play services self-updates can kill the
+  app (`forcing restart due to module cast.framework.dynamite` in logcat); run
+  `session.sh relaunch`.
+- After a code change, assemble and run `session.sh install`; `install -r` keeps
+  the session so you can skip sign-in and confirm with Doctor.
 
 ## Doctor
 

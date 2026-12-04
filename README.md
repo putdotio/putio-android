@@ -48,24 +48,10 @@ Sign in with your put.io account to browse, search, and stream your files.
 Crash reports stay on unless Diagnostics is off. Product analytics run only
 once the account turns them on.
 
-## Build
-
-Requires JDK 21, Node (`.node-version`), pnpm, `python3`, and, on macOS, Homebrew.
-
-```bash
-./scripts/bootstrap.sh
-./gradlew verify
-./gradlew :mobile:assembleProductionDebug :tv:assembleProductionDebug
-```
-
-`bootstrap.sh` runs once per machine. [Build and verify](./AGENTS.md#build-and-verify)
-covers the gate and [building against an unreleased SDK](./AGENTS.md#kotlin-sdk).
-
 ## Docs
 
+- [Contributing](./CONTRIBUTING.md): setup, build, and pull requests
 - [Design](./DESIGN.md): the Android design contract
-- [Architecture](./docs/architecture.md): module boundaries and main flows
-- [Agent guide](./AGENTS.md): hazards, proof map, and CI
 - [Security policy](https://github.com/putdotio/.github/blob/main/SECURITY.md):
   report vulnerabilities privately
 

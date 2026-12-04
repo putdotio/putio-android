@@ -151,20 +151,6 @@ class PutioRootPlugin : Plugin<Project> {
                 stamp.set(layout.buildDirectory.file("verification/lintDesignMd.stamp"))
             }
 
-            val trackedSkillFiles = providers.exec {
-                commandLine("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", SkillsLock.SKILLS_PATH)
-            }.standardOutput.asText.map { it.split('\u0000').filter(String::isNotEmpty) }
-
-            val checkSkillsLock = tasks.register<CheckSkillsLockTask>("checkSkillsLock") {
-                group = "verification"
-                description = "Verify the skill files git does not ignore match skills-lock.json"
-                repositoryRoot.set(layout.projectDirectory)
-                lock.set(layout.projectDirectory.file(SkillsLock.LOCK_PATH))
-                trackedFiles.set(trackedSkillFiles)
-                skillFiles.from(trackedSkillFiles)
-                stamp.set(layout.buildDirectory.file("verification/checkSkillsLock.stamp"))
-            }
-
             val checkSkillLinks = tasks.register<CheckSkillLinksTask>("checkSkillLinks") {
                 group = "verification"
                 description = "Verify each skill has its .claude/skills link"
@@ -213,9 +199,8 @@ class PutioRootPlugin : Plugin<Project> {
 
             val verifyDocs = verifyLane(
                 "verifyDocs",
-                "Check Markdown, the DESIGN.md contract, the skills lock and the skill links",
+                "Check Markdown, the DESIGN.md contract and the skill links",
                 markdownCheck,
-                checkSkillsLock,
                 checkSkillLinks,
             )
 
