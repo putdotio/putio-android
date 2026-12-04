@@ -59,7 +59,7 @@ ffmpeg -y $(tone 440) $(tone 660) -map 0 -map 1 -c:a aac \
   -metadata:s:a:0 language=eng -metadata:s:a:1 language=spa proof-audio.mka
 ```
 
-Push them as the proof-lane steps in [Drive](../SKILL.md#drive) say, then
+Push them as the proof-lane steps in [Drive & Fixtures](../SKILL.md#drive--fixtures) say, then
 pass:
 
 | Class                             | Arguments                                                                              |
