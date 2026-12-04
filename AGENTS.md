@@ -1,128 +1,84 @@
 # Agent Guide
 
 The native put.io Android app: Kotlin and Compose for phones and tablets
-(`mobile`) and Android TV (`tv`) from one codebase.
-[Architecture](docs/architecture.md) maps the modules, and [Design](DESIGN.md)
-is the Android design contract. Tests pin the product rules;
-script headers and `--help` own the harness.
+(`mobile`) and Android TV (`tv`) from one codebase. [Contributing](CONTRIBUTING.md)
+owns setup, local SDK overrides, and design asset locks; [Design](DESIGN.md) is
+the Android design contract. Tests pin product rules; script headers and
+`--help` own the harness.
 
 ## Conventions
 
 - A domain failure with cases of its own wraps a `PutioFailure`
   (`AccountSettingsFailure`, `PlaybackFailure`).
 - Kotlin packages stay `io.putdotio.android.*` whatever the module.
-- A declaration stays `internal` unless another module uses it; a new public
-  one needs an explicit `public`.
-- Fakes other modules' tests reuse live in the owning module's
-  `src/testFixtures`.
-- Report a failure as a `TelemetryFailure` of codes.
-- A dependency under a license outside `ALLOWED_LICENSES` in
-  [PutioAndroidApplicationPlugin](build-logic/src/main/kotlin/PutioAndroidApplicationPlugin.kt)
-  fails the build. The app's code is MIT; ask Altay before widening the list.
+- Fakes reused across modules live in the owning module's `src/testFixtures`.
+- Report failures as a `TelemetryFailure` of codes.
+- The app's code is MIT; ask maintainers before widening `ALLOWED_LICENSES` in
+  [PutioAndroidApplicationPlugin](build-logic/src/main/kotlin/PutioAndroidApplicationPlugin.kt).
 - A media3-ffmpeg-decoder bump updates `playbackNotices` to the FFmpeg version
-  its `ffmpeg` submodule pins; an ass-media bump updates them to the
-  libraries its `libass-cmake` submodule pins; a Sentry bump updates
-  `telemetryNotices` to the sentry-native its NDK module depends on.
+  its `ffmpeg` submodule pins; an ass-media bump updates them to the libraries
+  its `libass-cmake` submodule pins; a Sentry bump updates `telemetryNotices` to
+  the sentry-native version its NDK module depends on.
 - A change to what the apps collect edits `play/data-safety.csv` in the same
   pull request.
-- TV uses Compose for TV, D-pad focus, system media sessions, and platform
-  search.
-- [`putio-sdk-kotlin`](https://github.com/putdotio/putio-sdk-kotlin) is the
-  API boundary. Close an SDK gap there.
-- Derive every `OkHttpClient` from `PutioHttpClient.newBuilder()` outside
-  `core/common`, and use `PutioHttpClient.shared` for multipart uploads
-  because a custom SDK client drops the SDK's upload-timeout exemption.
-- [Play Internal](.github/workflows/play-internal.yml) generates mobile and TV
-  baseline profiles in CI before signing; generated files under
-  `src/main/generated/baselineProfiles/` are gitignored and never committed.
-  Run `scripts/generate-baseline-profile.sh [mobile|tv] [<serial>]` to test
-  profile generation locally.
-- Design values and icons are generated: change the locks in `design/`, then
-  run `./gradlew syncDesignAssets` or `./gradlew generateIcons`.
-- To take a design release:
-  1. Set the lock's version, tarball, and `integrity`
-     (`npm view @putdotio/design@<version> dist.integrity`).
-  2. Run `./gradlew syncDesignAssets`.
-  3. Replace each digest it reports as unlocked.
+- [`putio-sdk-kotlin`](https://github.com/putdotio/putio-sdk-kotlin) is the API
+  boundary. Close SDK gaps there and release the SDK before an app pull request
+  depends on it.
+- Use `PutioHttpClient.shared` for multipart uploads: a custom SDK client drops
+  the SDK's upload-timeout exemption.
 
 ## Hazards
 
 - **The app id is live on Google Play.** `mobile` and `tv` both build
-  `io.put.putio` in production, the id of the legacy put.io TV app, so
-  a release replaces it in place and TV imports its session. Keep the
-  id unless product owners choose a new listing. Only the
-  Google Play workflows upload.
+  `io.put.putio` in production (the legacy put.io TV app's id), so a release
+  replaces it in place and TV imports its session. Keep the id unless product
+  owners choose a new listing. Only the Google Play workflows upload.
 - **Shared test account.** Live proof uses the `devs-auto` put.io CLI profile
-  that the web, iOS, and TV harnesses share. Create uniquely named fixtures,
+  shared with the web, iOS, and TV harnesses. Create uniquely named fixtures,
   record their ids, and remove only those. Never empty Trash, use ID zero, or
   repeat a mutation whose outcome is unknown; `POST /files/delete` reads
   `skip_trash` from the query only, so a form value deletes permanently when
   Trash is off. Restore any account setting you change. Never use a personal
   profile or put tokens in the repo; app tokens belong in Android secure
-  storage. Sign the mobile debug app in as `devs-auto` with
-  `./scripts/sign-in-devs-auto.sh <serial>`. put.io allows few device codes per
-  IP, so the script caches the app's token per host and reuses it on fresh
-  devices. Signing out in the app revokes that token for every run on the host.
-- **Shared emulators.** The machine may be running other emulators. The scripts
-  reuse running ones and stop only the serial they booted. Stop an emulator by
-  the serial you booted, and delete only AVDs the harness created. A lane that
-  drives Home, the launcher, or system settings acts on the whole device: run
-  it only on an emulator you booted, and restore every setting it changes.
+  storage. Sign the mobile debug app in with `./scripts/sign-in-devs-auto.sh
+  <serial>`; signing out in the app revokes the cached host token for every run.
+- **Shared emulators.** Reuse running emulators, stop only the serial you
+  booted, and delete only AVDs the harness created. Run lanes that drive Home,
+  the launcher, or system settings only on an emulator you booted, and restore
+  every setting changed.
 - **Authenticated installs.** `connectedAndroidTest` and `scripts/prove.sh`
-  uninstall the tested app and its session; run them before authenticated
-  proof starts or after it ends.
+  uninstall the tested app and its session; run them before authenticated proof
+  starts or after it ends.
 - **Licensed fonts.** GT America and Berkeley Mono land in ignored
-  `core/design/brand-fonts/`. Never commit them or attach them anywhere; only
-  the apps embed them.
+  `core/design/brand-fonts/`. Never commit or attach them; only the apps embed
+  them.
 - **Evidence.** Captures land in ignored `.evidence/`. Never commit them or
-  upload a quarantined `*.corrupt`, `*.black.*`, or `*.mp4.idle` file, and look
-  at each capture before attaching it. Captures of the Blender Foundation's
-  Sintel trailer need the attribution "© copyright Blender Foundation |
-  durian.blender.org" ([CC BY 3.0](https://durian.blender.org/sharing/)).
-- **Legal copy.** The Privacy controls page on mobile and TV uses the legal-approved text from
-  [support#135](https://github.com/putdotio/support/issues/135); don't reword
-  it without a new approval.
-
-## Setup
-
-The machine provides Node from `.node-version`, pnpm from `package.json`,
-and `python3`. Then run `./scripts/bootstrap.sh`; its header lists the other
-preconditions. Only live and authenticated lanes need the `devs-auto` profile.
-`putioMobileOAuthClientIdDebugOverride` in `local.properties` sets the mobile
-debug build's OAuth client id; a malformed value fails every build on the
-machine.
-
-## Kotlin SDK
-
-To build against unreleased SDK changes, set `putioSdkKotlinPath` in
-`local.properties` to an SDK checkout; `gradle/libs.versions.toml` pins the
-released version. Release the SDK before an app PR depends on it.
-
-## Skills
-
-Skills live in `.agents/skills`, linked into `.claude/skills`.
-[`skills-lock.json`](skills-lock.json) pins the ones from
-[android/skills](https://github.com/android/skills); `npx skills@latest update -p`
-refreshes them; `verify` fails when their files differ from the lock.
+  upload quarantined captures, and inspect every capture before attaching it.
+  Captures of the Blender Foundation's Sintel trailer need the attribution
+  "© copyright Blender Foundation | durian.blender.org"
+  ([CC BY 3.0](https://durian.blender.org/sharing/)).
+- **Legal copy.** Privacy controls copy on mobile and TV is legal-approved;
+  don't reword it without legal approval.
+- **Tokened URLs.** Send tokened stream and download URLs only to the player,
+  VLC, or the open-with chooser; a browser's history would keep the token.
+- **OAuth override.** A malformed `putioMobileOAuthClientIdDebugOverride` in
+  `local.properties` fails every build on the machine.
 
 ## Build and verify
 
 ```bash
 ./gradlew verify                                                  # canonical gate
-./gradlew verifyMobile                                            # one lane: verifyDocs, verifyScripts, verifyLibraries, verifyMobile, verifyTv, verifyRelease
+./gradlew verifyMobile                                            # single lane: verifyDocs, verifyScripts, verifyLibraries, verifyMobile, verifyTv, verifyRelease
 ./gradlew :mobile:assembleProductionDebug :tv:assembleProductionDebug
 ```
 
-The script checks in [`verify`](build-logic/src/main/kotlin/PutioRootPlugin.kt) need `bash` 3.2+, `python3`,
-`node`, `shellcheck`, `ffprobe`, and `ffmpeg` with the `freezedetect` filter and `libx264`
-encoder on PATH.
-`markdownCheck` runs the locked tools from [pnpm-lock.yaml](pnpm-lock.yaml)
-via `node_modules` (`./scripts/bootstrap.sh` or `pnpm install --frozen-lockfile`);
-`pnpm exec oxfmt '**/*.md'` fixes its findings.
+`verifyDocs` needs `node` and `pnpm`; `verifyScripts` needs `bash` 3.2+,
+`python3`, `shellcheck`, `ffprobe`, and `ffmpeg` with `freezedetect` and
+`libx264` on `PATH` (see [Contributing](CONTRIBUTING.md#build-and-verify)).
 
-- Fix lint and detekt findings at the source; suppress only the narrowest
-  declaration, with a comment naming the constraint. Every module runs detekt
-  without a baseline.
+- App and library modules run detekt without a baseline. Fix lint and detekt
+  findings at the source; suppress only the narrowest declaration, with a
+  comment naming the constraint.
 - Script checks are cached on `scripts/`, the files they verify, and host tool
   versions. A new file a check reads must sit under those inputs, or the check
   will not rerun when it changes.
@@ -131,12 +87,12 @@ via `node_modules` (`./scripts/bootstrap.sh` or `pnpm install --frozen-lockfile`
 
 ## Proof map
 
-Code changes pass `./gradlew verify` and the debug assembles, plus the row
-that matches. Report skipped or unavailable proof.
+Code changes pass `./gradlew verify` and the debug assembles, plus the row that
+matches. Report skipped or unavailable proof.
 
 | Change                              | Proof                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Docs only                           | `./gradlew markdownCheck`; check web links and commands                                                                                                                                                                                                                                                                                   |
+| Docs only                           | `./gradlew verifyDocs`; check web links and commands                                                                                                                                                                                                                                                                                      |
 | Domain or core logic                | `./gradlew :domain:<name>:testDebugUnitTest` or `:core:<name>:testDebugUnitTest`; tests live in the owning module                                                                                                                                                                                                                         |
 | App view models or services         | `./gradlew :mobile:testProductionDebugUnitTest` or `:tv:testProductionDebugUnitTest`                                                                                                                                                                                                                                                      |
 | UI, navigation, playback, or launch | Mobile: `:mobile:verifyCiPhoneLaunchProof` (`-Pandroid.testInstrumentationRunnerArguments.class=io.putdotio.android.LaunchSmokeTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader`) and [verify-putio-android](.agents/skills/verify-putio-android/SKILL.md); TV: `./scripts/prove.sh tv` or its opt-in `*ProofTest` lane |
@@ -144,11 +100,5 @@ that matches. Report skipped or unavailable proof.
 | Design tokens or icons              | `./gradlew syncDesignAssets` or `./gradlew generateIcons`, then `./gradlew verify`                                                                                                                                                                                                                                                        |
 | Visible change                      | Reviewed captures from `.evidence/`, attached with `gh pr comment <n> --attach <file>`                                                                                                                                                                                                                                                    |
 
-Docs stay high level: a new module boundary updates
-[Architecture](docs/architecture.md), a new product area updates the README's
-feature list, and a token or design-rule change updates DESIGN.md.
-
-## Delivery and CI
-
-Open pull requests against `main`. A merge runs only
-[CI](.github/workflows/ci.yml); a Google Play dispatch ships a build.
+Keep docs high level: a new product area updates the README's feature list, and
+a token or design-rule change updates DESIGN.md.

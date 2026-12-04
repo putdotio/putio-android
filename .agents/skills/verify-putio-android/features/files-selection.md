@@ -28,9 +28,9 @@ Preconditions:
 
 - Selection exists in Files and in Downloads, where `More options` offers
   `Select` once downloads are present. Search results offer no Select.
-- Bulk watched writes four files at a time and waits for an SDK release
-  ([putdotio/putio-sdk-kotlin#90](https://github.com/putdotio/putio-sdk-kotlin/issues/90));
-  until then the action may be missing. Report it as unreachable.
+- Bulk watched appears for owned playable items when the account is active and
+  resume is enabled, and writes four files at a time. Select two videos, tap the
+  watched action, and confirm the CLI read-back matches.
 - A bulk Trash shows one snackbar for every item; each trashed id still needs
   its own removal from Trash.
 - While selecting, a tap on a folder row toggles it too.
