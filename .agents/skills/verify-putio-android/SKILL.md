@@ -5,229 +5,67 @@ description: Drive the put.io Android mobile app (`:mobile`, production debug) o
 
 # Verify putio-android
 
-The surface is the phone and tablet app, `:mobile` in its production debug
-build (`io.put.putio.mobile.debug`). For Android TV (`:tv`), use the
-`Tv*ProofTest` lanes in `tv/src/androidTest/`. Read the
-[hazards](../../../AGENTS.md#hazards) first: the shared account, shared
-emulators, authenticated installs and evidence.
+Drives `:mobile` production debug (`io.put.putio.mobile.debug`). For `:tv`, use `Tv*ProofTest` in `tv/src/androidTest/`. Follow [AGENTS.md hazards](../../../AGENTS.md#hazards) and open the matching file under [`features/`](#features) first.
 
-It needs a checkout set up with `./scripts/bootstrap.sh`, `lsof`, and the
-`putio` CLI signed in as `putio auth login --profile devs-auto`. The scripts
-find the SDK the way the repo's scripts do: `ANDROID_HOME`, then
-`local.properties` `sdk.dir`. One run owns one emulator session and one
-evidence directory, named `<run>`. Address everything with `-s <serial>` and
-stop only what `session.sh` recorded.
+Prerequisites: `./scripts/bootstrap.sh`, `lsof`, `putio auth login --profile devs-auto`. Every command takes `-s <serial>`; stop only what `session.sh` recorded. Run scripts without args for full flag usage.
 
-Open the [feature file](#features) that matches the claim before driving.
-
-## Launch
-
-From the repository root:
+## Launch & Doctor
 
 ```bash
 S=.agents/skills/verify-putio-android/scripts
 RUN="verify-$(date -u +%Y%m%d-%H%M%S)-$(python3 -c 'import secrets; print(secrets.token_hex(3))')"
 export PUTIO_CLI_PROFILE=devs-auto PATH="$(bash -c '. scripts/lib.sh && resolve_sdk_root')/platform-tools:$PATH"
-unset PUTIO_CLI_TOKEN                         # an ambient token would override the profile
+unset PUTIO_CLI_TOKEN                         # ambient token overrides profile
 ./gradlew :mobile:assembleProductionDebug
 SERIAL="$($S/session.sh up "$RUN" --fresh)"   # or --snapshot <name>, or --serial <serial>
 $S/session.sh install "$RUN"
-$S/session.sh relaunch "$RUN"                 # the app checks its restored session first
-./scripts/sign-in-devs-auto.sh "$SERIAL"
-$S/session.sh relaunch "$RUN"                 # redraws a window a snapshot left black
+$S/session.sh relaunch "$RUN"
+./scripts/sign-in-devs-auto.sh "$SERIAL"      # ready: SIGNED IN <id> + PROOF PASS sign-in-devs-auto
+$S/session.sh relaunch "$RUN"                 # clears black snapshot window / System UI overlay
+$S/doctor.sh "$RUN"                           # continue only on DOCTOR PASS
 ```
 
-Recipes use `$S`, `$RUN`, `$SERIAL`, `adb` and `putio` as set above. In a
-new shell, repeat the first four lines with the same `RUN` and read the serial
-back: `SERIAL="$(sed -n 's/^SERIAL=//p' ".evidence/$RUN/run.env")"`.
+- New shell recovery: re-export `S`/`RUN`/`PUTIO_CLI_PROFILE`/`PATH`, `unset PUTIO_CLI_TOKEN`, read `SERIAL="$(sed -n 's/^SERIAL=//p' ".evidence/$RUN/run.env")"`.
+- Snapshots require `-gpu swiftshader_indirect`. Transient snapshot validation failures (`ValidationUnavailable`), black windows (`capture.sh` rejects near-black), System UI overlays, or fresh-AVD Play Services restarts (`cast.framework.dynamite`) recover with `$S/session.sh relaunch "$RUN"`.
+- After code edits, rebuild + `session.sh install` (`install -r` preserves session; re-check with Doctor). Never sign out except in `features/account-and-sign-out.md` (revokes cached host token).
 
-`session.sh up` supports `--fresh` (default, disposable `putio-phone` AVD),
-`--snapshot <name>` (`-read-only` snapshot on a free port), and
-`--serial <serial>` (running emulator; run device-wide changes only on an
-emulator you started). See `session.sh` and `scripts/sign-in-devs-auto.sh --help`
-for mode details and failure recovery. Ready means `sign-in-devs-auto.sh`
-printed `SIGNED IN <account id>` and `PROOF PASS sign-in-devs-auto`.
+## Drive & Fixtures
 
-- Never sign out in a `--snapshot` run, and sign out in `--fresh` only for the
-  [sign-out proof](features/account-and-sign-out.md): signing out revokes the
-  host's cached token for every run.
-- To save a snapshot, stop every `putio-phone` instance, boot writable with
-  `./scripts/emulator.sh boot phone --headless`, install, sign in, run
-  `adb -s <serial> emu avd snapshot save <name>`, and stop it. Snapshots load
-  only with the `-gpu swiftshader_indirect` renderer that saved them.
-- For a minute or two after a snapshot load, the app can fail session validation
-  (`ValidationUnavailable` or signed in offline). The first `relaunch` retries
-  via `Try again`; if sign-in still stops there, relaunch and rerun it.
-- After a snapshot load, the app window can composite black (`capture.sh`
-  rejects near-black frames) or System UI can raise the snapshot's device
-  sign-in activity over the app; `session.sh relaunch` recovers both.
-- In a fresh AVD's first minutes, Google Play services self-updates can kill the
-  app (`forcing restart due to module cast.framework.dynamite` in logcat); run
-  `session.sh relaunch`.
-- After a code change, assemble and run `session.sh install`; `install -r` keeps
-  the session so you can skip sign-in and confirm with Doctor.
+Drive real UI via `$S/ui.sh` (`wait`, `gone`, `refresh`, `scroll-to`, `tap`, `long-press`, `link`) from `putio://files`. Prefer handles in order:
 
-## Doctor
+1. Deep links: `putio://{files,transfers,transfers/add,search,history,trash,downloads,downloads/<id>,downloads/<id>/play}` or `https://app.put.io/...` (`ui.sh link` bypasses chooser).
+2. Content descriptions (`Actions for <name>`, `More options`, `Sort files`, `Stop playback`, `Back`). Click labels like `Open player` aren't in the tree — tap visible text.
+3. Visible text (tabs, buttons, full row names). Follow every action with `wait`/`gone`; if tap does nothing, tap its label text.
 
-Run it first, and again whenever anything looks off:
+Live fixtures (`$S/fixture.sh`, local scratch files under `build/`):
 
 ```bash
-$S/doctor.sh "$RUN"
+$S/fixture.sh root $RUN                       # creates android-verify-<run>
+$S/fixture.sh mkdir|upload $RUN <parent-id> ...
+$S/fixture.sh intend $RUN "<desc>"            # BEFORE any UI write; blocks next write/cleanup until settled
+$S/fixture.sh adopt $RUN <id>                 # AFTER: every created/renamed/moved id
+$S/fixture.sh settle $RUN "<desc>"            # closes intent
 ```
 
-Continue only on `DOCTOR PASS`; each `FAIL` line names its fix. For the
-session's account id, rerun the sign-in script: it passes with no approval
-when the app is already devs-auto.
+Cleanup checks every ID's name/parent against the ledger and deletes via `skip_trash` (never empties Trash).
 
-## Drive
+Opt-in `*ProofTest` in `mobile/src/androidTest/`: assemble `:mobile:assembleProductionDebugAndroidTest`, `adb -s "$SERIAL" install -r`, run via `adb -s "$SERIAL" shell am instrument -w -r -e class io.putdotio.android.<Class> -e putio.<lane>.enabled true -e putio.<lane>.runId <uuid> io.put.putio.mobile.debug.test/androidx.test.runner.AndroidJUnitRunner` (+ lane args), and require `OK (n tests)`. Push media to `/sdcard/Android/data/io.put.putio.mobile.debug/files/` only after letting the app create the dir (never `adb shell mkdir`). Most lanes fake API — label as synthetic proof. Drive TalkBack proof tests with `python3 -B scripts/talkback-input.py --serial "$SERIAL" --action swipe-right|swipe-left|double-tap --width <w> --height <h> --rotation <0..3>`.
 
-Drive the real app with adb through [`ui.sh`](scripts/ui.sh), matching what
-the user sees: visible text and content descriptions from `uiautomator`.
-Compose test tags serve instrumentation tests only.
+## Evidence & Cleanup
+
+- Capture: `$S/capture.sh $RUN <label> [--allow-dark]` (writes `.png`, `.xml`, `.logcat.txt` to `.evidence/<run>/`; fails on near-black or token-shaped text).
+- Proof rules: capture `before` + action + `after`; verify server mutations via `PUTIO_CLI_PROFILE=devs-auto putio files list --parent-id <id> --output json`; label synthetic/faked runs as synthetic; report unreachable paths with failing command + missing precondition.
+- **Cleanup (always in this order, even on failure — stop emulator BEFORE fixture cleanup so app isn't mid-request):**
 
 ```bash
-$S/ui.sh wait $SERIAL --text "Search your files"
-$S/ui.sh refresh $SERIAL                      # pull to refresh after creating fixtures
-$S/ui.sh scroll-to $SERIAL --text "android-verify-$RUN"
-$S/ui.sh tap $SERIAL --text "android-verify-$RUN"
-$S/ui.sh long-press $SERIAL --text "<name>"
-$S/ui.sh link $SERIAL putio://transfers
+$S/session.sh down "$RUN"
+$S/fixture.sh cleanup "$RUN"
 ```
 
-Handles, most stable first:
-
-1. Deep links: `putio://{files,transfers,search,history,trash,downloads}`,
-   `putio://transfers/add` (an empty Add transfer sheet),
-   `putio://downloads/<id>` and `putio://downloads/<id>/play`, and
-   `https://app.put.io/{files,files/<id>,transfers,search,history,trash}`.
-   `ui.sh link` passes the package, so the https links skip the app chooser.
-   A link opened while signed out waits for sign-in.
-2. Content descriptions: `Actions for <name>` on a row's overflow,
-   `More options`, `Sort files`, `Stop playback`, `Back`. Click labels such
-   as the mini player's `Open player` are not in the tree; tap the node's
-   visible text instead.
-3. Visible text: tab labels (`Files`, `History`, `Transfers`, `Downloads`,
-   `Account`), button labels, a row's full name. A row exposes the full name
-   even when the screen cuts it in the middle.
-
-Start each recipe from the Files root (`putio://files`). Follow every action
-with `wait` or `gone` on the state it should produce. When a tap does nothing,
-the node was not the clickable one: tap its label text.
-
-Live data comes from [`fixture.sh`](scripts/fixture.sh) on devs-auto: one
-uniquely named root container per run, a ledger line before each write, and
-cleanup of ledger ids only. Trash stays as it was: deletes use `skip_trash`,
-and an item the app trashes is removed from Trash by its id.
-
-Put every fixture inside the run's root, and write local fixture files under
-`build/`.
-
-```bash
-$S/fixture.sh root $RUN                       # creates android-verify-<run>; prints its id
-$S/fixture.sh mkdir $RUN <parent-id> "Inner folder"
-$S/fixture.sh upload $RUN <parent-id> <path> ["name"]
-$S/fixture.sh intend $RUN "rename <id>"       # before a UI action that changes the account
-$S/fixture.sh adopt $RUN <id>                 # after it: each item the app created, renamed or moved
-$S/fixture.sh settle $RUN "renamed"           # closes the intent once every item is adopted
-$S/fixture.sh owned $RUN                      # id, kind, name per owned item
-```
-
-Every UI mutation is an `intend`, the action, an `adopt` per item it created
-or changed, then one `settle`. While
-an intent is open, the next write and cleanup refuse. Cleanup checks each
-id's name and parent and each owned folder's contents against the ledger, and
-deletes nothing on a mismatch.
-
-Opt-in `*ProofTest` classes in `mobile/src/androidTest/` cover what adb
-cannot drive well (player internals, TalkBack, drag and drop). Each reads its
-`putio.<lane>.*` arguments through `InstrumentationRegistry.getArguments()`;
-its class header says whether it makes API calls. Build and install the test
-APK (`:mobile:assembleProductionDebugAndroidTest`, then `adb install -r`), and
-run one class:
-
-```bash
-adb -s $SERIAL shell am instrument -w -r -e class io.putdotio.android.<Class> \
-  -e putio.<lane>.enabled true -e putio.<lane>.runId "$(python3 -c 'import uuid; print(uuid.uuid4())')" \
-  io.put.putio.mobile.debug.test/androidx.test.runner.AndroidJUnitRunner
-```
-
-Add every other `putio.<lane>.*` key the class reads; media lanes take file
-paths (`.fixture`, `.video`, `.audio`). Put media under
-`/sdcard/Android/data/io.put.putio.mobile.debug/files/`: that directory exists
-only once the app made it, so run the lane once, let it fail on the missing
-file, then `adb push`. Creating it with `adb shell mkdir` leaves it unreadable
-to the app. Require `OK (n tests)`. Most lanes fake the API: report them as
-synthetic proof.
-
-`MobileTalkBackProofTest`, `MobileTalkBackChoicesProofTest`, and
-`MobileTalkBackSessionProofTest` wait on host TalkBack gestures because TalkBack
-touch exploration intercepts standard synthetic input; drive them with
-[`scripts/talkback-input.py`](../../../scripts/talkback-input.py)
-(`--action swipe-right|swipe-left|double-tap`):
-
-```bash
-python3 -B scripts/talkback-input.py --serial "$SERIAL" --action swipe-right --width <w> --height <h> --rotation <0..3>
-```
-
-## Evidence
-
-```bash
-$S/capture.sh $RUN <label> [--allow-dark]
-```
-
-Each capture writes `<stamp>-<label>.png`, `.xml` (the uiautomator tree) and
-`.logcat.txt` (logcat for the app's uid only) to `.evidence/<run>/`. A near-black or corrupt screenshot fails; pass `--allow-dark`
-for video. A file holding a token-shaped value is deleted and the capture
-fails.
-
-Proof standards:
-
-- Drive the user path: taps, keys and links. Instrumentation setters and
-  test-only hosts are synthetic proof; label them so.
-- Capture the action and the state it produces: a `before` capture, the
-  action, then an `after` capture.
-- Check side effects outside the UI. After a rename, move, delete or
-  transfer, read the account back with
-  `PUTIO_CLI_PROFILE=devs-auto putio files list --parent-id <id> --output json`.
-- A run on faked repositories proves layout, not the API.
-- Report a path you could not reach with the failing command and the missing
-  precondition, and a path you drove another way as unverified.
-
-## Cleanup
-
-In this order, also after a failed attempt. No run signs out: the session
-holds the host's cached token. A proof that signs out on purpose
-([Account and sign-out](features/account-and-sign-out.md)) revokes it, and the
-next run on the host approves one new code.
-
-```bash
-$S/session.sh down "$RUN"     # force-stop the app; stop the emulator up booted; delete AVD <run> if --fresh
-$S/fixture.sh cleanup "$RUN"  # owned ids, deepest first, 404 confirmed
-```
-
-- Stop the emulator before fixture cleanup, so the app is not mid-request.
-- `fixture.sh cleanup` stops at an open intent or an unknown outcome.
-  Reconcile that id read-only, `adopt` what exists, then `settle`; never
-  repeat the write.
-- `.evidence/<run>/` keeps the captures, `fixtures.jsonl`, `run.env` and
-  `revision.txt`. Cleanup leaves it alone.
+If cleanup stops on an open intent or unknown outcome, inspect read-only, `adopt` what exists, then `settle` — never repeat the write. `.evidence/<run>/` stays intact.
 
 ## Features
 
-Each file lists preconditions, drive steps with the expected end state, and
-gotchas. A run passes only when the device shows that end state.
-
-- [Welcome and sign-in](features/welcome-and-sign-in.md)
-- [Files root and folders](features/files-root-and-folders.md)
-- [Search](features/search.md)
-- [Item actions](features/item-actions.md)
-- [Files selection](features/files-selection.md)
-- [Transfers](features/transfers.md)
-- [Downloads and offline](features/downloads-and-offline.md)
-- [Video player](features/video-player.md)
-- [Audio player](features/audio-player.md)
-- [Account and sign-out](features/account-and-sign-out.md)
-- [Tablet list-detail and viewers](features/tablet-list-detail-and-viewers.md)
-
-Each script in [`scripts/`](scripts/) prints its usage when run without
-arguments.
+- [Welcome and sign-in](features/welcome-and-sign-in.md) | [Files root and folders](features/files-root-and-folders.md) | [Search](features/search.md) | [Item actions](features/item-actions.md)
+- [Files selection](features/files-selection.md) | [Transfers](features/transfers.md) | [Downloads and offline](features/downloads-and-offline.md)
+- [Video player](features/video-player.md) | [Audio player](features/audio-player.md) | [Account and sign-out](features/account-and-sign-out.md) | [Tablet list-detail and viewers](features/tablet-list-detail-and-viewers.md)

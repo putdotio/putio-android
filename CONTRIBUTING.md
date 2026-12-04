@@ -53,7 +53,7 @@ Open pull requests against `main` using the
 
 - Run `./gradlew verify` and the debug assembles for code changes, or
   `./gradlew verifyDocs` for docs-only changes.
-- Include the matching proof from the [proof map](AGENTS.md#proof-map) and note
+- Include the matching proof from [Build, Verify & Proof](AGENTS.md#build-verify--proof) and note
   any skipped or unavailable proof.
 - Attach reviewed captures from `.evidence/` with `gh pr create --attach` or
   `gh pr comment <n> --attach`; never commit them.

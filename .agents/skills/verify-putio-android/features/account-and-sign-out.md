@@ -46,6 +46,6 @@ Preconditions:
   on the whole shared account. Trash recipes use owned fixtures only; `TrashRestoreUiProofTest`
   covers the bulk actions synthetically.
 - Sign out revokes the grant the session holds;
-  [Cleanup](../SKILL.md#cleanup) says what the next run pays. Never sign out
+  [Evidence & Cleanup](../SKILL.md#evidence--cleanup) says what the next run pays. Never sign out
   in a `--snapshot` run: every instance and the snapshot itself share that
   grant.
