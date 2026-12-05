@@ -40,7 +40,7 @@ jobs:
               - '**'
               - '!**/*.md'
               - '!{.agents,.claude,docs,.github/ISSUE_TEMPLATE}/**'
-              - '!.github/workflows/{delivery-ref,emulator-smoke,play-data-safety,play-internal,play-release}.yml'
+              - '!.github/workflows/{delivery-ref,emulator-smoke,play-data-safety,play-internal,play-listing,play-release}.yml'
               - '!{LICENSE,NOTICE,renovate.json,.worktreeinclude}'
             design:
               - 'DESIGN.md'
