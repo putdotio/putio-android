@@ -118,6 +118,18 @@ class PutioRootPlugin : Plugin<Project> {
                 commandLine("python3", "-B", "scripts/check-data-safety.py", "play/data-safety.csv")
             }
 
+            val testCheckWhatsNew = tasks.register<Exec>("testCheckWhatsNew") {
+                description = "Test the Google Play What's new check"
+                cacheableCheck(scripts, scriptCheckTools, windows)
+                commandLine("python3", "-B", "scripts/test_check_whats_new.py")
+            }
+
+            val checkWhatsNew = tasks.register<Exec>("checkWhatsNew") {
+                description = "Check each Google Play What's new file for notes Play rejects"
+                cacheableCheck(scripts, scriptCheckTools, windows, "play/whats-new")
+                commandLine("python3", "-B", "scripts/check-whats-new.py", "play/whats-new")
+            }
+
             val checkShellScripts = tasks.register<Exec>("checkShellScripts") {
                 description = "Lint every first-party shell script with shellcheck"
                 cacheableCheck(scripts, scriptCheckTools, windows, skillScripts)
@@ -212,13 +224,15 @@ class PutioRootPlugin : Plugin<Project> {
 
             val verifyScripts = verifyLane(
                 "verifyScripts",
-                "Run the harness, design asset, icon, shellcheck and Data safety script checks",
+                "Run the harness, design asset, icon, shellcheck, Data safety and What's new script checks",
                 checkDataSafety,
                 checkDesignAssets,
                 checkIcons,
                 checkShellScripts,
+                checkWhatsNew,
                 testBaselineProfileHarness,
                 testCheckDataSafety,
+                testCheckWhatsNew,
                 testEmulatorHarness,
                 testEvidence,
                 testSignInHarness,
