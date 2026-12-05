@@ -348,7 +348,7 @@ class MobileFilesActionsSheetTest {
 
     @Test
     fun theStemIsTheNameBeforeItsLastDotUnlessThatDotLeadsOrTheItemIsAFolder() {
-        assertEquals(TextRange(0, 11), "Northbound.2019.mkv".withNameSelected(isFolder = false).selection)
+        assertEquals(TextRange(0, 15), "Northbound.2019.mkv".withNameSelected(isFolder = false).selection)
         assertEquals(TextRange(0, 7), ".hidden".withNameSelected(isFolder = false).selection)
         assertEquals(TextRange(0, 6), "Series".withNameSelected(isFolder = false).selection)
         assertEquals(TextRange(0, 10), "Season 1.5".withNameSelected(isFolder = true).selection)
