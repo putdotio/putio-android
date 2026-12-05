@@ -29,7 +29,7 @@ class SearchTermTest {
 
     @Test
     fun dropsASpaceLeftBeforeTheEllipsis() {
-        val term = SearchTerm("e".repeat(49) + " tears of steel")
+        val term = SearchTerm("e".repeat(49) + " paper satellites")
 
         assertEquals("e".repeat(49) + "…", term.shown)
     }

@@ -76,18 +76,18 @@ class MobileTransfersWidgetTest {
         next = {
             PutioResult.Success(
                 listOf(
-                    transfer(1L, "ubuntu.iso", AppTransferStatus.Downloading, percent = 42.4),
+                    transfer(1L, "tide.iso", AppTransferStatus.Downloading, percent = 42.4),
                     transfer(2L, "done.mkv", AppTransferStatus.Completed, percent = 100.0),
-                    transfer(3L, "debian.iso", AppTransferStatus.Queued, percent = null),
-                    transfer(4L, "arch.iso", AppTransferStatus.Seeding, percent = 100.0),
-                    transfer(5L, "fedora.iso", AppTransferStatus.Waiting, percent = 0.0),
+                    transfer(3L, "orchard.iso", AppTransferStatus.Queued, percent = null),
+                    transfer(4L, "bloom.iso", AppTransferStatus.Seeding, percent = 100.0),
+                    transfer(5L, "orbit.iso", AppTransferStatus.Waiting, percent = 0.0),
                     transfer(6L, "broken.iso", AppTransferStatus.Failed, percent = 10.0),
                 ),
             )
         }
         val widget = place()
 
-        assertEquals(listOf("ubuntu.iso", "debian.iso", "arch.iso"), names(widget))
+        assertEquals(listOf("tide.iso", "orchard.iso", "bloom.iso"), names(widget))
         assertEquals("Downloading", text(widget, R.id.widget_transfers_row_0_status))
         assertEquals("42%", text(widget, R.id.widget_transfers_row_0_percent))
         assertEquals(42, widget.findViewById<ProgressBar>(R.id.widget_transfers_row_0_progress).progress)

@@ -22,7 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OfflinePlaybackRepositoryTest {
-    private val target = PlaybackTarget(FilesItemId(7L), "Sintel.mkv")
+    private val target = PlaybackTarget(FilesItemId(7L), "Northbound.mkv")
     private val delegateCalls = mutableListOf<PlaybackTarget>()
     private val convertedOnlyCalls = mutableListOf<Boolean>()
     private val offline = PlaybackRepositoryResult.Failure(
@@ -169,7 +169,7 @@ class OfflinePlaybackRepositoryTest {
     @Test
     fun aDirectPlayDownloadPlaysItsFileFromTheCacheWithItsCachedSubtitleFiles() = runBlocking {
         val english = DownloadSubtitle(
-            "en-key", "https://api.put.io/v2/files/7/subtitles/en-key", "srt", "English", "eng", "Sintel.en.srt",
+            "en-key", "https://api.put.io/v2/files/7/subtitles/en-key", "srt", "English", "eng", "Northbound.en.srt",
             "opensubtitles",
         )
         val converted = completed().copy(artifact = DownloadArtifact.MP4, subtitles = listOf(english))
@@ -186,7 +186,7 @@ class OfflinePlaybackRepositoryTest {
         val sidecar = (ready.source.subtitles as PlaybackSubtitles.Sidecar).tracks.single()
         assertEquals(english.url, sidecar.url.value)
         assertEquals(
-            listOf("en-key", "srt", "eng", "Sintel.en.srt"),
+            listOf("en-key", "srt", "eng", "Northbound.en.srt"),
             with(sidecar) { listOf(key, format, languageCode, name) },
         )
         assertTrue(ready.offline)

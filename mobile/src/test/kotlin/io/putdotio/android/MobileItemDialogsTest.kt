@@ -94,13 +94,13 @@ class MobileItemDialogsTest {
     @Test
     fun shareProgressShowsTheNameAndBytesAndCancels() {
         var cancelled = 0
-        MobileShareProgress.start("Tears.of.Steel.2012.1080p.mkv")
+        MobileShareProgress.start("Paper.Satellites.2024.1080p.mkv")
         MobileShareProgress.progress(
-            MobileShareProgressState("Tears.of.Steel.2012.1080p.mkv", 456_000_000L, 1_200_000_000L),
+            MobileShareProgressState("Paper.Satellites.2024.1080p.mkv", 456_000_000L, 1_200_000_000L),
         )
         compose.setBuiltContent { PutioTheme { MobileShareProgressDialog(onCancel = { cancelled++ }) } }
         compose.onNodeWithText("Preparing to share").assertIsDisplayed()
-        compose.onNodeWithText("Tears.of.Steel.2012.1080p.mkv downloads first, then the share sheet opens.")
+        compose.onNodeWithText("Paper.Satellites.2024.1080p.mkv downloads first, then the share sheet opens.")
             .assertIsDisplayed()
         compose.onNodeWithText("38% · 456 MB of 1.2 GB").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
@@ -110,7 +110,7 @@ class MobileItemDialogsTest {
         }
         compose.onNodeWithText("Preparing to share").assertDoesNotExist()
         MobileShareProgress.progress(
-            MobileShareProgressState("Tears.of.Steel.2012.1080p.mkv", 500_000_000L, 1_200_000_000L),
+            MobileShareProgressState("Paper.Satellites.2024.1080p.mkv", 500_000_000L, 1_200_000_000L),
         )
         compose.onNodeWithText("Preparing to share").assertDoesNotExist()
     }

@@ -26,7 +26,7 @@ class TvLauncherProofTest {
         val cards = listOf(
             TvWatchNextProgram(
                 1L,
-                "Big Buck Bunny.mp4",
+                "Low Tide.mp4",
                 posterUrl,
                 positionMillis = 179_000L,
                 durationMillis = 596_000L,

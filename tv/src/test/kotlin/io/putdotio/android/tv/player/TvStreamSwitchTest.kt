@@ -63,7 +63,7 @@ class TvStreamSwitchTest {
     private var pinned = true
     private val forgotten = mutableListOf<FilesItemId>()
     private val controller = PlaybackController(
-        PlaybackTarget(FilesItemId(9), "Sintel.mkv", PlaybackMediaType.VIDEO),
+        PlaybackTarget(FilesItemId(9), "Northbound.mkv", PlaybackMediaType.VIDEO),
         object : PlaybackRepository {
             override suspend fun resolve(
                 target: PlaybackTarget,

@@ -270,7 +270,7 @@ class DirectPlayDownloadsTest {
             key = "en-key",
             language = "English",
             languageCode = "eng",
-            name = "Sintel.en.srt",
+            name = "Northbound.en.srt",
             source = "opensubtitles",
             url = "https://api.put.io/v2/files/15/subtitles/en-key?oauth_token=download",
         )
@@ -279,7 +279,7 @@ class DirectPlayDownloadsTest {
             key = "tr-key",
             language = "Turkish",
             languageCode = "tur",
-            name = "Sintel.tr.srt",
+            name = "Northbound.tr.srt",
             source = "opensubtitles",
             url = "https://api.put.io/v2/files/15/subtitles/tr-key?oauth_token=download",
         )

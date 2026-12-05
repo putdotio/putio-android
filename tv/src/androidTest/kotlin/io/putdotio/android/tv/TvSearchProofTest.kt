@@ -63,8 +63,8 @@ class TvSearchProofTest {
 
     @Test
     fun results() {
-        mount(bunnyResults())
-        type("bunny")
+        mount(tideResults())
+        type("tide")
         compose.waitUntil(5_000) { hasDescription("Play $BBB_VIDEO") }
         repeat(BBB_VIDEO_DOWNS) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
         compose.waitUntil(5_000) { isFocused("Play $BBB_VIDEO") }
@@ -83,7 +83,7 @@ class TvSearchProofTest {
 
     @Test
     fun settings() {
-        mount(bunnyResults())
+        mount(tideResults())
         press(KeyEvent.KEYCODE_MENU)
         waitForText("Search settings")
         screenshot("search-settings")
@@ -91,17 +91,17 @@ class TvSearchProofTest {
 
     @Test
     fun recentSearches() {
-        mount(bunnyResults(), recent = listOf("bunny", "sintel", "tears of steel"))
-        compose.waitUntil(5_000) { hasDescription("Search again for sintel") }
+        mount(tideResults(), recent = listOf("tide", "northbound", "paper satellites"))
+        compose.waitUntil(5_000) { hasDescription("Search again for northbound") }
         repeat(2) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
-        compose.waitUntil(5_000) { isFocused("Search again for bunny") }
+        compose.waitUntil(5_000) { isFocused("Search again for tide") }
         screenshot("search-recent")
     }
 
     @Test
     fun itemActions() {
-        mount(bunnyResults())
-        type("bunny")
+        mount(tideResults())
+        type("tide")
         compose.waitUntil(5_000) { hasDescription("Play $BBB_VIDEO") }
         repeat(BBB_VIDEO_DOWNS) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
         compose.waitUntil(5_000) { isFocused("Play $BBB_VIDEO") }
@@ -110,17 +110,17 @@ class TvSearchProofTest {
         screenshot("search-item-actions")
     }
 
-    private fun bunnyResults(): List<FilesItem> {
+    private fun tideResults(): List<FilesItem> {
         val root = FilesFolder.Root.id
         val bbb = FilesItemId(BBB_ID)
         return listOf(
             item(BBB_ID, BBB, PutioFileType.FOLDER, 276_000_000, root),
-            item(11, "Big Buck Bunny onZoX5Ov", PutioFileType.FOLDER, 31_000_000, root),
+            item(11, "Low Tide onZoX5Ov", PutioFileType.FOLDER, 31_000_000, root),
             item(22, BBB_VIDEO, PutioFileType.VIDEO, 276_000_000, bbb)
                 .copy(playback = FilesPlaybackProgress(190.0, 634.0)),
-            item(13, "Big_Buck_Bunny_1080_10s_30MB.mp4", PutioFileType.VIDEO, 31_000_000, root)
+            item(13, "Low_Tide_1080_10s_30MB.mp4", PutioFileType.VIDEO, 31_000_000, root)
                 .copy(playback = FilesPlaybackProgress(10.0, 10.0)),
-            item(21, "Big Buck Bunny.en.srt", PutioFileType.TEXT, 140, bbb),
+            item(21, "Low Tide.en.srt", PutioFileType.TEXT, 140, bbb),
         )
     }
 
@@ -201,8 +201,8 @@ class TvSearchProofTest {
         const val SETTLE_MILLIS = 800L
         const val FIELD = "Search files"
         const val BBB_ID = 10L
-        const val BBB = "Big Buck Bunny"
-        const val BBB_VIDEO = "Big Buck Bunny.mp4"
+        const val BBB = "Low Tide"
+        const val BBB_VIDEO = "Low Tide.mp4"
         const val BBB_VIDEO_DOWNS = 4
     }
 }

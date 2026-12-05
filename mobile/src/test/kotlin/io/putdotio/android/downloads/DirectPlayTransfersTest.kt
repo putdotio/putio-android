@@ -82,8 +82,8 @@ class DirectPlayTransfersTest {
             listOf(original, converted, hls, audio).map { it.artifact to it.fileType },
         )
         val data = original.data.toDownloadRequestData()
-        assertEquals("Sintel.mkv" to listOf(ENGLISH), data.name to data.subtitles)
-        assertEquals("Sintel.mkv", hls.data.decodeToString())
+        assertEquals("Northbound.mkv" to listOf(ENGLISH), data.name to data.subtitles)
+        assertEquals("Northbound.mkv", hls.data.decodeToString())
     }
 
     @Test
@@ -208,7 +208,7 @@ class DirectPlayTransfersTest {
     }
 
     private fun entry(artifact: DownloadArtifact, subtitles: List<DownloadSubtitle> = emptyList()) = DownloadEntry(
-        FilesItemId(VIDEO), "Sintel.mkv", PutioFileType.VIDEO, artifact, DownloadStatus.Queued,
+        FilesItemId(VIDEO), "Northbound.mkv", PutioFileType.VIDEO, artifact, DownloadStatus.Queued,
         createdAt = 1L, accepted = true, subtitles = subtitles,
     )
 
@@ -261,7 +261,7 @@ class DirectPlayTransfersTest {
             format = "srt",
             language = "English",
             languageCode = "eng",
-            name = "Sintel.en.srt",
+            name = "Northbound.en.srt",
             source = "opensubtitles",
         )
     }

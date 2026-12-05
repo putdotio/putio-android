@@ -623,7 +623,7 @@ class TvSessionViewModelTest {
     @Test
     fun `a video past the played threshold starts over`() = runTest {
         playbackRepository.savedSeconds = 595.0
-        val video = media(56, "Sintel.mkv", PutioFileType.VIDEO).copy(playback = FilesPlaybackProgress(595.0, null))
+        val video = media(56, "Northbound.mkv", PutioFileType.VIDEO).copy(playback = FilesPlaybackProgress(595.0, null))
         playbackRepository.listedDurations[video.id] = 600.0
         val session = checkNotNull(TvSessionViewModel(auth).sessionFor(account(), TvAuthSessionId(1), dependencies))
 
@@ -646,7 +646,7 @@ class TvSessionViewModelTest {
 
         session.links.open(FilesItemId(55), continueWatching = false)
         session.links.cancel()
-        resolving.complete(PutioResult.Success(media(55, "Sintel.mkv", PutioFileType.VIDEO)))
+        resolving.complete(PutioResult.Success(media(55, "Northbound.mkv", PutioFileType.VIDEO)))
         advanceUntilIdle()
 
         assertNull(session.playback.value)

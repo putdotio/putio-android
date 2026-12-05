@@ -99,25 +99,25 @@ class MobileSearchScreensTest {
     @Test
     fun resultsShowTheMatchTotalOnceGroupIntoFoldersAndFilesAndNameTheirFolderOnceKnown() {
         val items = listOf(
-            fileItem().copy(id = FilesItemId(1L), name = "Big Buck Bunny.mp4", parentId = FilesItemId(30L)),
+            fileItem().copy(id = FilesItemId(1L), name = "Low Tide.mp4", parentId = FilesItemId(30L)),
             fileItem().copy(
                 id = FilesItemId(30L),
-                name = "Big Buck Bunny",
+                name = "Low Tide",
                 type = PutioFileType.FOLDER,
                 parentId = FilesItemId(0L),
             ),
-            fileItem().copy(id = FilesItemId(2L), name = "Big Buck Bunny.en.srt", parentId = FilesItemId(40L)),
+            fileItem().copy(id = FilesItemId(2L), name = "Low Tide.en.srt", parentId = FilesItemId(40L)),
         )
         setScreen(
             search = searchState(
                 SearchContent.Ready(
-                    SearchTerm("bunny"),
+                    SearchTerm("tide"),
                     items,
                     SearchPaging.Available(FilesCursor("next")),
                     SearchTotal.AtLeast(1000),
                 ),
             ),
-            folderNames = mapOf(FilesItemId(30L) to "Big Buck Bunny"),
+            folderNames = mapOf(FilesItemId(30L) to "Low Tide"),
         )
 
         val labels = compose.onAllNodes(isHeading()).fetchSemanticsNodes()
@@ -126,7 +126,7 @@ class MobileSearchScreensTest {
         compose.onNodeWithText("1,000+ results").assertIsDisplayed()
         compose.onAllNodesWithText("2").assertCountEquals(0)
         compose.onAllNodesWithText("Files", useUnmergedTree = true).assertCountEquals(2)
-        compose.onAllNodesWithText("Big Buck Bunny", useUnmergedTree = true).assertCountEquals(2)
+        compose.onAllNodesWithText("Low Tide", useUnmergedTree = true).assertCountEquals(2)
     }
 
     @Test
@@ -186,12 +186,12 @@ class MobileSearchScreensTest {
             }
         }
 
-        compose.onNodeWithTag(MOBILE_SEARCH_FIELD_TAG).performTextInput("bunny")
-        compose.runOnIdle { assertEquals("bunny", sent.last()) }
-        replacement = MobileSearchFieldText("sintel")
-        compose.onNodeWithTag(MOBILE_SEARCH_FIELD_TAG).assertTextEquals("sintel")
+        compose.onNodeWithTag(MOBILE_SEARCH_FIELD_TAG).performTextInput("tide")
+        compose.runOnIdle { assertEquals("tide", sent.last()) }
+        replacement = MobileSearchFieldText("northbound")
+        compose.onNodeWithTag(MOBILE_SEARCH_FIELD_TAG).assertTextEquals("northbound")
         compose.runOnIdle {
-            assertEquals("bunny", sent.last())
+            assertEquals("tide", sent.last())
             assertEquals(null, replacement)
         }
         compose.onNodeWithContentDescription("Clear search").performClick()

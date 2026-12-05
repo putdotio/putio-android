@@ -70,7 +70,7 @@ class MobileFilesSelectionTest {
     fun selectFromTheSheetReplacesTheFolderBarAndBackEndsItBeforeLeavingTheFolder() {
         setShell()
 
-        selectFromTheSheet(SINTEL)
+        selectFromTheSheet(NORTHBOUND)
         compose.onNodeWithTag(MOBILE_FILES_SELECTION_BAR_TAG).assertExists()
         compose.onNodeWithText("1 selected").assertExists()
         compose.onNodeWithText(SERIES.name).performClick()
@@ -108,13 +108,13 @@ class MobileFilesSelectionTest {
     fun trashSendsEveryCheckedRowInOneDeleteAndEndsTheSelection() {
         setShell()
 
-        selectFromTheSheet(SINTEL)
+        selectFromTheSheet(NORTHBOUND)
         compose.onNodeWithText(SERIES.name).performClick()
         compose.onNodeWithContentDescription("Move to trash").performClick()
 
         compose.runOnIdle {
             val delete = events.filterIsInstance<FilesBrowserEvent.Delete>().single()
-            val expected = FilesBrowserEvent.Delete(FOLDER.id, listOf(SERIES.id, SINTEL.id), FilesDeleteMode.TRASH)
+            val expected = FilesBrowserEvent.Delete(FOLDER.id, listOf(SERIES.id, NORTHBOUND.id), FilesDeleteMode.TRASH)
             assertEquals(expected, delete)
         }
         compose.onNodeWithTag(MOBILE_FILES_SELECTION_BAR_TAG).assertDoesNotExist()
@@ -124,7 +124,7 @@ class MobileFilesSelectionTest {
     fun withTrashOffTheToolbarDeletesPermanentlyAfterAConfirmThatNamesTheCount() {
         setShell(trashEnabled = false)
 
-        selectFromTheSheet(SINTEL)
+        selectFromTheSheet(NORTHBOUND)
         compose.onNodeWithText(FINISHED.name).performClick()
         compose.onNodeWithTag(MOBILE_FILES_SELECTION_DELETE_TAG).performClick()
         compose.onNodeWithText("Delete 2 items permanently?").assertExists()
@@ -133,7 +133,7 @@ class MobileFilesSelectionTest {
 
         compose.runOnIdle {
             assertEquals(
-                FilesBrowserEvent.Delete(FOLDER.id, listOf(SINTEL.id, FINISHED.id), FilesDeleteMode.PERMANENT),
+                FilesBrowserEvent.Delete(FOLDER.id, listOf(NORTHBOUND.id, FINISHED.id), FilesDeleteMode.PERMANENT),
                 events.filterIsInstance<FilesBrowserEvent.Delete>().single(),
             )
         }
@@ -141,38 +141,39 @@ class MobileFilesSelectionTest {
 
     @Test
     fun eachToolbarActionShowsOnlyWhenEverySelectedRowAllowsIt() {
-        val shared = SINTEL.copy(id = FilesItemId(12L), isShared = true)
-        val unknownLength = SINTEL.copy(id = FilesItemId(13L), playback = null)
+        val shared = NORTHBOUND.copy(id = FilesItemId(12L), isShared = true)
+        val unknownLength = NORTHBOUND.copy(id = FilesItemId(13L), playback = null)
         fun actions(vararg items: FilesItem) =
             items.toList().selectionActions(canMove = true, canDownload = true, canSetWatched = true)
 
-        val mixed = actions(SERIES, SINTEL)
+        val mixed = actions(SERIES, NORTHBOUND)
         assertTrue(mixed.move && mixed.delete)
         assertFalse(mixed.download)
         assertNull(mixed.watched)
 
-        val videos = actions(SINTEL, FINISHED)
+        val videos = actions(NORTHBOUND, FINISHED)
         assertTrue(videos.download)
         assertEquals(true, videos.watched)
         assertEquals(false, actions(FINISHED, FINISHED.copy(id = FilesItemId(14L))).watched)
-        assertEquals(true, actions(SINTEL, unknownLength).watched)
+        assertEquals(true, actions(NORTHBOUND, unknownLength).watched)
         val unpaid = MobilePlayedRules(canMarkPlayed = false)
         assertNull(
-            listOf(SINTEL).selectionActions(canMove = true, canDownload = true, canSetWatched = true, unpaid).watched,
+            listOf(NORTHBOUND)
+                .selectionActions(canMove = true, canDownload = true, canSetWatched = true, unpaid).watched,
         )
         assertEquals(
             false,
             listOf(FINISHED).selectionActions(canMove = true, canDownload = true, canSetWatched = true, unpaid).watched,
         )
 
-        val withShared = actions(SINTEL, shared)
+        val withShared = actions(NORTHBOUND, shared)
         assertFalse(withShared.move || withShared.delete)
         assertNull(withShared.watched)
         assertTrue(withShared.download)
 
-        assertFalse(actions(SERIES.copy(id = FilesItemId(15L), isShared = true), SINTEL).any)
+        assertFalse(actions(SERIES.copy(id = FilesItemId(15L), isShared = true), NORTHBOUND).any)
 
-        val offline = listOf(SINTEL).selectionActions(canMove = false, canDownload = false, canSetWatched = false)
+        val offline = listOf(NORTHBOUND).selectionActions(canMove = false, canDownload = false, canSetWatched = false)
         assertFalse(offline.move || offline.download)
         assertNull(offline.watched)
     }
@@ -181,16 +182,16 @@ class MobileFilesSelectionTest {
     fun theSelectionEndsInAnotherFolderAndForgetsRowsThatLeft() {
         val folder = folderState()
         val selection = FilesSelection()
-        selection.start(folder, SINTEL)
+        selection.start(folder, NORTHBOUND)
         selection.toggle(folder, FINISHED)
 
-        val without = folder.withItems(SERIES, SINTEL)
+        val without = folder.withItems(SERIES, NORTHBOUND)
         selection.reconcile(without)
         selection.reconcile(folder)
-        assertEquals(listOf(SINTEL), selection.selected(folder))
+        assertEquals(listOf(NORTHBOUND), selection.selected(folder))
 
         val again = FilesSelection()
-        again.start(folder, SINTEL)
+        again.start(folder, NORTHBOUND)
         again.reconcile(folder.copyForTest(stack = folder.stack.dropLast(1) + folder.current.copy(
             content = FilesContent.Loading(FilesRequestId(99L)),
         )))
@@ -206,13 +207,13 @@ class MobileFilesSelectionTest {
     fun theSelectionSurvivesASavedStateRestore() {
         val folder = folderState()
         val selection = FilesSelection()
-        selection.start(folder, SINTEL)
+        selection.start(folder, NORTHBOUND)
         selection.toggle(folder, FINISHED)
 
         val saved = with(FilesSelection.Saver) { SaverScope { true }.save(selection) }
         val restored = FilesSelection.Saver.restore(checkNotNull(saved))
 
-        assertEquals(listOf(SINTEL, FINISHED), restored?.selected(folder))
+        assertEquals(listOf(NORTHBOUND, FINISHED), restored?.selected(folder))
         assertTrue(restored?.isActive(folder) == true)
     }
 
@@ -221,7 +222,7 @@ class MobileFilesSelectionTest {
     fun onATabletTheDetailPaneShowsNoFileWhileRowsAreSelected() {
         setShell()
 
-        compose.onNodeWithText(SINTEL.name).performClick()
+        compose.onNodeWithText(NORTHBOUND.name).performClick()
         compose.onNodeWithText("No file selected").assertDoesNotExist()
         selectFromTheSheet(FINISHED)
 
@@ -265,8 +266,8 @@ class MobileFilesSelectionTest {
     private companion object {
         val FOLDER = file(7L, "Blue Lights", PutioFileType.FOLDER, parent = FilesFolder.Root.id)
         val SERIES = file(8L, "Series", PutioFileType.FOLDER)
-        val SINTEL = file(9L, "Sintel.2010.1080p.mkv", PutioFileType.VIDEO, FilesPlaybackProgress(0.0, 600.0))
-        val FINISHED = file(10L, "Big_Buck_Bunny.mp4", PutioFileType.VIDEO, FilesPlaybackProgress(1.0, null))
+        val NORTHBOUND = file(9L, "Northbound.2019.1080p.mkv", PutioFileType.VIDEO, FilesPlaybackProgress(0.0, 600.0))
+        val FINISHED = file(10L, "Low_Tide.mp4", PutioFileType.VIDEO, FilesPlaybackProgress(1.0, null))
 
         fun file(
             id: Long,
@@ -288,7 +289,7 @@ class MobileFilesSelectionTest {
                 (start.effect as FilesBrowserEffect.LoadFolder).requestId, FilesPage(listOf(FOLDER), null),
             )).state
             val opened = FilesBrowserReducer.reduce(root, FilesBrowserEvent.OpenFolder(FOLDER.id))
-            val page = FilesPage(listOf(SERIES, SINTEL, FINISHED), null, parent = FOLDER, total = 3)
+            val page = FilesPage(listOf(SERIES, NORTHBOUND, FINISHED), null, parent = FOLDER, total = 3)
             return FilesBrowserReducer.reduce(opened.state, FilesBrowserEvent.LoadSucceeded(
                 (opened.effect as FilesBrowserEffect.LoadFolder).requestId, page,
             )).state

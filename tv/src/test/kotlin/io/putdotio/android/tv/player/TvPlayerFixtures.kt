@@ -108,7 +108,7 @@ internal fun reporting(writes: MutableList<Pair<Long, Double>>) = TvPlaybackRepo
 )
 
 internal fun readyState(
-    name: String = "Sintel.mp4",
+    name: String = "Northbound.mp4",
     resumePositionMillis: Long? = null,
     useStartFrom: Boolean = false,
     mediaType: PlaybackMediaType = PlaybackMediaType.VIDEO,

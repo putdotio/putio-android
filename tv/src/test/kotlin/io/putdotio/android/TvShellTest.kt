@@ -502,7 +502,7 @@ class TvShellTest {
                     HistoryItem(
                         HistoryEventId(1),
                         "2026-09-10T10:00:00",
-                        HistoryEventKind.File(HistoryFileId(5), "Sintel.mp4"),
+                        HistoryEventKind.File(HistoryFileId(5), "Northbound.mp4"),
                     ),
                 ),
                 HistoryPaging.Complete,
@@ -526,7 +526,7 @@ class TvShellTest {
             )
         }
         compose.openTab(TvDestination.History)
-        compose.onNodeWithContentDescription("Open Sintel.mp4").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Open Northbound.mp4").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionUp)
             pressKey(Key.DirectionUp)
         }
@@ -534,7 +534,7 @@ class TvShellTest {
         compose.onNode(hasText("Clear history") and hasClickAction()).assertIsFocused().performKeyInput {
             pressKey(Key.DirectionDown)
         }
-        compose.onNodeWithContentDescription("Open Sintel.mp4").assertIsFocused().performKeyInput { pressCenter() }
+        compose.onNodeWithContentDescription("Open Northbound.mp4").assertIsFocused().performKeyInput { pressCenter() }
         assertEquals(listOf<HistoryEvent>(HistoryEvent.OpenFile(HistoryFileId(5))), events)
     }
 
@@ -546,7 +546,7 @@ class TvShellTest {
                     HistoryItem(
                         HistoryEventId(1),
                         "2026-09-10T10:00:00",
-                        HistoryEventKind.File(HistoryFileId(5), "Sintel.mp4"),
+                        HistoryEventKind.File(HistoryFileId(5), "Northbound.mp4"),
                     ),
                 ),
                 HistoryPaging.Complete,
@@ -570,12 +570,12 @@ class TvShellTest {
         }
         compose.openTab(TvDestination.History)
         compose.runOnIdle { build.scheduler.advanceUntilIdle() }
-        compose.onNodeWithContentDescription("Open Sintel.mp4").assertIsFocused()
+        compose.onNodeWithContentDescription("Open Northbound.mp4").assertIsFocused()
     }
 
     @Test
     fun aDialogClosedWhileHistoryBuildsReturnsToTheSavedClearHistoryFocus() {
-        val items = listOf(historyEvent(1, "Sintel.mp4"))
+        val items = listOf(historyEvent(1, "Northbound.mp4"))
         var history by mutableStateOf(historyState(HistoryContent.Ready(items, HistoryPaging.Complete)))
         val pickedRow = TvPickedRow().apply { pick(TV_HISTORY_CLEAR_PICK) }
         val build = StandardTestDispatcher()
@@ -612,7 +612,7 @@ class TvShellTest {
 
     @Test
     fun historyShownAgainListsNewEventsAndKeepsTheFocusedRow() {
-        var events = listOf(historyEvent(2, "Sintel.mp4"), historyEvent(1, "Big Buck Bunny.mp4"))
+        var events = listOf(historyEvent(2, "Northbound.mp4"), historyEvent(1, "Low Tide.mp4"))
         var gate: CompletableDeferred<Unit>? = null
         val repository = object : HistoryRepository {
             override suspend fun load(before: HistoryEventId?): PutioResult<HistoryPage> {
@@ -641,24 +641,24 @@ class TvShellTest {
                 )
             }
             compose.openTab(TvDestination.History)
-            compose.onNodeWithContentDescription("Open Sintel.mp4").assertIsFocused().performKeyInput {
+            compose.onNodeWithContentDescription("Open Northbound.mp4").assertIsFocused().performKeyInput {
                 repeat(2) { pressKey(Key.DirectionUp) }
             }
             val refreshed = CompletableDeferred<Unit>().also { gate = it }
-            events = listOf(historyEvent(3, "Tears of Steel.mp4")) + events
+            events = listOf(historyEvent(3, "Paper Satellites.mp4")) + events
             clock += 2.minutes
             compose.onTab("History").assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
             compose.onTab("Search").assertIsSelected().performKeyInput { pressKey(Key.DirectionRight) }
             compose.onTab("History").assertIsSelected().performKeyInput { pressKey(Key.DirectionDown) }
-            compose.onNodeWithContentDescription("Open Sintel.mp4").assertIsFocused().performKeyInput {
+            compose.onNodeWithContentDescription("Open Northbound.mp4").assertIsFocused().performKeyInput {
                 pressKey(Key.DirectionDown)
             }
-            compose.onNodeWithContentDescription("Open Big Buck Bunny.mp4").assertIsFocused()
+            compose.onNodeWithContentDescription("Open Low Tide.mp4").assertIsFocused()
 
             compose.runOnIdle { refreshed.complete(Unit) }
 
-            compose.onNodeWithContentDescription("Open Tears of Steel.mp4").assertExists()
-            compose.onNodeWithContentDescription("Open Big Buck Bunny.mp4").assertIsFocused()
+            compose.onNodeWithContentDescription("Open Paper Satellites.mp4").assertExists()
+            compose.onNodeWithContentDescription("Open Low Tide.mp4").assertIsFocused()
         } finally {
             controller.close()
             scope.cancel()

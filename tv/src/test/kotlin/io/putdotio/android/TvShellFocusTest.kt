@@ -321,7 +321,7 @@ class TvShellFocusTest {
                         HistoryItem(
                             HistoryEventId(1),
                             "2026-09-10T10:00:00",
-                            HistoryEventKind.File(HistoryFileId(5), "Sintel.mp4"),
+                            HistoryEventKind.File(HistoryFileId(5), "Northbound.mp4"),
                         ),
                     ),
                     HistoryPaging.Complete,
@@ -342,7 +342,7 @@ class TvShellFocusTest {
             )
         }
         compose.openTab(TvDestination.History)
-        compose.onNodeWithContentDescription("Open Sintel.mp4").assertIsFocused()
+        compose.onNodeWithContentDescription("Open Northbound.mp4").assertIsFocused()
 
         compose.runOnIdle { history = historyState(HistoryContent.Empty) }
         compose.onNodeWithText("No activity yet.").assertIsDisplayed()

@@ -153,6 +153,6 @@ class PostHogAnalyticsSdkTest {
         const val OK = 200
         const val BAD_REQUEST = 400
         const val TOKEN = "phc_SyntheticProjectToken0000000000"
-        const val LEAK = "Big.Buck.Bunny.2008.mkv https://example.invalid/?oauth_token=secret"
+        const val LEAK = "Low.Tide.2023.mkv https://example.invalid/?oauth_token=secret"
     }
 }

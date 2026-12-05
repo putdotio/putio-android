@@ -100,7 +100,7 @@ class TvPlayerRecompositionTest {
                     }
                     TvPlayerControls(
                         player = player,
-                        title = "Sintel.mp4",
+                        title = "Northbound.mp4",
                         paused = false,
                         seeking = false,
                         startPositionMillis = 0L,

@@ -88,7 +88,7 @@ class MobileShellDownloadsTest {
                 FilesItem(
                     id = itemId,
                     parentId = FilesItemId(0L),
-                    name = "Sintel.mkv",
+                    name = "Northbound.mkv",
                     type = PutioFileType.VIDEO,
                     sizeBytes = 1_000L,
                     createdAt = "2026-10-01T00:00:00Z",
@@ -158,14 +158,14 @@ class MobileShellDownloadsTest {
         val video = FilesItem(
             id = FilesItemId(20L),
             parentId = FilesItemId(0L),
-            name = "Sintel.mkv",
+            name = "Northbound.mkv",
             type = PutioFileType.VIDEO,
             sizeBytes = 1_000L,
             createdAt = "2026-10-01T00:00:00Z",
         )
         setShell(filesState = filesState(video), showSubtitles = false)
 
-        compose.onNodeWithContentDescription("Actions for Sintel.mkv").performClick()
+        compose.onNodeWithContentDescription("Actions for Northbound.mkv").performClick()
         compose.onNodeWithText("Download").performClick()
 
         compose.waitUntil(TIMEOUT) { engine.started.isNotEmpty() }
@@ -184,7 +184,7 @@ class MobileShellDownloadsTest {
             store.upsert(
                 DownloadEntry(
                     fileId = activeId,
-                    name = "Sintel.mkv",
+                    name = "Northbound.mkv",
                     type = PutioFileType.VIDEO,
                     artifact = DownloadArtifact.HLS,
                     status = DownloadStatus.Downloading(bytesDownloaded = 100L, percent = 10f),

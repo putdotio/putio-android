@@ -95,14 +95,14 @@ class TvHistoryScreenTest {
         compose.onAllNodesWithText("Transfer completed")[0].assertIsDisplayed()
         compose.onAllNodesWithText("Uploaded")[0].assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionDown)
         }
         compose.onNodeWithContentDescription("clip.mp4").assertIsFocused().performKeyInput {
             pressCenter()
             pressKey(Key.DirectionDown)
         }
-        compose.onNodeWithContentDescription("Open sintel.mp4").assertIsFocused().performKeyInput { pressCenter() }
+        compose.onNodeWithContentDescription("Open northbound.mp4").assertIsFocused().performKeyInput { pressCenter() }
         assertEquals(listOf<HistoryEvent>(HistoryEvent.OpenFile(HistoryFileId(3))), log)
     }
 
@@ -125,14 +125,14 @@ class TvHistoryScreenTest {
     fun theDetailPlaysTheEventsVideoAndGoToFolderOpensIt() {
         val played = mutableListOf<FilesItemId>()
         show(
-            files = TvHistoryFiles(resolver(FilesItemId(1) to file(1, "Big Buck Bunny", FilesFolder.Root.id))),
+            files = TvHistoryFiles(resolver(FilesItemId(1) to file(1, "Low Tide", FilesFolder.Root.id))),
             itemActions = historyActions(onPlay = { played += it.id }),
         ) { historyState(HistoryContent.Ready(items(), HistoryPaging.Complete)) }
 
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Your files").fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasText("Size") and hasText("3.1 GB")).assertIsDisplayed()
         compose.onNodeWithText("Transfer completed · Today, 05:22").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionRight)
         }
         compose.onNode(hasText("Play") and hasClickAction()).assertIsFocused().performKeyInput {
@@ -144,7 +144,7 @@ class TvHistoryScreenTest {
             pressCenter()
             pressKey(Key.DirectionLeft)
         }
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused()
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused()
         assertEquals(listOf<HistoryEvent>(HistoryEvent.GoToFolder(HistoryFileId(1))), log)
     }
 
@@ -181,10 +181,10 @@ class TvHistoryScreenTest {
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText("No longer in your files").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionRight)
         }
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused()
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused()
         compose.onNode(hasText("Play") and hasClickAction()).assertDoesNotExist()
         compose.onNode(hasText("Go to folder") and hasClickAction()).assertDoesNotExist()
         compose.onNode(hasText("Move to trash") and hasClickAction()).assertDoesNotExist()
@@ -205,7 +205,7 @@ class TvHistoryScreenTest {
         ) { historyState(HistoryContent.Ready(items(), HistoryPaging.Complete)) }
 
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Your files").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionRight)
         }
         compose.onNode(hasText("Play") and hasClickAction()).assertIsFocused().performKeyInput {
@@ -221,14 +221,14 @@ class TvHistoryScreenTest {
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText("No longer in your files").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused()
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused()
     }
 
     @Test
     fun anEventWithoutAFileHasNoOpenFolder() {
         show(historyState(HistoryContent.Ready(items(), HistoryPaging.Complete)))
 
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionDown)
         }
         compose.onNodeWithContentDescription("clip.mp4").assertIsFocused().performKeyInput {
@@ -242,14 +242,14 @@ class TvHistoryScreenTest {
     fun upFromTheFirstRowReachesClearHistoryAndCenterAsksForConfirmation() {
         show(historyState(HistoryContent.Ready(items(), HistoryPaging.Complete)))
 
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionUp)
         }
         compose.onNode(hasText("Clear history") and hasClickAction()).assertIsFocused().performKeyInput {
             pressCenter()
             pressKey(Key.DirectionDown)
         }
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused()
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused()
         assertEquals(listOf<HistoryEvent>(HistoryEvent.RequestClear), log)
     }
 
@@ -301,7 +301,7 @@ class TvHistoryScreenTest {
         assertEquals(listOf<HistoryEvent>(HistoryEvent.Retry), log)
 
         compose.runOnIdle { state = historyState(HistoryContent.Ready(items(), HistoryPaging.Complete)) }
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused()
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused()
     }
 
     @Test
@@ -312,7 +312,7 @@ class TvHistoryScreenTest {
         compose.onNodeWithContentDescription("Loading").assertIsFocused()
 
         compose.runOnIdle { state = historyState(HistoryContent.Ready(items(), HistoryPaging.Complete)) }
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused()
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused()
     }
 
     @Test
@@ -323,10 +323,10 @@ class TvHistoryScreenTest {
         show { state }
         assertEquals(listOf<HistoryEvent>(HistoryEvent.LoadNextPage), log)
 
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused().performKeyInput {
             repeat(4) { pressKey(Key.DirectionDown) }
         }
-        compose.onNodeWithContentDescription("Open sintel.mp4").assertIsFocused()
+        compose.onNodeWithContentDescription("Open northbound.mp4").assertIsFocused()
 
         compose.runOnIdle {
             state = historyState(
@@ -334,7 +334,7 @@ class TvHistoryScreenTest {
             )
         }
         compose.onNodeWithContentDescription("Loading more history").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Open sintel.mp4").assertIsFocused()
+        compose.onNodeWithContentDescription("Open northbound.mp4").assertIsFocused()
 
         compose.runOnIdle {
             state = historyState(
@@ -348,9 +348,9 @@ class TvHistoryScreenTest {
             )
         }
         compose.onNodeWithText("Couldn’t load more history.").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Open sintel.mp4").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Open northbound.mp4").assertIsDisplayed()
         assertEquals(listOf<HistoryEvent>(HistoryEvent.LoadNextPage), log)
-        compose.onNodeWithContentDescription("Open sintel.mp4").performKeyInput { pressKey(Key.DirectionDown) }
+        compose.onNodeWithContentDescription("Open northbound.mp4").performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNodeWithText("Try again").assertIsFocused().performKeyInput { pressCenter() }
         assertEquals(listOf<HistoryEvent>(HistoryEvent.LoadNextPage, HistoryEvent.Retry), log)
 
@@ -359,12 +359,12 @@ class TvHistoryScreenTest {
                 HistoryContent.Ready(items(), HistoryPaging.Loading(HistoryEventId(3), HistoryRequestId(3))),
             )
         }
-        compose.onNodeWithContentDescription("Open sintel.mp4").assertIsFocused()
+        compose.onNodeWithContentDescription("Open northbound.mp4").assertIsFocused()
 
         compose.runOnIdle {
             state = historyState(HistoryContent.Ready(items() + item(4, "older.mkv", 20), HistoryPaging.Complete))
         }
-        compose.onNodeWithContentDescription("Open sintel.mp4").assertIsFocused()
+        compose.onNodeWithContentDescription("Open northbound.mp4").assertIsFocused()
         compose.onNodeWithContentDescription("Open older.mkv").assertIsDisplayed()
     }
 
@@ -385,7 +385,7 @@ class TvHistoryScreenTest {
             }
         }
         compose.runOnIdle { build.scheduler.advanceUntilIdle() }
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused().performKeyInput {
             repeat(5) { pressKey(Key.DirectionDown) }
         }
         compose.onNodeWithText("Try again").assertIsFocused()
@@ -414,7 +414,7 @@ class TvHistoryScreenTest {
             }
         }
         compose.runOnIdle { build.scheduler.advanceUntilIdle() }
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused().performKeyInput {
             repeat(5) { pressKey(Key.DirectionDown) }
         }
         compose.onNodeWithText("Try again").assertIsFocused()
@@ -522,7 +522,7 @@ class TvHistoryScreenTest {
         notices.forEach { (failure, message) ->
             compose.runOnIdle { notice = failure }
             compose.onNodeWithText(message).assertIsDisplayed()
-            compose.onNodeWithContentDescription("Open Big Buck Bunny").assertIsFocused()
+            compose.onNodeWithContentDescription("Open Low Tide").assertIsFocused()
         }
     }
 
@@ -593,7 +593,7 @@ class TvHistoryScreenTest {
 
         override suspend fun resolveItem(itemId: FilesItemId): PutioResult<FilesItem> =
             if (deletes.isEmpty()) {
-                PutioResult.Success(file(itemId.value, "Big Buck Bunny", FilesFolder.Root.id))
+                PutioResult.Success(file(itemId.value, "Low Tide", FilesFolder.Root.id))
             } else {
                 PutioResult.Failure(notFound())
             }
@@ -618,14 +618,14 @@ class TvHistoryScreenTest {
         HistoryItem(
             HistoryEventId(1),
             "2026-09-12T05:22:00",
-            HistoryEventKind.Transfer(HistoryTransferId(9), HistoryFileId(1), "Big Buck Bunny"),
+            HistoryEventKind.Transfer(HistoryTransferId(9), HistoryFileId(1), "Low Tide"),
         ),
         HistoryItem(
             HistoryEventId(2),
             "2026-09-11T10:00:00",
             HistoryEventKind.Notice(HistoryNoticeType.Upload, "clip.mp4"),
         ),
-        item(3, "sintel.mp4", 2),
+        item(3, "northbound.mp4", 2),
     )
 
     private fun item(id: Long, name: String, daysAgo: Long) = HistoryItem(

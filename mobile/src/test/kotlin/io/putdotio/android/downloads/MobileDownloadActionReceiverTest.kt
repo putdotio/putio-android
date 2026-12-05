@@ -352,7 +352,7 @@ class MobileDownloadActionReceiverTest {
             key = "en-key",
             language = "English",
             languageCode = "eng",
-            name = "Sintel.en.srt",
+            name = "Northbound.en.srt",
             source = "opensubtitles",
             url = "https://api.put.io/v2/files/11/subtitles/en-key",
         )

@@ -265,7 +265,7 @@ class MobilePlaybackNavigationTest {
         val video = FilesItem(
             id = FilesItemId(10L),
             parentId = FilesItemId(0L),
-            name = "Sintel.mkv",
+            name = "Northbound.mkv",
             type = PutioFileType.VIDEO,
             sizeBytes = 1_000L,
             createdAt = "2026-10-24T10:00:00Z",

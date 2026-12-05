@@ -371,7 +371,7 @@ class TvPlaybackStatesTest {
     }
 
     private companion object {
-        const val TITLE = "Big Buck Bunny.avi"
+        const val TITLE = "Low Tide.avi"
         const val RUNNING_MESSAGE = "It keeps going if you leave, and playback starts when it’s done."
         const val STATUS_FAILED_MESSAGE = "Can’t check conversion status. Check your internet connection."
     }

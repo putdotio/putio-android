@@ -642,10 +642,10 @@
     </plurals>
     <string name="mobile_widget_refresh">Refresh</string>
     <!-- The widget picker's preview: sample transfers, not anyone's. -->
-    <string name="mobile_widget_preview_first" translatable="false">ubuntu-26.04-desktop-amd64.iso</string>
+    <string name="mobile_widget_preview_first" translatable="false">Paper Satellites Bonus Disc.iso</string>
     <string name="mobile_widget_preview_first_percent" translatable="false">42%</string>
-    <string name="mobile_widget_preview_second" translatable="false">Big Buck Bunny (2008) 1080p</string>
-    <string name="mobile_widget_preview_third" translatable="false">Sintel (2010) 4K</string>
+    <string name="mobile_widget_preview_second" translatable="false">Low Tide (2023) 1080p</string>
+    <string name="mobile_widget_preview_third" translatable="false">Northbound (2019) 4K</string>
     <string name="mobile_widget_preview_third_percent" translatable="false">100%</string>
     <string name="mobile_widget_preview_updated">Updated 10:41</string>
     <string name="mobile_widget_preview_more">2 more running</string>

@@ -66,7 +66,7 @@ class TvDesignPolishTest {
     @Test
     fun conversionPercentPreservesMonoFontAndTabularNumbers() {
         val state = playbackState(
-            target = PlaybackTarget(FilesItemId(1), "Sintel.mkv", PlaybackMediaType.VIDEO),
+            target = PlaybackTarget(FilesItemId(1), "Northbound.mkv", PlaybackMediaType.VIDEO),
             content = PlaybackContent.Conversion(PlaybackConversionState.Converting(42.0)),
             nextRequestValue = 1L,
         )
@@ -101,7 +101,7 @@ class TvDesignPolishTest {
         val item = FilesItem(
             id = FilesItemId(1),
             parentId = FilesItemId(0),
-            name = "Sintel.mp4",
+            name = "Northbound.mp4",
             type = PutioFileType.VIDEO,
             sizeBytes = 1024L,
             createdAt = "2026-04-20T10:00:00Z",
@@ -109,9 +109,9 @@ class TvDesignPolishTest {
         compose.setTvContent {
             TvSearchScreen(
                 state = searchState(
-                    query = "sintel",
+                    query = "northbound",
                     content = SearchContent.Ready(
-                        SearchTerm("sintel"),
+                        SearchTerm("northbound"),
                         listOf(item),
                         SearchPaging.Complete,
                         SearchTotal.AtLeast(1000),

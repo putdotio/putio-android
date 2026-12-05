@@ -147,8 +147,8 @@ class MobileHomeScreenProofTest {
     @Test
     fun downloadNotificationActionsActOnlyForTheirOwnAccount() {
         instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
-        val finished = row(9001L, "Sintel.mkv", DownloadStatus.Completed(1_024L))
-        val failed = row(9002L, "Tears of Steel.mkv", DownloadStatus.Failed(DownloadFailureReason.NETWORK, 0L))
+        val finished = row(9001L, "Northbound.mkv", DownloadStatus.Completed(1_024L))
+        val failed = row(9002L, "Paper Satellites.mkv", DownloadStatus.Failed(DownloadFailureReason.NETWORK, 0L))
         val otherAccounts = row(9003L, "Another account.mkv", DownloadStatus.Failed(DownloadFailureReason.NETWORK, 0L))
         runBlocking {
             MobileDownloadStore(context, USER).apply {
@@ -170,7 +170,7 @@ class MobileHomeScreenProofTest {
 
         MobileDownloadNotifications.post(context, USER, failed, DownloadOutcome.Failed(DownloadFailureReason.NETWORK))
         openShade()
-        awaitNotification("Tears of Steel.mkv")
+        awaitNotification("Paper Satellites.mkv")
         screenshot("01-failed-offers-try-again")
         tap(awaitAction("Try again"))
         awaitCondition("the owner's retry") { started.contains(USER to failed.fileId) }
@@ -195,7 +195,7 @@ class MobileHomeScreenProofTest {
 
         MobileDownloadNotifications.post(context, USER, finished, DownloadOutcome.Completed)
         openShade()
-        awaitNotification("Sintel.mkv")
+        awaitNotification("Northbound.mkv")
         screenshot("05-finished-offers-play")
         tap(awaitAction("Play"))
         val activity = awaitResumedMainActivity()
@@ -329,13 +329,13 @@ class MobileHomeScreenProofTest {
         val ADD_BUTTON = Regex("(?i)add( to home screen)?")
 
         val FIRST_ACCOUNT = listOf(
-            transfer(1L, "ubuntu-26.04-desktop-amd64.iso", AppTransferStatus.Downloading, 42.0),
-            transfer(2L, "Big Buck Bunny (2008) 1080p", AppTransferStatus.Queued, null),
-            transfer(3L, "Sintel.2010.4K.mkv", AppTransferStatus.Seeding, 100.0),
-            transfer(4L, "debian-13.1.0-amd64-netinst.iso", AppTransferStatus.Waiting, 0.0),
+            transfer(1L, "Paper Satellites Bonus Disc.iso", AppTransferStatus.Downloading, 42.0),
+            transfer(2L, "Low Tide (2023) 1080p", AppTransferStatus.Queued, null),
+            transfer(3L, "Northbound.2019.4K.mkv", AppTransferStatus.Seeding, 100.0),
+            transfer(4L, "Northbound Extras.iso", AppTransferStatus.Waiting, 0.0),
         )
         val NEXT_ACCOUNT = listOf(
-            transfer(9L, "Tears of Steel (2012) 4K", AppTransferStatus.Downloading, 7.0),
+            transfer(9L, "Paper Satellites (2024) 4K", AppTransferStatus.Downloading, 7.0),
         )
 
         fun signedIn(userId: Long, session: Long) = MobileAuthState.SignedIn(

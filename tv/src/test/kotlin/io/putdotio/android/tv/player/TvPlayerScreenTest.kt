@@ -111,7 +111,7 @@ class TvPlayerScreenTest {
             assertTrue(player.prepared)
             assertTrue(player.playWhenReady)
         }
-        compose.onNodeWithText("Sintel.mp4").assertIsDisplayed()
+        compose.onNodeWithText("Northbound.mp4").assertIsDisplayed()
         compose.onNodeWithContentDescription("Pause").assertIsDisplayed()
 
         compose.onNodeWithTag(TV_PLAYER_TAG).assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
@@ -129,7 +129,7 @@ class TvPlayerScreenTest {
 
         compose.onNodeWithTag(TV_PLAYER_TAG).performKeyInput { pressKey(Key.DirectionDown) }
         compose.settle()
-        compose.onNodeWithText("Sintel.mp4").assertIsDisplayed()
+        compose.onNodeWithText("Northbound.mp4").assertIsDisplayed()
         compose.runOnIdle { assertTrue(player.playWhenReady) }
     }
 
