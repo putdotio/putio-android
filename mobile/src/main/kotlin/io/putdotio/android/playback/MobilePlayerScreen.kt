@@ -1228,9 +1228,9 @@ private fun PlayerListenerEffect(
         (player as? ExoPlayer)?.addAnalyticsListener(loads)
         resolveRetainedSubtitleSelection(player.currentTracks.playbackSubtitleTracks())
         onDispose {
+            if (playerState.playerReleased) return@onDispose
             player.removeListener(listener)
             (player as? ExoPlayer)?.removeAnalyticsListener(loads)
-            if (playerState.playerReleased) return@onDispose
             retainedPosition.longValue =
                 retainedPositionOnDispose(
                     failurePositionMillis = playerState.failurePositionMillis,
@@ -1582,7 +1582,7 @@ private fun rememberShownCues(playerState: ReadyPlayerState, delayMillis: Long):
     if (delayMillis <= 0L) return playerState.cues
     var shown by remember(playerState) { mutableStateOf(emptyList<Cue>()) }
     LaunchedEffect(playerState, delayMillis) {
-        while (true) {
+        while (!playerState.playerReleased) {
             val position = playerState.player.currentPosition
             shown = playerState.cueHistory.at(position, delayMillis)
             delay(DELAYED_CUE_TICK_MILLIS)
