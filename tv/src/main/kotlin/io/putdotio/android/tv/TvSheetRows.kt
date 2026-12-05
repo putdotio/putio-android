@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +46,18 @@ import io.putdotio.android.design.PutioTypeScale
 @Composable
 internal fun ColumnScope.TvSheetRows(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
+}
+
+@Composable
+internal fun ColumnScope.TvSheetLazyRows(
+    state: LazyListState = rememberLazyListState(),
+    content: LazyListScope.() -> Unit,
+) {
+    LazyColumn(
+        state = state,
+        modifier = Modifier.weight(1f, fill = false),
+        content = content,
+    )
 }
 
 @Composable

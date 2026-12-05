@@ -82,11 +82,18 @@ public fun playbackExoPlayer(
     dataSourceFactory: DataSource.Factory = DefaultDataSource.Factory(context),
     configure: ExoPlayer.Builder.() -> ExoPlayer.Builder = { this },
 ): ExoPlayer {
-    val builder = ExoPlayer.Builder(context).configure()
+    val builder = ExoPlayer.Builder(context)
+        .setDetachSurfaceTimeoutMs(DETACH_SURFACE_TIMEOUT_MS)
+        .setReleaseTimeoutMs(RELEASE_TIMEOUT_MS)
+        .configure()
+    val loadErrorPolicy = PlaybackLoadErrorPolicy()
     if (libass == null) {
         return builder
             .setRenderersFactory(playbackRenderersFactory(context))
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(dataSourceFactory)
+                    .setLoadErrorHandlingPolicy(loadErrorPolicy),
+            )
             .build()
     }
     val handler = AssHandler(AssRenderType.CUES, AssHandlerConfig(cacheSize = libass.cacheMegabytes))
@@ -97,7 +104,8 @@ public fun playbackExoPlayer(
         .setRenderersFactory(AssRenderersFactory(handler, playbackRenderersFactory(context)))
         .setMediaSourceFactory(
             DefaultMediaSourceFactory(dataSourceFactory, extractors)
-                .setSubtitleParserFactory(parsers),
+                .setSubtitleParserFactory(parsers)
+                .setLoadErrorHandlingPolicy(loadErrorPolicy),
         )
         .build()
     player.addListener(
@@ -233,6 +241,8 @@ internal class MatroskaAssSubtitleParserFactory(
 }
 
 private const val LIBASS_MIN_HEAP_MB = 256
+private const val DETACH_SURFACE_TIMEOUT_MS = 5_000L
+private const val RELEASE_TIMEOUT_MS = 2_000L
 private const val ID_CODEC_ID = 0x86
 private const val ID_TRACKS = 0x1654AE6B
 private const val MAX_FONT_BYTES_BEFORE_TRACKS = 32L * 1024 * 1024

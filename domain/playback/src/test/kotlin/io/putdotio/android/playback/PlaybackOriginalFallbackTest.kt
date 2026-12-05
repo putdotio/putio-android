@@ -222,6 +222,14 @@ class PlaybackOriginalFallbackTest {
         )
         assertEquals(PlaybackFallbackReason.VideoUnsupported, rendererReason(MimeTypes.VIDEO_H265))
         assertEquals(PlaybackFallbackReason.AudioUnsupported, rendererReason(MimeTypes.AUDIO_TRUEHD))
+        assertEquals(
+            PlaybackFallbackReason.AudioUnsupported,
+            reason(PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED),
+        )
+        assertEquals(
+            PlaybackFallbackReason.AudioUnsupported,
+            reason(PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED),
+        )
         assertNull(reason(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED))
         assertNull(reason(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS))
         assertEquals(PlaybackFallbackReason.ContainerUnsupported, statusReason(HttpURLConnection.HTTP_BAD_REQUEST))

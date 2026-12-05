@@ -55,7 +55,9 @@ internal fun rememberTvConnectivity(): TvConnectivity {
 }
 
 private fun ConnectivityManager?.defaultNetworkOnline(): Boolean =
-    this == null || activeNetwork?.let { getNetworkCapabilities(it) }?.reachesInternet() == true
+    this == null || runCatching {
+        activeNetwork?.let { getNetworkCapabilities(it) }?.reachesInternet() == true
+    }.getOrDefault(true)
 
 private fun NetworkCapabilities.reachesInternet(): Boolean =
     hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)

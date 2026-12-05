@@ -12,19 +12,24 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.LoadControl
 import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import io.putdotio.android.MainActivity
+import io.putdotio.android.PutioHttpClient
 import io.putdotio.android.playback.PlaybackMediaType
 import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.playback.audioAttributes
+import io.putdotio.android.playback.buildFloorGuarded
 import io.putdotio.android.playback.playbackLoadControl
 import io.putdotio.android.playback.libassSubtitles
 import io.putdotio.android.playback.playbackExoPlayer
 import java.io.Closeable
 import java.util.UUID
+import okhttp3.OkHttpClient
 
 internal fun interface TvPlayerFactory {
     fun create(context: Context, mediaType: PlaybackMediaType): Player
@@ -47,7 +52,11 @@ internal interface TvQueueSession : Closeable {
 internal object DefaultTvPlayerFactory : TvPlayerFactory {
     @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
     override fun create(context: Context, mediaType: PlaybackMediaType): Player =
-        playbackExoPlayer(context, libassSubtitles(context, mediaType, TV_LIBASS_CACHE_MB)) {
+        playbackExoPlayer(
+            context = context,
+            libass = libassSubtitles(context, mediaType, TV_LIBASS_CACHE_MB),
+            dataSourceFactory = DefaultDataSource.Factory(context, OkHttpDataSource.Factory(tvPlaybackHttp)),
+        ) {
             setLoadControl(tvLoadControl(context))
                 .setAudioAttributes(mediaType.audioAttributes(), true)
                 .setHandleAudioBecomingNoisy(true)
@@ -259,8 +268,10 @@ private fun tvSessionPlayerCommands(): Player.Commands = Player.Commands.Builder
     )
     .build()
 
+internal val tvPlaybackHttp: OkHttpClient by lazy { PutioHttpClient.newBuilder().build() }
+
 @UnstableApi
-internal fun tvLoadControl(context: Context): DefaultLoadControl =
+internal fun tvLoadControl(context: Context): LoadControl =
     playbackLoadControl(context)
         .setBufferDurationsMs(
             TV_MIN_BUFFER_MILLIS,
@@ -268,7 +279,7 @@ internal fun tvLoadControl(context: Context): DefaultLoadControl =
             TV_BUFFER_FOR_PLAYBACK_MILLIS,
             TV_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MILLIS,
         )
-        .build()
+        .buildFloorGuarded()
 
 internal const val TV_MIN_BUFFER_MILLIS = 8_000
 internal const val TV_MAX_BUFFER_MILLIS = 30_000

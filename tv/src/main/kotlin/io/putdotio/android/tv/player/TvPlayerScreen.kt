@@ -443,6 +443,7 @@ private fun TvActiveReadyPlayer(
     val currentOnForegroundStopped by rememberUpdatedState(onForegroundStopped)
     val startsPlaying = queue.startsPlaying(stoppedAtMillis)
     var released by remember(player) { mutableStateOf(false) }
+    var detachListeners by remember(player) { mutableStateOf({}) }
     var releaseOwned by remember(player) { mutableStateOf({}) }
     var overlay by remember(player) { mutableStateOf(tvPlayerOverlay(nowPlaying, nowPlayingFocus.value)) }
     val apply: (TvPlayerTransition) -> Unit = remember(player) {
@@ -508,25 +509,23 @@ private fun TvActiveReadyPlayer(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                if (released) return
                 val position = player.currentPosition.coerceAtLeast(0L)
                 when (val step = recovery.recover(error.toTrackFailure(), SystemClock.elapsedRealtime())) {
-                    is PlaybackTrackRecoveryStep.DropSubtitles -> {
-                        dropSubtitles(step)
-                        return
-                    }
+                    is PlaybackTrackRecoveryStep.DropSubtitles -> dropSubtitles(step)
                     is PlaybackTrackRecoveryStep.RestoreAudio -> {
                         options = options.copy(audio = step.switch.selection)
                         player.trackSelectionParameters =
                             player.trackSelectionParameters.withAudioOf(step.switch.parameters)
                         player.prepare()
                         snackbar.show(TvSnackbarMessage(audioFailed))
-                        return
                     }
-                    null -> Unit
-                }
-                val rejection = error.originalRejection().takeUnless { firstFrameShown }
-                if (rejection == null || !currentOnOriginalRejected(rejection, position)) {
-                    currentOnPlayerFailure(error.toPlaybackFailure(), position)
+                    null -> {
+                        val rejection = error.originalRejection().takeUnless { firstFrameShown }
+                        if (rejection == null || !currentOnOriginalRejected(rejection, position)) {
+                            currentOnPlayerFailure(error.toPlaybackFailure(), position)
+                        }
+                    }
                 }
             }
 
@@ -638,17 +637,18 @@ private fun TvActiveReadyPlayer(
                 player.release()
             }
         }
-        val disposeAction = {
-            if (!released) {
+        val teardown = TvPlayerTeardown(
+            onDetach = {
                 released = true
                 stallWatch.close()
                 player.removeListener(listener)
                 (player as? ExoPlayer)?.removeAnalyticsListener(loads)
-                published.close()
-            }
-        }
-        releaseOwned = disposeAction
-        onDispose { disposeAction() }
+            },
+            onClose = published::close,
+        )
+        detachListeners = teardown::detach
+        releaseOwned = teardown::close
+        onDispose { teardown.close() }
     }
     TvPlayerLifecycleEffect(
         lifecycle = lifecycle,
@@ -752,6 +752,7 @@ private fun TvActiveReadyPlayer(
         cueLayer = cueLayer,
         apply = apply,
         isReleased = { released },
+        onStageDetach = { detachListeners() },
     )
     TvStalledOr(
         stalled = stalled.unless(hidden),
@@ -839,6 +840,7 @@ private fun TvPlayerViewport(
     cueLayer: @Composable BoxScope.() -> Unit,
     apply: (TvPlayerTransition) -> Unit,
     isReleased: () -> Boolean,
+    onStageDetach: () -> Unit,
 ) {
     if (!shown) return
     Box(
@@ -868,7 +870,12 @@ private fun TvPlayerViewport(
                 isReleased = isReleased,
             )
         } else {
-            TvPlayerStage(player, target, TvStageState(firstFrameShown, playbackState, overlay.controlsVisible, stall))
+            TvPlayerStage(
+                player = player,
+                target = target,
+                stage = TvStageState(firstFrameShown, playbackState, overlay.controlsVisible, stall),
+                onDetach = onStageDetach,
+            )
             cueLayer.takeUnless { overlay.sheet == TvPlayerSheet.SizeAndTiming }?.invoke(this)
             if (overlay.controlsVisible.unless(stalled)) {
                 TvPlayerControls(
@@ -974,13 +981,20 @@ private class TvStageState(
 
 @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 @Composable
-private fun TvPlayerStage(player: Player, target: PlaybackTarget, stage: TvStageState) {
-    ContentFrame(
-        player = player,
-        modifier = Modifier.fillMaxSize(),
-        surfaceType = playbackSurfaceType(Build.VERSION.SDK_INT, Build.HARDWARE),
-    )
-    if (stage.waiting && !stage.controlsVisible) TvPlayerLoading(target, stage.message)
+private fun TvPlayerStage(
+    player: Player,
+    target: PlaybackTarget,
+    stage: TvStageState,
+    onDetach: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize().onNodeDetach(onDetach)) {
+        ContentFrame(
+            player = player,
+            modifier = Modifier.fillMaxSize(),
+            surfaceType = playbackSurfaceType(Build.VERSION.SDK_INT, Build.HARDWARE),
+        )
+        if (stage.waiting && !stage.controlsVisible) TvPlayerLoading(target, stage.message)
+    }
 }
 
 @androidx.annotation.OptIn(markerClass = [UnstableApi::class])

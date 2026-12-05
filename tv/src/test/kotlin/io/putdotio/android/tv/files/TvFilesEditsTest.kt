@@ -427,6 +427,29 @@ class TvFilesEditsTest {
     }
 
     @Test
+    fun moveSheetComposesLargeFolderListsLazily() {
+        val folders = (1..200).map { index ->
+            item(index.toLong() + 100L, "Folder $index", PutioFileType.FOLDER).copy(parentId = FilesFolder.Root.id)
+        }
+        val repo = object : StubFilesRepository() {
+            override suspend fun loadFolder(folderId: FilesItemId) = error("not used")
+
+            override suspend fun loadMoveDestinations(
+                folderId: FilesItemId,
+                cursor: FilesCursor?,
+            ): PutioResult<FilesPage> = PutioResult.Success(FilesPage(items = folders, nextCursor = null))
+        }
+        show(edits = TvFilesEdits(repo, CoroutineScope(Dispatchers.Unconfined))) { ready(target) }
+        openPanelRow(rows = 2)
+        compose.onNode(hasText("Move") and hasClickAction()).assertIsFocused().performKeyInput { pressCenter() }
+
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("Folder 1") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodesWithText("Folder 180").assertCountEquals(0)
+    }
+
+    @Test
     fun aResultThatLandedWhileNoScreenWasShowingIsNotRaisedLater() {
         val edits = TvFilesEdits(MoveDestinations(), CoroutineScope(Dispatchers.Unconfined))
         edits.delete(item(1L, "old-name.txt", PutioFileType.TEXT), FilesDeleteMode.TRASH)

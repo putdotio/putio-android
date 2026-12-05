@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -80,6 +83,7 @@ import io.putdotio.android.playback.subtitleTrackLabels
 import io.putdotio.android.tv.TvButton
 import io.putdotio.android.tv.TvFocus
 import io.putdotio.android.tv.TvSheetLabel
+import io.putdotio.android.tv.TvSheetLazyRows
 import io.putdotio.android.tv.TvSheetOption
 import io.putdotio.android.tv.TvSheetRows
 import io.putdotio.android.tv.TvSideSheet
@@ -195,8 +199,12 @@ private fun ColumnScope.TvAudioSheet(
     val names = audioTrackLabels(choices.audio)
     val current = choices.currentAudio
     val focusIndex = choices.audio.indexOf(current).coerceAtLeast(0)
-    TvSheetRows {
-        choices.audio.forEachIndexed { index, track ->
+    TvSheetLazyRows(state = rememberLazyListState(initialFirstVisibleItemIndex = focusIndex)) {
+        itemsIndexed(
+            choices.audio,
+            key = { index, _ -> "audio-$index" },
+            contentType = { _, _ -> "audio-track" },
+        ) { index, track ->
             TvSheetOption(
                 label = names[index],
                 detail = audioTrackDetails(track)?.let(::AnnotatedString),
@@ -265,55 +273,88 @@ private fun ColumnScope.TvSubtitlesSheet(
     }
     val noCaptions = rows.isEmpty()
     val focusTracks = !focusSizeAndTiming || noCaptions
-    TvSheetRows {
-        TvSheetOption(
-            label = stringResource(R.string.tv_player_subtitles_off),
-            detail = null,
-            selected = current == null,
-            onClick = { actions.onSubtitles(SubtitleSelection.Off) },
-            modifier = if (current == null && focusTracks) focusRow else Modifier,
-        )
-        if (noCaptions) {
-            Text(
-                stringResource(R.string.tv_player_no_captions),
-                style = PutioTypeScale.tvMeta,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            )
-        } else {
-            groups
-                .filter { it.second.isNotEmpty() }
-                .forEach { (heading, group) ->
-                    heading?.let { TvSheetLabel(stringResource(it)) }
-                    group.forEach { (index, track, _) ->
-                        TvSheetOption(
-                            label = labels[index],
-                            detail = null,
-                            selected = track == current,
-                            onClick = { actions.onSubtitles(SubtitleSelection.Track(track.identity)) },
-                            modifier = if (track == current && focusTracks) focusRow else Modifier,
-                        )
-                    }
-                }
-            val size = stringResource(textSize.label)
+    val visibleGroups = groups.filter { it.second.isNotEmpty() }
+    val initialIndex = subtitleSheetFocusIndex(noCaptions, focusTracks, current, visibleGroups)
+    TvSheetLazyRows(state = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)) {
+        item(key = "subtitles-off", contentType = "subtitle-track") {
             TvSheetOption(
-                label = stringResource(PlaybackR.string.playback_size_and_timing),
-                detail = buildAnnotatedString {
-                    append(size)
-                    append(TRACK_DETAIL_SEPARATOR)
-                    withStyle(PutioTypeScale.tvMono.toSpanStyle()) {
-                        append(formatSubtitleOffset(offsetMillis))
-                    }
-                },
-                selected = false,
-                leadingIcon = R.drawable.ic_ph_text_aa,
-                trailingIcon = R.drawable.ic_ph_caret_right,
-                role = Role.Button,
-                onClick = actions.onSizeAndTiming,
-                modifier = Modifier.padding(top = 4.dp).then(if (focusTracks) Modifier else focusRow),
+                label = stringResource(R.string.tv_player_subtitles_off),
+                detail = null,
+                selected = current == null,
+                onClick = { actions.onSubtitles(SubtitleSelection.Off) },
+                modifier = if (current == null && focusTracks) focusRow else Modifier,
             )
         }
+        if (noCaptions) {
+            item(key = "subtitles-empty", contentType = "empty") {
+                Text(
+                    stringResource(R.string.tv_player_no_captions),
+                    style = PutioTypeScale.tvMeta,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        } else {
+            visibleGroups.forEach { (heading, group) ->
+                if (heading != null) {
+                    item(key = "heading-$heading", contentType = "heading") {
+                        TvSheetLabel(stringResource(heading))
+                    }
+                }
+                items(
+                    group,
+                    key = { (index, _, _) -> "subtitle-$index" },
+                    contentType = { "subtitle-track" },
+                ) { (index, track, _) ->
+                    TvSheetOption(
+                        label = labels[index],
+                        detail = null,
+                        selected = track == current,
+                        onClick = { actions.onSubtitles(SubtitleSelection.Track(track.identity)) },
+                        modifier = if (track == current && focusTracks) focusRow else Modifier,
+                    )
+                }
+            }
+            item(key = "size-and-timing", contentType = "action") {
+                val size = stringResource(textSize.label)
+                TvSheetOption(
+                    label = stringResource(PlaybackR.string.playback_size_and_timing),
+                    detail = buildAnnotatedString {
+                        append(size)
+                        append(TRACK_DETAIL_SEPARATOR)
+                        withStyle(PutioTypeScale.tvMono.toSpanStyle()) {
+                            append(formatSubtitleOffset(offsetMillis))
+                        }
+                    },
+                    selected = false,
+                    leadingIcon = R.drawable.ic_ph_text_aa,
+                    trailingIcon = R.drawable.ic_ph_caret_right,
+                    role = Role.Button,
+                    onClick = actions.onSizeAndTiming,
+                    modifier = Modifier.padding(top = 4.dp).then(if (focusTracks) Modifier else focusRow),
+                )
+            }
+        }
     }
+}
+
+private fun <T> subtitleSheetFocusIndex(
+    noCaptions: Boolean,
+    focusTracks: Boolean,
+    current: PlaybackSubtitleTrack?,
+    visibleGroups: List<Pair<Int?, List<Triple<Int, PlaybackSubtitleTrack, T>>>>,
+): Int {
+    var result: Int? = if (noCaptions || (current == null && focusTracks)) 0 else null
+    var position = 1
+    visibleGroups.forEach { (heading, group) ->
+        if (heading != null) position += 1
+        if (result == null && focusTracks) {
+            val match = group.indexOfFirst { it.second == current }
+            if (match >= 0) result = position + match
+        }
+        position += group.size
+    }
+    return result ?: if (focusTracks) 0 else position
 }
 
 @Composable
