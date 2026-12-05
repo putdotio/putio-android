@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a Google Play Data safety CSV for answers the Play upload rejects.
+"""Check a Google Play Data safety CSV for missing answers and answers the Play upload rejects.
 
 Usage: scripts/check-data-safety.py [play/data-safety.csv]
 """
@@ -8,19 +8,29 @@ import collections
 import csv
 import sys
 
-COLUMNS = 5
+HEADER = [
+    "Question ID (machine readable)",
+    "Response ID (machine readable)",
+    "Response value",
+    "Answer requirement",
+    "Human-friendly question label",
+]
 ACCOUNT_CREATION = "PSL_SUPPORTED_ACCOUNT_CREATION_METHODS"
 NO_ACCOUNT_CREATION = "PSL_ACM_NONE"
 ACCOUNT_DELETION_URL = "PSL_ACCOUNT_DELETION_URL"
 
 
 def problems(rows):
+    if not rows or rows[0][1] != HEADER:
+        yield f"line 1: header must be {','.join(HEADER)}"
+    if len(rows) < 2:
+        yield "no answers after the header"
     single_choice = collections.defaultdict(list)
     account_creation = []
     deletion_url_lines = []
-    for line, row in rows:
-        if len(row) != COLUMNS:
-            yield f"line {line}: {len(row)} columns, expected {COLUMNS}"
+    for line, row in rows[1:]:
+        if len(row) != len(HEADER):
+            yield f"line {line}: {len(row)} columns, expected {len(HEADER)}"
             continue
         question, response, value, requirement, _ = row
         chosen = value.strip().upper() == "TRUE"
