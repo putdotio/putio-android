@@ -1,9 +1,5 @@
 name: Delivery ref
 
-# Every delivery workflow calls this before a job loads the release
-# Environment. The guard is the dispatch ref plus an exact main SHA that is
-# still the head when the run starts and that CI passed on. Later jobs check
-# out that SHA, so commits landing meanwhile never change what ships.
 on:
   workflow_call:
     inputs:
@@ -11,11 +7,11 @@ on:
         description: Full SHA of the main commit to deliver
         required: true
         type: string
-      require_ci:
-        description: Require a passed CI push run on the SHA
+      version:
+        description: Version to deliver, for example 3.0.0
         required: false
-        type: boolean
-        default: true
+        type: string
+        default: ""
     outputs:
       sha:
         description: Validated commit to check out
@@ -40,17 +36,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
+          VERSION: ${{ inputs.version }}
           RUN_REF: ${{ github.ref }}
           RUN_SHA: ${{ github.sha }}
-          REQUIRE_CI: ${{ inputs.require_ci }}
         run: |
           if [ "$RUN_REF" != "refs/heads/main" ]; then
             echo "Delivery runs only from main, not $RUN_REF" >&2
             exit 1
           fi
 
-          if ! [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "expected_sha must be a full 40-character commit SHA" >&2
+          if [ -n "$VERSION" ] && ! [[ "$VERSION" =~ ^[1-9][0-9]{0,3}\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]{0,2})$ ]]; then
+            echo "version must look like 3.0.0" >&2
             exit 1
           fi
 
@@ -65,13 +61,10 @@ jobs:
             exit 1
           fi
 
-          # Every push to main runs the full gate, so a passed push run is verify on this SHA.
-          if [ "$REQUIRE_CI" = true ]; then
-            passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$RUN_SHA&event=push&status=success" --jq .total_count)"
-            if [ "$passed" = 0 ]; then
-              echo "CI has not passed on $RUN_SHA; wait for its push run or rerun it" >&2
-              exit 1
-            fi
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$RUN_SHA&event=push&status=success" --jq .total_count)"
+          if [ "$passed" = 0 ]; then
+            echo "CI has not passed on $RUN_SHA; wait for its push run or rerun it" >&2
+            exit 1
           fi
 
           echo "sha=$RUN_SHA" >> "$GITHUB_OUTPUT"

@@ -1,4 +1,5 @@
 name: Google Play Listing
+run-name: Play listing from ${{ inputs.expected_sha }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 on:
   workflow_dispatch:
@@ -7,6 +8,11 @@ on:
         description: Full SHA of the current main commit
         required: true
         type: string
+      dry_run:
+        description: Upload the listing to a Google Play edit and validate it, without committing
+        required: false
+        type: boolean
+        default: true
 
 permissions: {}
 
@@ -14,7 +20,6 @@ concurrency:
   group: play-delivery
   cancel-in-progress: false
 
-# Explicit bash runs with -o pipefail; GitHub's default shell does not.
 defaults:
   run:
     shell: bash
@@ -53,17 +58,10 @@ jobs:
       - name: Replace the listing
         env:
           ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-        run: ./gradlew --no-daemon :mobile:publishProductionReleaseListing
-      - name: Summarize
-        env:
-          SHA: ${{ needs.ref.outputs.sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          {
-            echo "### Google Play listing"
-            echo
-            echo "| | |"
-            echo "| --- | --- |"
-            echo "| Commit | \`$SHA\` |"
-            echo "| Listing | [play/listings]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$SHA/mobile/src/main/play/listings) |"
-            echo "| Run | [$GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) |"
-          } >> "$GITHUB_STEP_SUMMARY"
+          no_commit=()
+          if [ "$DRY_RUN" = true ]; then
+            no_commit=(--no-commit)
+          fi
+          ./gradlew --no-daemon :mobile:publishProductionReleaseListing "${no_commit[@]}"

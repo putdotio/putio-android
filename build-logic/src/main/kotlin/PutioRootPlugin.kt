@@ -106,6 +106,12 @@ class PutioRootPlugin : Plugin<Project> {
                 commandLine("python3", "-B", "scripts/test_talkback_input.py")
             }
 
+            val testCheckDataSafety = tasks.register<Exec>("testCheckDataSafety") {
+                description = "Test the Google Play Data safety CSV check"
+                cacheableCheck(scripts, scriptCheckTools, windows)
+                commandLine("python3", "-B", "scripts/test_check_data_safety.py")
+            }
+
             val checkDataSafety = tasks.register<Exec>("checkDataSafety") {
                 description = "Check the Google Play Data safety CSV for answers Play rejects"
                 cacheableCheck(scripts, scriptCheckTools, windows, "play/data-safety.csv")
@@ -212,6 +218,7 @@ class PutioRootPlugin : Plugin<Project> {
                 checkIcons,
                 checkShellScripts,
                 testBaselineProfileHarness,
+                testCheckDataSafety,
                 testEmulatorHarness,
                 testEvidence,
                 testSignInHarness,
