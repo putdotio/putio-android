@@ -31,7 +31,8 @@ class MobileContinueWatchingRowTest {
     fun aLongPressOffersRemoveAndATapStillPlays() {
         setRow()
 
-        compose.onNodeWithContentDescription("Resume Northbound.mkv", substring = true).performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("Resume Northbound.mkv", substring = true)
+            .performTouchInput { longClick() }
         compose.onNodeWithText("Remove from Continue playing").performClick()
         compose.runOnIdle { assertEquals(listOf(entry), removed) }
 

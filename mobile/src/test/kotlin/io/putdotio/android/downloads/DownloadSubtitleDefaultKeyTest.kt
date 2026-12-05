@@ -129,7 +129,8 @@ class DownloadSubtitleDefaultKeyTest {
         assertTrue(json.getJSONObject(1).optBoolean("isDefault"))
         assertEquals(listOf(en, trDefault), json.toDownloadSubtitles())
 
-        val roundTripped = downloadRequestData("Northbound.mkv", listOf(en, trDefault)).toDownloadRequestData().subtitles
+        val roundTripped =
+            downloadRequestData("Northbound.mkv", listOf(en, trDefault)).toDownloadRequestData().subtitles
         assertEquals(listOf(en, trDefault), roundTripped)
 
         val legacy = JSONArray(LEGACY_JSON).toDownloadSubtitles()

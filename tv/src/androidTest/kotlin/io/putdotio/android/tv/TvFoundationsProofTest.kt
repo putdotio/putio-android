@@ -167,7 +167,7 @@ class TvFoundationsProofTest {
             listOf(
                 proofItem(10, "Low Tide", PutioFileType.FOLDER, FilesFolder.Root.id),
                 proofItem(11, "Series", PutioFileType.FOLDER, FilesFolder.Root.id),
-                proofItem(12, "Big_Buck_Bunny_1080_10s_30MB.mp4", PutioFileType.VIDEO, FilesFolder.Root.id),
+                proofItem(12, "Low_Tide_1080_10s_30MB.mp4", PutioFileType.VIDEO, FilesFolder.Root.id),
                 proofItem(13, "Northbound.2019.1080p.mkv", PutioFileType.VIDEO, FilesFolder.Root.id),
                 proofItem(14, "FFTT Tree Rings October 23, 2026.mp3", PutioFileType.AUDIO, FilesFolder.Root.id),
             ),
@@ -322,9 +322,13 @@ private fun FocusAccentsSheet(choices: Boolean) {
             SpecLabel("Watched rows")
             val context = LocalContext.current
             val northbound = watched(20, "Northbound.2019.1080p.mkv")
-            val bunny = watched(21, "Big_Buck_Bunny_1080_10s_30MB.mp4")
+            val bunny = watched(21, "Low_Tide_1080_10s_30MB.mp4")
             val now = System.currentTimeMillis()
-            TvFilesRow(item = northbound, text = northbound.rowText(context, TvFilesRowPlace.Listing, now), onClick = {})
+            TvFilesRow(
+                item = northbound,
+                text = northbound.rowText(context, TvFilesRowPlace.Listing, now),
+                onClick = {},
+            )
             TvFilesRow(
                 item = bunny,
                 text = bunny.rowText(context, TvFilesRowPlace.Listing, now),

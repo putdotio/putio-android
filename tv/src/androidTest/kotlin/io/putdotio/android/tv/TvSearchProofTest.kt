@@ -64,7 +64,7 @@ class TvSearchProofTest {
     @Test
     fun results() {
         mount(bunnyResults())
-        type("bunny")
+        type("tide")
         compose.waitUntil(5_000) { hasDescription("Play $BBB_VIDEO") }
         repeat(BBB_VIDEO_DOWNS) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
         compose.waitUntil(5_000) { isFocused("Play $BBB_VIDEO") }
@@ -91,7 +91,7 @@ class TvSearchProofTest {
 
     @Test
     fun recentSearches() {
-        mount(bunnyResults(), recent = listOf("bunny", "northbound", "paper satellites"))
+        mount(bunnyResults(), recent = listOf("tide", "northbound", "paper satellites"))
         compose.waitUntil(5_000) { hasDescription("Search again for northbound") }
         repeat(2) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
         compose.waitUntil(5_000) { isFocused("Search again for bunny") }
@@ -101,7 +101,7 @@ class TvSearchProofTest {
     @Test
     fun itemActions() {
         mount(bunnyResults())
-        type("bunny")
+        type("tide")
         compose.waitUntil(5_000) { hasDescription("Play $BBB_VIDEO") }
         repeat(BBB_VIDEO_DOWNS) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
         compose.waitUntil(5_000) { isFocused("Play $BBB_VIDEO") }
@@ -118,7 +118,7 @@ class TvSearchProofTest {
             item(11, "Low Tide onZoX5Ov", PutioFileType.FOLDER, 31_000_000, root),
             item(22, BBB_VIDEO, PutioFileType.VIDEO, 276_000_000, bbb)
                 .copy(playback = FilesPlaybackProgress(190.0, 634.0)),
-            item(13, "Big_Buck_Bunny_1080_10s_30MB.mp4", PutioFileType.VIDEO, 31_000_000, root)
+            item(13, "Low_Tide_1080_10s_30MB.mp4", PutioFileType.VIDEO, 31_000_000, root)
                 .copy(playback = FilesPlaybackProgress(10.0, 10.0)),
             item(21, "Low Tide.en.srt", PutioFileType.TEXT, 140, bbb),
         )

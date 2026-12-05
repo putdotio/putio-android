@@ -158,7 +158,8 @@ class MobileFilesSelectionTest {
         assertEquals(true, actions(NORTHBOUND, unknownLength).watched)
         val unpaid = MobilePlayedRules(canMarkPlayed = false)
         assertNull(
-            listOf(NORTHBOUND).selectionActions(canMove = true, canDownload = true, canSetWatched = true, unpaid).watched,
+            listOf(NORTHBOUND)
+                .selectionActions(canMove = true, canDownload = true, canSetWatched = true, unpaid).watched,
         )
         assertEquals(
             false,
@@ -266,7 +267,7 @@ class MobileFilesSelectionTest {
         val FOLDER = file(7L, "Blue Lights", PutioFileType.FOLDER, parent = FilesFolder.Root.id)
         val SERIES = file(8L, "Series", PutioFileType.FOLDER)
         val NORTHBOUND = file(9L, "Northbound.2019.1080p.mkv", PutioFileType.VIDEO, FilesPlaybackProgress(0.0, 600.0))
-        val FINISHED = file(10L, "Big_Buck_Bunny.mp4", PutioFileType.VIDEO, FilesPlaybackProgress(1.0, null))
+        val FINISHED = file(10L, "Low_Tide.mp4", PutioFileType.VIDEO, FilesPlaybackProgress(1.0, null))
 
         fun file(
             id: Long,

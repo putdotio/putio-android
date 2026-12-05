@@ -328,7 +328,7 @@ class TvFilesProofTest {
                     ),
                     folder(12, "Items shared with you", "2026-10-02T09:00:00", root)
                         .copy(folderType = PutioFolderType.SHARED_ROOT),
-                    file(13, "Big_Buck_Bunny_1080_10s_30MB.mp4", 31_000_000, "2026-08-25T09:00:00", root)
+                    file(13, "Low_Tide_1080_10s_30MB.mp4", 31_000_000, "2026-08-25T09:00:00", root)
                         .copy(type = PutioFileType.VIDEO, playback = FilesPlaybackProgress(10.0, 10.0)),
                     file(14, BLUE_LIGHTS, 3_200_000_000, "2026-10-13T09:00:00", root)
                         .copy(type = PutioFileType.VIDEO, playback = FilesPlaybackProgress(1_122.0, 2_989.0)),

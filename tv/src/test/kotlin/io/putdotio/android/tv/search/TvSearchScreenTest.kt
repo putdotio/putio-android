@@ -503,7 +503,7 @@ class TvSearchScreenTest {
             state = {
                 searchState(
                     SearchContent.Ready(
-                        SearchTerm("bunny"),
+                        SearchTerm("tide"),
                         listOf(
                             item(1, "Low Tide.mp4", PutioFileType.VIDEO).copy(parentId = folder),
                             item(2, "Low Tide", PutioFileType.FOLDER),
@@ -511,7 +511,7 @@ class TvSearchScreenTest {
                         ),
                         SearchPaging.Complete,
                     ),
-                    query = "bunny",
+                    query = "tide",
                 )
             },
             folderNames = mapOf(folder to "Low Tide"),
@@ -535,14 +535,14 @@ class TvSearchScreenTest {
             state = {
                 searchState(
                     SearchContent.Ready(
-                        SearchTerm("bunny"),
+                        SearchTerm("tide"),
                         listOf(
                             item(1, "Low Tide.mp4", PutioFileType.VIDEO)
                                 .copy(playback = FilesPlaybackProgress(190.0, 634.0)),
                         ),
                         SearchPaging.Complete,
                     ),
-                    query = "bunny",
+                    query = "tide",
                 )
             },
         )

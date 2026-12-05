@@ -111,7 +111,7 @@ class MobileSearchScreensTest {
         setScreen(
             search = searchState(
                 SearchContent.Ready(
-                    SearchTerm("bunny"),
+                    SearchTerm("tide"),
                     items,
                     SearchPaging.Available(FilesCursor("next")),
                     SearchTotal.AtLeast(1000),
@@ -186,12 +186,12 @@ class MobileSearchScreensTest {
             }
         }
 
-        compose.onNodeWithTag(MOBILE_SEARCH_FIELD_TAG).performTextInput("bunny")
-        compose.runOnIdle { assertEquals("bunny", sent.last()) }
+        compose.onNodeWithTag(MOBILE_SEARCH_FIELD_TAG).performTextInput("tide")
+        compose.runOnIdle { assertEquals("tide", sent.last()) }
         replacement = MobileSearchFieldText("northbound")
         compose.onNodeWithTag(MOBILE_SEARCH_FIELD_TAG).assertTextEquals("northbound")
         compose.runOnIdle {
-            assertEquals("bunny", sent.last())
+            assertEquals("tide", sent.last())
             assertEquals(null, replacement)
         }
         compose.onNodeWithContentDescription("Clear search").performClick()
