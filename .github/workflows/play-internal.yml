@@ -1,4 +1,5 @@
 name: Google Play Internal
+run-name: Play internal ${{ inputs.version }} from ${{ inputs.expected_sha }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 on:
   workflow_dispatch:
@@ -7,15 +8,15 @@ on:
         description: Full SHA of the main commit to ship
         required: true
         type: string
-      version_name:
-        description: Version name of both apps, for example 3.0.0
+      version:
+        description: Version of both apps, for example 3.0.0
         required: true
         type: string
       dry_run:
         description: Upload both bundles to a Google Play edit and validate it, without committing
         required: false
         type: boolean
-        default: false
+        default: true
 
 permissions: {}
 
@@ -23,7 +24,6 @@ concurrency:
   group: play-delivery
   cancel-in-progress: false
 
-# Explicit bash runs with -o pipefail; GitHub's default shell does not.
 defaults:
   run:
     shell: bash
@@ -37,30 +37,11 @@ jobs:
       contents: read
     with:
       expected_sha: ${{ inputs.expected_sha }}
-
-  inputs:
-    name: Validate inputs
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    permissions: {}
-    outputs:
-      version_name: ${{ steps.inputs.outputs.version_name }}
-    steps:
-      # Gradle checks the full range; this keeps the name safe for tags and shells.
-      - name: Validate inputs
-        id: inputs
-        env:
-          VERSION_NAME: ${{ inputs.version_name }}
-        run: |
-          if ! [[ "$VERSION_NAME" =~ ^[1-9][0-9]{0,3}\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]{0,2})$ ]]; then
-            echo "version_name must look like 3.0.0" >&2
-            exit 1
-          fi
-          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+      version: ${{ inputs.version }}
 
   notes:
     name: Write release notes
-    needs: [ref, inputs]
+    needs: ref
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
@@ -78,9 +59,9 @@ jobs:
       - name: Find the previous version's last tag
         id: base
         env:
-          VERSION_NAME: ${{ needs.inputs.outputs.version_name }}
+          VERSION: ${{ inputs.version }}
         run: |
-          base="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude "v${VERSION_NAME}" HEAD^ 2>/dev/null)" || base=""
+          base="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude "v$VERSION" HEAD^ 2>/dev/null)" || base=""
           echo "base=$base" >> "$GITHUB_OUTPUT"
       - name: Write release notes
         id: notes
@@ -134,31 +115,19 @@ jobs:
         run: >-
           ./gradlew --stacktrace :tv:generateBaselineProfile
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader
-      - name: Stage and verify generated baseline profiles
-        run: |
-          for app in mobile tv; do
-            mkdir -p "$RUNNER_TEMP/baseline-profiles/$app"
-            for file in baseline-prof.txt startup-prof.txt; do
-              src="$app/src/main/generated/baselineProfiles/$file"
-              if [ ! -f "$src" ] || [ ! -s "$src" ]; then
-                echo "Missing or empty generated baseline profile: $src" >&2
-                exit 1
-              fi
-              cp "$src" "$RUNNER_TEMP/baseline-profiles/$app/$file"
-            done
-          done
-          ls -lh "$RUNNER_TEMP/baseline-profiles"/*/*
       - name: Upload baseline profiles
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: baseline-profiles
           if-no-files-found: error
-          path: ${{ runner.temp }}/baseline-profiles
+          path: |
+            mobile/src/main/generated/baselineProfiles
+            tv/src/main/generated/baselineProfiles
           retention-days: 1
 
   upload:
     name: Upload to the internal track
-    needs: [ref, inputs, notes, generate-profiles]
+    needs: [ref, notes, generate-profiles]
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     environment: release
@@ -182,21 +151,6 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: baseline-profiles
-          path: ${{ runner.temp }}/baseline-profiles
-      - name: Install and verify baseline profiles
-        run: |
-          for app in mobile tv; do
-            dest="$app/src/main/generated/baselineProfiles"
-            mkdir -p "$dest"
-            for file in baseline-prof.txt startup-prof.txt; do
-              src="$RUNNER_TEMP/baseline-profiles/$app/$file"
-              if [ -L "$src" ] || [ ! -f "$src" ] || [ ! -s "$src" ]; then
-                echo "Missing or empty baseline profile artifact: $src" >&2
-                exit 1
-              fi
-              cp "$src" "$dest/$file"
-            done
-          done
       # Release bundles fail without every locked font.
       - name: Fetch brand fonts
         run: ./scripts/sync-brand-fonts.sh --no-daemon
@@ -215,7 +169,7 @@ jobs:
       # Without the configuration cache, so no signing password lands on disk.
       - name: Build, sign and upload
         env:
-          VERSION_NAME: ${{ needs.inputs.outputs.version_name }}
+          VERSION: ${{ inputs.version }}
           DRY_RUN: ${{ inputs.dry_run }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -238,13 +192,13 @@ jobs:
               exit 1
             fi
           done
-          ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION_NAME" \
+          ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
             :mobile:publishProductionReleaseBundle --release-status completed "${no_commit[@]}"
 
   tag:
     name: Tag the uploaded commit
     if: ${{ !inputs.dry_run }}
-    needs: [ref, inputs, upload]
+    needs: [ref, upload]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     environment: release
@@ -259,10 +213,10 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
-      - name: Create v${{ needs.inputs.outputs.version_name }}
+      - name: Create v${{ inputs.version }}
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
-          VERSION: ${{ needs.inputs.outputs.version_name }}
+          VERSION: ${{ inputs.version }}
           SHA: ${{ needs.ref.outputs.sha }}
         run: |
           tag="v$VERSION"
@@ -278,4 +232,3 @@ jobs:
               -f message="put.io Android $VERSION" | jq -r .sha)"
             gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$object" > /dev/null
           fi
-          echo "- Tagged \`$tag\` at \`$SHA\`" >> "$GITHUB_STEP_SUMMARY"

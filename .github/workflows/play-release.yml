@@ -1,10 +1,11 @@
 name: Google Play Release
+run-name: Play release ${{ inputs.version }} ${{ inputs.halt && 'halt' || format('from {0} at {1}%', inputs.from_track, inputs.rollout_percent) }}
 
 on:
   workflow_dispatch:
     inputs:
-      expected_sha:
-        description: Full SHA of the current main commit
+      version:
+        description: Version to promote or whose rollout to change, for example 3.0.0
         required: true
         type: string
       from_track:
@@ -19,7 +20,7 @@ on:
         type: string
         default: "10"
       halt:
-        description: Halt the production rollout instead of changing it; needs from_track production. Run again without it to resume at rollout_percent
+        description: Halt the production rollout instead of changing it; needs from_track production and ignores rollout_percent. Run again without it to resume at rollout_percent
         required: false
         type: boolean
         default: false
@@ -30,7 +31,6 @@ concurrency:
   group: play-delivery
   cancel-in-progress: false
 
-# Explicit bash runs with -o pipefail; GitHub's default shell does not.
 defaults:
   run:
     shell: bash
@@ -43,8 +43,9 @@ jobs:
       actions: read
       contents: read
     with:
-      expected_sha: ${{ inputs.expected_sha }}
-      require_ci: ${{ !inputs.halt }}
+      version: ${{ inputs.version }}
+      tagged: true
+      require_ci: ${{ inputs.from_track == 'internal' }}
 
   release:
     name: Release to production
@@ -61,15 +62,12 @@ jobs:
           ROLLOUT_PERCENT: ${{ inputs.rollout_percent }}
           HALT: ${{ inputs.halt }}
         run: |
-          if [ "$FROM_TRACK" != internal ] && [ "$FROM_TRACK" != production ]; then
-            echo "from_track must be internal or production" >&2
-            exit 1
-          fi
-          if [ "$HALT" = true ] && [ "$FROM_TRACK" != production ]; then
-            echo "halt needs from_track production" >&2
-            exit 1
-          fi
-          if ! [[ "$ROLLOUT_PERCENT" =~ ^[1-9][0-9]?$|^100$ ]]; then
+          if [ "$HALT" = true ]; then
+            if [ "$FROM_TRACK" != production ]; then
+              echo "halt needs from_track production" >&2
+              exit 1
+            fi
+          elif ! [[ "$ROLLOUT_PERCENT" =~ ^[1-9][0-9]?$|^100$ ]]; then
             echo "rollout_percent must be an integer from 1 to 100" >&2
             exit 1
           fi
@@ -78,22 +76,16 @@ jobs:
           ref: ${{ needs.ref.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Require this commit's internal upload to be the newest
+      - name: Require the newest internal upload
         if: ${{ inputs.from_track == 'internal' }}
         env:
-          SHA: ${{ needs.ref.outputs.sha }}
+          VERSION: ${{ inputs.version }}
         run: |
-          tagged="$(git tag --points-at "$SHA" --list 'v[0-9]*' --sort=-version:refname | head -n 1)"
           newest="$(git tag --list 'v[0-9]*' --sort=-version:refname | head -n 1)"
-          if [ -z "$tagged" ]; then
-            echo "$SHA has no v<version> tag; upload it with Google Play Internal first" >&2
+          if [ "$newest" != "v$VERSION" ]; then
+            echo "v$VERSION is not the newest internal upload; $newest is" >&2
             exit 1
           fi
-          if [ "$tagged" != "$newest" ]; then
-            echo "$tagged is not the newest internal upload; $newest is" >&2
-            exit 1
-          fi
-          echo "- Promoting \`$tagged\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -119,24 +111,3 @@ jobs:
           fi
           ./gradlew --no-daemon :mobile:promoteProductionReleaseArtifact \
             --from-track "$FROM_TRACK" --promote-track production "${rollout[@]}"
-      - name: Summarize
-        env:
-          FROM_TRACK: ${{ inputs.from_track }}
-          ROLLOUT_PERCENT: ${{ inputs.rollout_percent }}
-          SHA: ${{ needs.ref.outputs.sha }}
-          HALT: ${{ inputs.halt }}
-        run: |
-          production="$ROLLOUT_PERCENT%"
-          if [ "$HALT" = true ]; then
-            production=halted
-          fi
-          {
-            echo "### Google Play release"
-            echo
-            echo "| | |"
-            echo "| --- | --- |"
-            echo "| Commit | \`$SHA\` |"
-            echo "| From track | $FROM_TRACK |"
-            echo "| Production rollout | $production |"
-            echo "| Run | [$GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) |"
-          } >> "$GITHUB_STEP_SUMMARY"
