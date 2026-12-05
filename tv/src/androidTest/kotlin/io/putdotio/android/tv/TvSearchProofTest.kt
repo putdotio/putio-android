@@ -63,7 +63,7 @@ class TvSearchProofTest {
 
     @Test
     fun results() {
-        mount(bunnyResults())
+        mount(tideResults())
         type("tide")
         compose.waitUntil(5_000) { hasDescription("Play $BBB_VIDEO") }
         repeat(BBB_VIDEO_DOWNS) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
@@ -83,7 +83,7 @@ class TvSearchProofTest {
 
     @Test
     fun settings() {
-        mount(bunnyResults())
+        mount(tideResults())
         press(KeyEvent.KEYCODE_MENU)
         waitForText("Search settings")
         screenshot("search-settings")
@@ -91,16 +91,16 @@ class TvSearchProofTest {
 
     @Test
     fun recentSearches() {
-        mount(bunnyResults(), recent = listOf("tide", "northbound", "paper satellites"))
+        mount(tideResults(), recent = listOf("tide", "northbound", "paper satellites"))
         compose.waitUntil(5_000) { hasDescription("Search again for northbound") }
         repeat(2) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
-        compose.waitUntil(5_000) { isFocused("Search again for bunny") }
+        compose.waitUntil(5_000) { isFocused("Search again for tide") }
         screenshot("search-recent")
     }
 
     @Test
     fun itemActions() {
-        mount(bunnyResults())
+        mount(tideResults())
         type("tide")
         compose.waitUntil(5_000) { hasDescription("Play $BBB_VIDEO") }
         repeat(BBB_VIDEO_DOWNS) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
@@ -110,7 +110,7 @@ class TvSearchProofTest {
         screenshot("search-item-actions")
     }
 
-    private fun bunnyResults(): List<FilesItem> {
+    private fun tideResults(): List<FilesItem> {
         val root = FilesFolder.Root.id
         val bbb = FilesItemId(BBB_ID)
         return listOf(
