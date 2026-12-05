@@ -26,10 +26,6 @@
   <img src="./mobile/src/main/play/listings/en-US/graphics/tv-screenshots/1.png" width="49%" alt="Files on Android TV">
 </p>
 
-<p align="center">
-  <sub>Sintel © copyright Blender Foundation | durian.blender.org</sub>
-</p>
-
 ## Install
 
 Get the app from [Google Play](https://play.google.com/store/apps/details?id=io.put.putio).
