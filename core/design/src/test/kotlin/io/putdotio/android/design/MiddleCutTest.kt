@@ -9,7 +9,7 @@ class MiddleCutTest {
 
     @Test
     fun aNameThatFitsStaysWhole() {
-        assertEquals("Sintel.mkv", cut("Sintel.mkv", 10))
+        assertEquals("Northbound.mkv", cut("Northbound.mkv", 10))
     }
 
     @Test

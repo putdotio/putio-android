@@ -93,12 +93,12 @@ class SearchTotalTest {
     fun subtitlesCountOnlyOnceEveryPageHasLoaded() =
         runTest(StandardTestDispatcher()) {
             val repository = FakeSearchRepository(
-                search = { _, _ -> page(40, cursor = "next", item(1L, "Sintel.srt"), item(2L, "Sintel.mkv")) },
-                next = { page(40, cursor = null, item(3L, "Sintel.vtt")) },
+                search = { _, _ -> page(40, cursor = "next", item(1L, "Northbound.srt"), item(2L, "Northbound.mkv")) },
+                next = { page(40, cursor = null, item(3L, "Northbound.vtt")) },
             )
             searchController(repository).use { controller ->
                 controller.filter = SearchFilter.Subtitles
-                controller.updateQuery("sintel")
+                controller.updateQuery("northbound")
                 controller.submit()
                 advanceUntilIdle()
                 assertNull(controller.ready().total)

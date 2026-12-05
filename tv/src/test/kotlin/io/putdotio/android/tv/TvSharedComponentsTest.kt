@@ -243,7 +243,7 @@ class TvSharedComponentsTest {
         const val FRAME_MILLIS = 16L
         const val HALF_SECOND_MILLIS = 500L
         const val LIST_ROW = "list-row"
-        const val ROW_TITLE = "Sintel.2010.1080p.mkv"
+        const val ROW_TITLE = "Northbound.2019.1080p.mkv"
         const val ROW_META = "1.1 GB"
         const val LONG_NAME = "Blue.Lights.S04E01.The.Very.Long.Episode.Title.1080p.WEB.H264-ORGANiC.mkv"
         val CUT_WIDTH = 360.dp

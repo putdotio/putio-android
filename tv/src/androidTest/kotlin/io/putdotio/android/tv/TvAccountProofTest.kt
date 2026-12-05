@@ -230,7 +230,7 @@ class TvAccountProofTest {
         val dependencies = tvProofDependencies(
             listings = mapOf(
                 FilesFolder.Root.id to FilesPage(
-                    listOf(proofItem(10, "Big Buck Bunny", PutioFileType.FOLDER, FilesFolder.Root.id)),
+                    listOf(proofItem(10, "Low Tide", PutioFileType.FOLDER, FilesFolder.Root.id)),
                     null,
                 ),
             ),
@@ -337,7 +337,7 @@ class TvAccountProofTest {
         val TRASH = listOf(
             trashed(1, TRASHED_VIDEO, PutioFileType.VIDEO, 1_400_000_000L, daysLeft = 12),
             trashed(2, "Old downloads", PutioFileType.FOLDER, 1_200_000_000L, daysLeft = 9),
-            trashed(3, "Big Buck Bunny.en.srt", PutioFileType.TEXT, 140L, daysLeft = 2),
+            trashed(3, "Low Tide.en.srt", PutioFileType.TEXT, 140L, daysLeft = 2),
         )
 
         fun trashed(id: Long, name: String, type: PutioFileType, bytes: Long, daysLeft: Long): TrashItem {

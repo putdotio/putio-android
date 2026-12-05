@@ -212,7 +212,7 @@ class MobileDownloadsProgressProofTest {
     private companion object {
         const val USER_ID = 900_001L
         val FILE_ID = FilesItemId(4_242L)
-        const val FILE_NAME = "Sintel — progress proof.mp4"
+        const val FILE_NAME = "Northbound — progress proof.mp4"
         const val DATABASE = "downloads-progress-proof.db"
         const val PREFERENCES = "downloads-progress-proof"
         const val SEED = 186

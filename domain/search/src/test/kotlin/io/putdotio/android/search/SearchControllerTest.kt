@@ -350,23 +350,23 @@ class SearchControllerTest {
                         error("A filtered search names its filter")
 
                     override suspend fun search(term: SearchTerm, filter: SearchFilter): PutioResult<SearchPage> =
-                        success(item(1L, "Sintel.mkv"), folder(2L, "Sintel.srt"), cursor = "next")
+                        success(item(1L, "Northbound.mkv"), folder(2L, "Northbound.srt"), cursor = "next")
 
                     override suspend fun loadNextPage(cursor: FilesCursor): PutioResult<SearchPage> =
-                        success(item(3L, "Sintel.en.SRT"), item(4L, "Sintel.vtt"), item(5L, "Sintel.nfo"))
+                        success(item(3L, "Northbound.en.SRT"), item(4L, "Northbound.vtt"), item(5L, "Northbound.nfo"))
                 }
             val controller = controller(repository)
 
             controller.use {
                 controller.filter = SearchFilter.Subtitles
-                controller.updateQuery("sintel")
+                controller.updateQuery("northbound")
                 controller.submit()
                 assertTrue(controller.awaitContent<SearchContent.Empty>().paging is SearchPaging.Available)
                 yield()
                 assertTrue(controller.loadNextPage())
 
                 val ready = controller.awaitContent<SearchContent.Ready>()
-                assertEquals(listOf("Sintel.en.SRT", "Sintel.vtt"), ready.items.map(FilesItem::name))
+                assertEquals(listOf("Northbound.en.SRT", "Northbound.vtt"), ready.items.map(FilesItem::name))
             }
         }
 

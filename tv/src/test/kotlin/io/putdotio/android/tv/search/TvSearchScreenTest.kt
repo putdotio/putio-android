@@ -118,7 +118,7 @@ class TvSearchScreenTest {
                     SearchContent.Ready(
                         SearchTerm("tears"),
                         listOf(
-                            item(1, "Tears of Steel.webm", PutioFileType.VIDEO),
+                            item(1, "Paper Satellites.webm", PutioFileType.VIDEO),
                             item(2, "tears", PutioFileType.FOLDER),
                         ),
                         SearchPaging.Available(FilesCursor("c1")),
@@ -138,13 +138,13 @@ class TvSearchScreenTest {
         compose.onNodeWithContentDescription("Open tears").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionDown)
         }
-        compose.onNodeWithContentDescription("Play Tears of Steel.webm").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Play Paper Satellites.webm").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionDown)
         }
-        compose.onNodeWithContentDescription("Play Tears of Steel.webm").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Play Paper Satellites.webm").assertIsFocused().performKeyInput {
             pressCenter()
         }
-        assertEquals(listOf("next", "open:Tears of Steel.webm"), log)
+        assertEquals(listOf("next", "open:Paper Satellites.webm"), log)
     }
 
     @Test
@@ -303,7 +303,7 @@ class TvSearchScreenTest {
 
     @Test
     fun longPressOnAChipRemovesItAndFocusStaysOnTheChips() {
-        var recent by mutableStateOf(listOf(SearchTerm("tears"), SearchTerm("sintel")))
+        var recent by mutableStateOf(listOf(SearchTerm("tears"), SearchTerm("northbound")))
         val removing = TvSearchActions(
             onQueryChanged = {}, onSubmit = {}, onResult = {}, onNextPage = {}, onRetry = {},
             recent = TvRecentSearchActions(
@@ -326,9 +326,9 @@ class TvSearchScreenTest {
         compose.onAllNodesWithContentDescription("Search again for tears").assertCountEquals(0)
         assertEquals(listOf("edit:Remove(term=SearchTerm(value=tears))"), log)
 
-        compose.onNodeWithContentDescription("Search again for sintel").assertIsFocused()
+        compose.onNodeWithContentDescription("Search again for northbound").assertIsFocused()
             .performSemanticsAction(SemanticsActions.OnLongClick)
-        compose.onAllNodesWithContentDescription("Search again for sintel").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Search again for northbound").assertCountEquals(0)
         compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).assertIsFocused()
     }
 
@@ -358,7 +358,7 @@ class TvSearchScreenTest {
     @Test
     fun aChipReplayRewritesTheFieldAndAStaleQueryDoesNotOverwriteTyping() {
         var state by mutableStateOf(
-            searchState(SearchContent.Idle, recent = listOf(SearchTerm("sintel"), SearchTerm("Tears Of Steel"))),
+            searchState(SearchContent.Idle, recent = listOf(SearchTerm("northbound"), SearchTerm("Paper Satellites"))),
         )
         show(state = { state })
         compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).requestFocus()
@@ -366,15 +366,15 @@ class TvSearchScreenTest {
             pressKey(Key.DirectionDown)
             pressKey(Key.DirectionDown)
         }
-        compose.onNodeWithContentDescription("Search again for sintel").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Search again for northbound").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionRight)
         }
-        compose.onNodeWithContentDescription("Search again for Tears Of Steel").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Search again for Paper Satellites").assertIsFocused().performKeyInput {
             pressCenter()
         }
-        compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).assert(hasText("Tears Of Steel"))
-        assertEquals(listOf("recent:Tears Of Steel"), log)
-        state = searchState(SearchContent.Idle, recent = state.recentTerms, query = "Tears Of Steel")
+        compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).assert(hasText("Paper Satellites"))
+        assertEquals(listOf("recent:Paper Satellites"), log)
+        state = searchState(SearchContent.Idle, recent = state.recentTerms, query = "Paper Satellites")
 
         compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).requestFocus()
         compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).performTextInput("!")
@@ -382,13 +382,13 @@ class TvSearchScreenTest {
             pressKey(Key.DirectionDown)
             pressKey(Key.DirectionDown)
         }
-        compose.onNodeWithContentDescription("Search again for sintel").assertIsFocused()
-        state = searchState(SearchContent.Idle, recent = state.recentTerms, query = "Tears Of Steel")
-        compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).assert(hasText("Tears Of Steel!"))
-        assertEquals(listOf("recent:Tears Of Steel", "query:Tears Of Steel!"), log)
+        compose.onNodeWithContentDescription("Search again for northbound").assertIsFocused()
+        state = searchState(SearchContent.Idle, recent = state.recentTerms, query = "Paper Satellites")
+        compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).assert(hasText("Paper Satellites!"))
+        assertEquals(listOf("recent:Paper Satellites", "query:Paper Satellites!"), log)
 
-        state = searchState(SearchContent.Idle, recent = state.recentTerms, query = "Tears Of Steel!")
-        compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).assert(hasText("Tears Of Steel!"))
+        state = searchState(SearchContent.Idle, recent = state.recentTerms, query = "Paper Satellites!")
+        compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).assert(hasText("Paper Satellites!"))
     }
 
     @Test
@@ -505,20 +505,20 @@ class TvSearchScreenTest {
                     SearchContent.Ready(
                         SearchTerm("bunny"),
                         listOf(
-                            item(1, "Big Buck Bunny.mp4", PutioFileType.VIDEO).copy(parentId = folder),
-                            item(2, "Big Buck Bunny", PutioFileType.FOLDER),
-                            item(3, "Big Buck Bunny.en.srt", PutioFileType.TEXT).copy(parentId = folder),
+                            item(1, "Low Tide.mp4", PutioFileType.VIDEO).copy(parentId = folder),
+                            item(2, "Low Tide", PutioFileType.FOLDER),
+                            item(3, "Low Tide.en.srt", PutioFileType.TEXT).copy(parentId = folder),
                         ),
                         SearchPaging.Complete,
                     ),
                     query = "bunny",
                 )
             },
-            folderNames = mapOf(folder to "Big Buck Bunny"),
+            folderNames = mapOf(folder to "Low Tide"),
         )
         compose.onNode(hasText("All") and isSelected()).assertIsDisplayed()
-        compose.onNodeWithText("Big Buck Bunny.en.srt").assertIsDisplayed()
-        compose.onAllNodesWithText("Big Buck Bunny", useUnmergedTree = true).assertCountEquals(4)
+        compose.onNodeWithText("Low Tide.en.srt").assertIsDisplayed()
+        compose.onAllNodesWithText("Low Tide", useUnmergedTree = true).assertCountEquals(4)
         compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).requestFocus()
         compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNode(hasText("All") and hasClickAction()).assertIsFocused().performKeyInput {
@@ -537,7 +537,7 @@ class TvSearchScreenTest {
                     SearchContent.Ready(
                         SearchTerm("bunny"),
                         listOf(
-                            item(1, "Big Buck Bunny.mp4", PutioFileType.VIDEO)
+                            item(1, "Low Tide.mp4", PutioFileType.VIDEO)
                                 .copy(playback = FilesPlaybackProgress(190.0, 634.0)),
                         ),
                         SearchPaging.Complete,
@@ -551,12 +551,12 @@ class TvSearchScreenTest {
             pressKey(Key.DirectionDown)
             pressKey(Key.DirectionDown)
         }
-        compose.onNodeWithContentDescription("Play Big Buck Bunny.mp4").assertIsFocused().performKeyInput {
+        compose.onNodeWithContentDescription("Play Low Tide.mp4").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionRight)
         }
         compose.onNodeWithTag(TV_FILES_DETAIL_PRIMARY_TAG).assertIsFocused().performKeyInput { pressCenter() }
         compose.onNodeWithText("10:34", substring = true).assertIsDisplayed()
-        assertEquals(listOf("play:Big Buck Bunny.mp4:Resume"), log)
+        assertEquals(listOf("play:Low Tide.mp4:Resume"), log)
     }
 
     @Test

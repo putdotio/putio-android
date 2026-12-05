@@ -48,7 +48,7 @@ class TvPlayerConversionTest {
         )
         var resolutions = 0
         val controller = PlaybackController(
-            PlaybackTarget(FilesItemId(9), "Sintel.mp4", PlaybackMediaType.VIDEO),
+            PlaybackTarget(FilesItemId(9), "Northbound.mp4", PlaybackMediaType.VIDEO),
             object : PlaybackRepository {
                 override suspend fun resolve(
                     target: PlaybackTarget,
@@ -96,7 +96,7 @@ class TvPlayerConversionTest {
         val answers = ArrayDeque(listOf(queued, queued, queued, PlaybackResolution.Ready(source())))
         var resolutions = 0
         val controller = PlaybackController(
-            PlaybackTarget(FilesItemId(9), "Sintel.mp4", PlaybackMediaType.VIDEO),
+            PlaybackTarget(FilesItemId(9), "Northbound.mp4", PlaybackMediaType.VIDEO),
             object : PlaybackRepository {
                 override suspend fun resolve(
                     target: PlaybackTarget,

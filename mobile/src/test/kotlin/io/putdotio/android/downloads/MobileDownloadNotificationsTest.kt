@@ -68,7 +68,7 @@ class MobileDownloadNotificationsTest {
     @Before
     fun seedRows() = runBlocking {
         val store = MobileDownloadStore(context, USER)
-        store.upsert(row(10L, "Sintel.mkv"))
+        store.upsert(row(10L, "Northbound.mkv"))
         store.upsert(row(11L, "Tears.mkv"))
         store.upsert(row(12L, "Leaving.mkv").copy(removing = true))
     }
@@ -89,7 +89,7 @@ class MobileDownloadNotificationsTest {
         val posted = shadowOf(manager).allNotifications
         assertEquals(2, posted.size)
         val finished = posted.single { it.extras.getString(Notification.EXTRA_TITLE) == "Download finished" }
-        assertEquals("Sintel.mkv", finished.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals("Northbound.mkv", finished.extras.getString(Notification.EXTRA_TEXT))
         assertEquals(Notification.VISIBILITY_PRIVATE, finished.visibility)
         assertEquals(null, finished.publicVersion.extras.getString(Notification.EXTRA_TEXT))
         val opened = shadowOf(finished.contentIntent).savedIntent
@@ -142,7 +142,7 @@ class MobileDownloadNotificationsTest {
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val original = DownloadArtifact.ORIGINAL_HLS
         val store = MobileDownloadStore(context, USER)
-        store.upsert(row(13L, "Spring.mp4").copy(artifact = original))
+        store.upsert(row(13L, "Orbit.mp4").copy(artifact = original))
         store.upsert(row(14L, "Summer.mp4").copy(artifact = original, removing = true))
         val listener = MobileDownloadNotifications(
             context,
@@ -249,7 +249,7 @@ class MobileDownloadNotificationsTest {
             listOf(
                 running(10L, "Blue.Lights.S04E02.mkv", percent = 30f),
                 running(11L, "Tears.mkv", percent = 54f),
-                download(12L, Download.STATE_QUEUED, name = "Sintel.mkv"),
+                download(12L, Download.STATE_QUEUED, name = "Northbound.mkv"),
                 download(13L, Download.STATE_STOPPED, stopReason = MobileDownloadEngine.STOP_REASON_PAUSED),
                 download(20L, Download.STATE_STOPPED, OTHER, stopReason = MobileDownloadEngine.STOP_REASON_OTHER_USER),
                 download(14L, Download.STATE_REMOVING),
@@ -285,7 +285,7 @@ class MobileDownloadNotificationsTest {
         val waiting = downloadProgressNotification(
             context,
             "downloads",
-            listOf(download(10L, Download.STATE_QUEUED, name = "Sintel.mkv")),
+            listOf(download(10L, Download.STATE_QUEUED, name = "Northbound.mkv")),
             Requirements.NETWORK,
         )
 
@@ -300,7 +300,7 @@ class MobileDownloadNotificationsTest {
             context,
             "downloads",
             listOf(
-                download(14L, Download.STATE_REMOVING, name = "Sintel.mkv"),
+                download(14L, Download.STATE_REMOVING, name = "Northbound.mkv"),
                 download(13L, Download.STATE_STOPPED, stopReason = MobileDownloadEngine.STOP_REASON_PAUSED),
             ),
             0,
@@ -437,7 +437,7 @@ class MobileDownloadNotificationsTest {
     fun coldFallbackDoesNotRestartARowMarkedRemovingBeforeMainRuns() = runBlocking {
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val store = MobileDownloadStore(downloadPreferences(context), "user-$USER", Dispatchers.Unconfined)
-        store.upsert(row(15L, "Spring.mp4").copy(artifact = DownloadArtifact.ORIGINAL_HLS))
+        store.upsert(row(15L, "Orbit.mp4").copy(artifact = DownloadArtifact.ORIGINAL_HLS))
         MobileDownloadStore.clearSharedForTest(context)
         val entering = CountDownLatch(1)
         val release = CountDownLatch(1)

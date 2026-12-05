@@ -693,7 +693,7 @@ class TvPlayerOptionsTest {
 
     private fun readyState(
         fileId: Long = 9L,
-        name: String = "Sintel.mp4",
+        name: String = "Northbound.mp4",
         resumePositionMillis: Long? = null,
         durationSeconds: Double? = null,
         subtitlesHidden: Boolean = false,

@@ -44,7 +44,7 @@ class TvOriginalFallbackTest {
     private val players = mutableListOf<FakePlayer>()
     private val asked = mutableListOf<Boolean>()
     private val controller = PlaybackController(
-        PlaybackTarget(FilesItemId(9), "Sintel.mkv", PlaybackMediaType.VIDEO),
+        PlaybackTarget(FilesItemId(9), "Northbound.mkv", PlaybackMediaType.VIDEO),
         object : PlaybackRepository {
 
             override suspend fun resolve(

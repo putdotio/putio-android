@@ -228,7 +228,7 @@ class DownloadReplacementTest {
             format = "srt",
             language = "English",
             languageCode = "eng",
-            name = "Sintel.en.srt",
+            name = "Northbound.en.srt",
             source = "opensubtitles",
         )
         val FRENCH = ENGLISH.copy(key = "fr-key", url = "https://api.put.io/v2/files/11/subtitles/fr-key")

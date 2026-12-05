@@ -69,28 +69,28 @@ class TvFilesScreenTest {
         compose.showFiles(
             state = {
                 ready(
-                    item(1, "tears_of_steel", PutioFileType.FOLDER, sizeBytes = 544_890_000),
+                    item(1, "paper_satellites", PutioFileType.FOLDER, sizeBytes = 544_890_000),
                     item(
                         2,
-                        "Tears of Steel.webm",
+                        "Paper Satellites.webm",
                         PutioFileType.VIDEO,
                         playback = FilesPlaybackProgress(1.0, null),
                     ),
                     item(3, "notes.txt", PutioFileType.TEXT, sizeBytes = 1_137),
-                    item(4, "Sintel.mkv", PutioFileType.VIDEO, playback = FilesPlaybackProgress(243.0, 888.0)),
+                    item(4, "Northbound.mkv", PutioFileType.VIDEO, playback = FilesPlaybackProgress(243.0, 888.0)),
                 )
             },
             onEvent = { events += it; true },
         )
 
         compose.onNodeWithText("Your files").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Open tears_of_steel").assertIsFocused()
+        compose.onNodeWithContentDescription("Open paper_satellites").assertIsFocused()
         compose.onNodeWithContentDescription("Played", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("Started", useUnmergedTree = true).assertIsDisplayed()
         compose.onAllNodesWithText("33%", substring = true).assertCountEquals(0)
         compose.onNodeWithText("1.1 kB").assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("Open tears_of_steel").performKeyInput { pressCenter() }
+        compose.onNodeWithContentDescription("Open paper_satellites").performKeyInput { pressCenter() }
         assertEquals(listOf<FilesBrowserEvent>(FilesBrowserEvent.OpenFolder(FilesItemId(1))), events)
     }
 
@@ -392,8 +392,8 @@ class TvFilesScreenTest {
         compose.setTvContent {
             TvFilesScreen(
                 state = ready(
-                    item(1, "Big Buck Bunny", PutioFileType.FOLDER, sizeBytes = 276_000_000),
-                    item(2, "Sintel.2010.1080p.mkv", PutioFileType.VIDEO),
+                    item(1, "Low Tide", PutioFileType.FOLDER, sizeBytes = 276_000_000),
+                    item(2, "Northbound.2019.1080p.mkv", PutioFileType.VIDEO),
                 ),
                 onEvent = { events += it; true },
                 onPlayMedia = {},
@@ -402,15 +402,15 @@ class TvFilesScreenTest {
             )
         }
         compose.waitForMeta("3 items · 276 MB · ")
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").performKeyInput { pressKey(Key.DirectionRight) }
+        compose.onNodeWithContentDescription("Open Low Tide").performKeyInput { pressKey(Key.DirectionRight) }
         compose.onNode(hasText("Open") and hasClickAction()).assertIsFocused().performKeyInput {
             pressCenter()
             pressKey(Key.DirectionLeft)
         }
         assertEquals(listOf<FilesBrowserEvent>(FilesBrowserEvent.OpenFolder(FilesItemId(1))), events)
 
-        compose.onNodeWithContentDescription("Open Big Buck Bunny").performKeyInput { pressKey(Key.DirectionDown) }
-        compose.onNodeWithContentDescription("Play Sintel.2010.1080p.mkv").performKeyInput {
+        compose.onNodeWithContentDescription("Open Low Tide").performKeyInput { pressKey(Key.DirectionDown) }
+        compose.onNodeWithContentDescription("Play Northbound.2019.1080p.mkv").performKeyInput {
             pressKey(Key.DirectionRight)
         }
         compose.onNode(hasText("Play") and hasClickAction()).assertIsFocused().performKeyInput { pressCenter() }
@@ -427,8 +427,8 @@ class TvFilesScreenTest {
         compose.setTvContent {
             TvFilesScreen(
                 state = ready(
-                    item(1, "Big Buck Bunny.mp4", PutioFileType.VIDEO),
-                    item(2, "Sintel.2010.1080p.mkv", PutioFileType.VIDEO),
+                    item(1, "Low Tide.mp4", PutioFileType.VIDEO),
+                    item(2, "Northbound.2019.1080p.mkv", PutioFileType.VIDEO),
                 ),
                 onEvent = { true },
                 onPlayMedia = {},
@@ -441,7 +441,7 @@ class TvFilesScreenTest {
             )
         }
         compose.waitUntil(5_000) { compose.onAllNodesWithText("English · 1 file").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("Play Big Buck Bunny.mp4").performKeyInput {
+        compose.onNodeWithContentDescription("Play Low Tide.mp4").performKeyInput {
             pressKey(Key.DirectionDown)
         }
         compose.waitUntil(5_000) { compose.onAllNodesWithText("English, Turkish").fetchSemanticsNodes().isNotEmpty() }
@@ -554,7 +554,7 @@ class TvFilesScreenTest {
         var size by mutableStateOf(276_000_000L)
         compose.setTvContent {
             TvFilesScreen(
-                state = ready(item(1, "Big Buck Bunny", PutioFileType.FOLDER, sizeBytes = size)),
+                state = ready(item(1, "Low Tide", PutioFileType.FOLDER, sizeBytes = size)),
                 onEvent = { true },
                 onPlayMedia = {},
                 detailSources = remember { TvFilesDetailSources(folderCounts = counts) },
@@ -595,7 +595,7 @@ class TvFilesScreenTest {
     fun aFolderCountIsReadAgainAfterAReloadReturnsTheSameRows() {
         var reads = 0
         val counts = FilesFolderCounts { PutioResult.Success(++reads) }
-        val rows = listOf(item(1, "Big Buck Bunny", PutioFileType.FOLDER, sizeBytes = 276_000_000L))
+        val rows = listOf(item(1, "Low Tide", PutioFileType.FOLDER, sizeBytes = 276_000_000L))
         var operation by mutableStateOf<FilesFolderOperation>(FilesFolderOperation.Idle)
         compose.setTvContent {
             TvFilesScreen(

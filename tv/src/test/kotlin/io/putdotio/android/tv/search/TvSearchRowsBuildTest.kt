@@ -63,7 +63,7 @@ class TvSearchRowsBuildTest {
         val build = StandardTestDispatcher()
         val ready = SearchContent.Ready(
             SearchTerm("tears"),
-            listOf(item(1, "Tears of Steel.webm", PutioFileType.VIDEO)),
+            listOf(item(1, "Paper Satellites.webm", PutioFileType.VIDEO)),
             SearchPaging.Complete,
         )
         showBuilding(build) { searchState(ready, query = "tears") }
@@ -72,11 +72,11 @@ class TvSearchRowsBuildTest {
             pressKey(Key.DirectionDown)
             pressKey(Key.DirectionDown)
         }
-        compose.onNodeWithContentDescription("Play Tears of Steel.webm").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Play Paper Satellites.webm").assertDoesNotExist()
         compose.onNode(hasContentDescription("Loading") and isFocused()).assertExists()
 
         compose.runOnIdle { build.scheduler.advanceUntilIdle() }
-        compose.onNodeWithContentDescription("Play Tears of Steel.webm").assertIsFocused()
+        compose.onNodeWithContentDescription("Play Paper Satellites.webm").assertIsFocused()
     }
 
     @Test

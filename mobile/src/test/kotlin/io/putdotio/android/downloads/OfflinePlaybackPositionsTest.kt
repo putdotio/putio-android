@@ -42,8 +42,8 @@ class OfflinePlaybackPositionsTest {
     private val remote = FakePositionRemote().apply { positions[FILE] = 100.0 }
     private var signedIn: Long? = USER
     private val synced = mutableListOf<Pair<Long, Double>>()
-    private val sintel = DownloadEntry(
-        FilesItemId(FILE), "Sintel.mkv", PutioFileType.VIDEO, DownloadArtifact.HLS, DownloadStatus.Completed(1L),
+    private val northbound = DownloadEntry(
+        FilesItemId(FILE), "Northbound.mkv", PutioFileType.VIDEO, DownloadArtifact.HLS, DownloadStatus.Completed(1L),
         createdAt = 1L, startFromSeconds = 100.0,
     )
 
@@ -56,11 +56,11 @@ class OfflinePlaybackPositionsTest {
     fun offlinePlaybackResumesFromWhatItPlayedAndSyncsThatOncePutioAnswers() = runTest {
         remote.online = false
         val positions = positions(backgroundScope)
-        assertEquals(100.0, positions.resumePosition(USER, sintel), 0.0)
+        assertEquals(100.0, positions.resumePosition(USER, northbound), 0.0)
         positions.afterWrite(USER, FILE, 250.0, NetworkFailure)
 
         val restored = positions(backgroundScope)
-        assertEquals(250.0, restored.resumePosition(USER, sintel), 0.0)
+        assertEquals(250.0, restored.resumePosition(USER, northbound), 0.0)
         remote.online = true
         restored.syncNow(USER)
 
@@ -80,7 +80,7 @@ class OfflinePlaybackPositionsTest {
 
         assertTrue(remote.writes.isEmpty())
         assertTrue(positions.store(USER).pending().isEmpty())
-        assertEquals(900.0, positions.resumePosition(USER, sintel), 0.0)
+        assertEquals(900.0, positions.resumePosition(USER, northbound), 0.0)
     }
 
     @Test
@@ -224,7 +224,7 @@ class OfflinePlaybackPositionsTest {
             scope = backgroundScope,
             onSynced = { fileId, seconds -> synced += fileId to seconds },
         )
-        positions.resumePosition(USER, sintel)
+        positions.resumePosition(USER, northbound)
         positions.afterWrite(USER, FILE, 250.0, PlaybackRepositoryResult.Failure(AuthenticationFailure))
         assertEquals(250.0, positions.store(USER).pending(FILE)?.seconds)
 
@@ -248,7 +248,7 @@ class OfflinePlaybackPositionsTest {
         positions.syncNow(USER)
         assertNull(positions.store(USER).pending(FILE))
 
-        positions.resumePosition(USER, sintel)
+        positions.resumePosition(USER, northbound)
         positions.afterWrite(USER, FILE, 300.0, NetworkFailure)
         remote.readFailure = PlaybackFailure.Putio(PutioFailure.AccessDenied(PutioConfigurationException("denied")))
         positions.syncNow(USER)
@@ -312,7 +312,7 @@ class OfflinePlaybackPositionsTest {
         val positions = OfflinePlaybackPositions(countingPrefs, { signedIn }, remote, this)
 
         positions.afterWrite(USER, FILE, 260.0, NetworkFailure)
-        assertEquals(260.0, positions.resumePosition(USER, sintel), 0.0)
+        assertEquals(260.0, positions.resumePosition(USER, northbound), 0.0)
 
         assertFalse(readOnMain)
         assertEquals(260.0, positions.store(USER).pending(FILE)?.seconds)
@@ -344,7 +344,7 @@ class OfflinePlaybackPositionsTest {
     private suspend fun TestScope.playedOffline(): OfflinePlaybackPositions {
         remote.online = false
         val positions = positions(backgroundScope)
-        positions.resumePosition(USER, sintel)
+        positions.resumePosition(USER, northbound)
         positions.afterWrite(USER, FILE, 250.0, NetworkFailure)
         return positions
     }

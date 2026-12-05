@@ -104,6 +104,6 @@ class TvPlayerSafeAreaTest {
 
     private companion object {
         const val SETTLE_MILLIS = 50L
-        const val TITLE = "Sintel.mp4"
+        const val TITLE = "Northbound.mp4"
     }
 }

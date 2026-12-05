@@ -74,11 +74,11 @@ class TvHomeProofTest {
     @Test
     fun home() {
         mount(entries = CONTINUE_WATCHING, pins = PINNED.map { it.id })
-        compose.waitUntil(5_000) { hasText("Big Buck Bunny") }
+        compose.waitUntil(5_000) { hasText("Low Tide") }
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        compose.waitUntil(5_000) { isFocused("Big Buck Bunny") }
+        compose.waitUntil(5_000) { isFocused("Low Tide") }
         screenshot("androidtv-rde2-02-home")
     }
 
@@ -233,10 +233,10 @@ class TvHomeProofTest {
             ContinueWatchingEntry(FilesItemId(id), name, position, duration, watchedAt)
 
         val CONTINUE_WATCHING = listOf(
-            entry(101, "Tears.of.Steel.2012.1080p.mkv", 411.0, 663.0, 4L),
+            entry(101, "Paper.Satellites.2024.1080p.mkv", 411.0, 663.0, 4L),
             entry(102, "Night.of.the.Living.Dead.1968.mkv", 970.0, 5_390.0, 3L),
-            entry(103, "Sintel.2010.1080p.mkv", 356.0, 891.0, 2L),
-            entry(104, "Cosmos.Laundromat.2015.mkv", 610.0, 735.0, 1L),
+            entry(103, "Northbound.2019.1080p.mkv", 356.0, 891.0, 2L),
+            entry(104, "Meridian.2021.mkv", 610.0, 735.0, 1L),
         )
 
         fun pinned(
@@ -249,7 +249,7 @@ class TvHomeProofTest {
 
         val PINNED = listOf(
             pinned(201, "Series", PutioFileType.FOLDER, 1_210_000_000_000L),
-            pinned(202, "Big Buck Bunny", PutioFileType.FOLDER, 276_000_000L),
+            pinned(202, "Low Tide", PutioFileType.FOLDER, 276_000_000L),
             pinned(203, "Items shared with you", PutioFileType.FOLDER, 0L, PutioFolderType.SHARED_ROOT),
             pinned(204, "FFTT Tree Rings October 23, 2026.mp3", PutioFileType.AUDIO, 48_000_000L),
         )

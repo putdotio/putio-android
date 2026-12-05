@@ -20,7 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DownloadMethodsTest {
-    private val video = DownloadRequest(FilesItemId(7L), "Sintel.mkv", PutioFileType.VIDEO, 1_000L)
+    private val video = DownloadRequest(FilesItemId(7L), "Northbound.mkv", PutioFileType.VIDEO, 1_000L)
     private val tears = video.copy(fileId = FilesItemId(9L), name = "Tears.mkv")
     private val audio = DownloadRequest(FilesItemId(8L), "Track.flac", PutioFileType.AUDIO, 2_000L)
     private val store = FakeDownloadStore()
@@ -62,7 +62,7 @@ class DownloadMethodsTest {
                 format = "srt",
                 language = "English",
                 languageCode = "eng",
-                name = "Sintel.en.srt",
+                name = "Northbound.en.srt",
                 source = "opensubtitles",
             )
             assertEquals(listOf(english), started.getValue(video.fileId).subtitles)
@@ -545,7 +545,7 @@ class DownloadMethodsTest {
             key = "en-key",
             language = "English",
             languageCode = "eng",
-            name = "Sintel.en.srt",
+            name = "Northbound.en.srt",
             source = "opensubtitles",
             url = "https://api.put.io/v2/files/7/subtitles/en-key?oauth_token=download",
         )

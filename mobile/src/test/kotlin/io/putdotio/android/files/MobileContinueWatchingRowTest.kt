@@ -23,7 +23,7 @@ class MobileContinueWatchingRowTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val entry = ContinueWatchingEntry(FilesItemId(7L), "Sintel.mkv", 600.0, 3_000.0, watchedAt = 1L)
+    private val entry = ContinueWatchingEntry(FilesItemId(7L), "Northbound.mkv", 600.0, 3_000.0, watchedAt = 1L)
     private val played = mutableListOf<ContinueWatchingEntry>()
     private val removed = mutableListOf<ContinueWatchingEntry>()
 
@@ -31,11 +31,11 @@ class MobileContinueWatchingRowTest {
     fun aLongPressOffersRemoveAndATapStillPlays() {
         setRow()
 
-        compose.onNodeWithContentDescription("Resume Sintel.mkv", substring = true).performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("Resume Northbound.mkv", substring = true).performTouchInput { longClick() }
         compose.onNodeWithText("Remove from Continue playing").performClick()
         compose.runOnIdle { assertEquals(listOf(entry), removed) }
 
-        compose.onNodeWithContentDescription("Resume Sintel.mkv", substring = true).performClick()
+        compose.onNodeWithContentDescription("Resume Northbound.mkv", substring = true).performClick()
         compose.runOnIdle { assertEquals(listOf(entry), played) }
     }
 
@@ -43,7 +43,7 @@ class MobileContinueWatchingRowTest {
     fun talkBackReachesRemoveAsAnAction() {
         setRow()
 
-        val card = compose.onNodeWithContentDescription("Resume Sintel.mkv", substring = true).fetchSemanticsNode()
+        val card = compose.onNodeWithContentDescription("Resume Northbound.mkv", substring = true).fetchSemanticsNode()
         val remove = card.config[SemanticsActions.CustomActions].single { it.label == "Remove from Continue playing" }
         compose.runOnIdle { remove.action() }
 

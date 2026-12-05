@@ -332,7 +332,7 @@ class TvFilesProofTest {
                         .copy(type = PutioFileType.VIDEO, playback = FilesPlaybackProgress(10.0, 10.0)),
                     file(14, BLUE_LIGHTS, 3_200_000_000, "2026-10-13T09:00:00", root)
                         .copy(type = PutioFileType.VIDEO, playback = FilesPlaybackProgress(1_122.0, 2_989.0)),
-                    file(15, "Sintel.2010.1080p.mkv", 1_100_000_000, "2026-09-09T09:00:00", root)
+                    file(15, "Northbound.2019.1080p.mkv", 1_100_000_000, "2026-09-09T09:00:00", root)
                         .copy(type = PutioFileType.VIDEO, playback = FilesPlaybackProgress(0.0, 888.0)),
                     file(16, "FFTT Tree Rings October 23, 2026.mp3", 48_000_000, "2026-10-23T09:00:00", root)
                         .copy(type = PutioFileType.AUDIO),
@@ -444,9 +444,9 @@ class TvFilesProofTest {
         const val STEP_MILLIS = 400L
         const val SETTLE_MILLIS = 800L
         const val BBB_ID = 10L
-        const val BBB = "Big Buck Bunny"
-        const val BBB_VIDEO = "Big Buck Bunny.mp4"
-        const val SUBTITLES = "Big Buck Bunny.en.srt"
+        const val BBB = "Low Tide"
+        const val BBB_VIDEO = "Low Tide.mp4"
+        const val SUBTITLES = "Low Tide.en.srt"
         const val BLUE_LIGHTS = "Blue.Lights.S04E01.1080p.HDTV.H264-ORGANiC.mkv"
         const val BLUE_LIGHTS_INDEX = 4
         const val BLUE_LIGHTS_ID = 14L

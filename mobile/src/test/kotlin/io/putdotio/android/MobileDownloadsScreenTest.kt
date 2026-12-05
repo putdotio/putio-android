@@ -212,14 +212,14 @@ class MobileDownloadsScreenTest {
     @Test
     fun longPressSelectsAndRemoveAsksAboutExactlyTheSelectedLocalCopies() {
         val state = DownloadsState().withEntries(listOf(
-            row(10L, "Sintel.mkv", DownloadStatus.Completed(1L)),
+            row(10L, "Northbound.mkv", DownloadStatus.Completed(1L)),
             row(11L, "Tears.mkv", DownloadStatus.Completed(1L)),
             row(12L, "Leaving.mkv", DownloadStatus.Completed(1L)),
         ))
         val events = mutableListOf<DownloadsEvent>()
         compose.setBuiltContent { PutioTheme { DownloadsTab(state, { events += it; true }) } }
 
-        compose.onNodeWithText("Sintel.mkv").performTouchInput { longClick() }
+        compose.onNodeWithText("Northbound.mkv").performTouchInput { longClick() }
         compose.onNodeWithText("Tears.mkv").performClick()
         compose.onNodeWithText("2 selected").assertIsDisplayed()
         compose.onNodeWithTag(MOBILE_DOWNLOADS_OVERFLOW_TAG).assertDoesNotExist()
@@ -234,7 +234,7 @@ class MobileDownloadsScreenTest {
     @Test
     fun selectStartsEmptyAndRemoveWaitsForARow() {
         val state = DownloadsState().withEntries(listOf(
-            row(10L, "Sintel.mkv", DownloadStatus.Completed(1L)),
+            row(10L, "Northbound.mkv", DownloadStatus.Completed(1L)),
             row(11L, "Tears.mkv", DownloadStatus.Completed(1L)),
         ))
         val events = mutableListOf<DownloadsEvent>()
@@ -257,15 +257,15 @@ class MobileDownloadsScreenTest {
 
     @Test
     fun aSelectionWhoseRowsAllLeaveEndsAndDoesNotReturnWithThem() {
-        val sintel = row(10L, "Sintel.mkv", DownloadStatus.Completed(1L))
-        var state by mutableStateOf(DownloadsState().withEntries(listOf(sintel)))
+        val northbound = row(10L, "Northbound.mkv", DownloadStatus.Completed(1L))
+        var state by mutableStateOf(DownloadsState().withEntries(listOf(northbound)))
         compose.setBuiltContent { PutioTheme { DownloadsTab(state, { true }) } }
 
-        compose.onNodeWithText("Sintel.mkv").performTouchInput { longClick() }
+        compose.onNodeWithText("Northbound.mkv").performTouchInput { longClick() }
         compose.onNodeWithText("1 selected").assertIsDisplayed()
         state = DownloadsState()
         compose.waitForIdle()
-        state = DownloadsState().withEntries(listOf(sintel))
+        state = DownloadsState().withEntries(listOf(northbound))
 
         compose.onNodeWithText("1 selected").assertDoesNotExist()
         compose.onNodeWithTag(MOBILE_DOWNLOADS_OVERFLOW_TAG).assertIsDisplayed()
@@ -273,8 +273,8 @@ class MobileDownloadsScreenTest {
 
     @Test
     fun aSheetWhoseRowLeavesDoesNotReopenWhenTheFileReturns() {
-        val sintel = row(10L, "Sintel.mkv", DownloadStatus.Queued)
-        var state by mutableStateOf(DownloadsState(focus = FilesItemId(10L)).withEntries(listOf(sintel)))
+        val northbound = row(10L, "Northbound.mkv", DownloadStatus.Queued)
+        var state by mutableStateOf(DownloadsState(focus = FilesItemId(10L)).withEntries(listOf(northbound)))
         compose.setBuiltContent {
             PutioTheme {
                 DownloadsTab(state) { event ->
@@ -287,15 +287,15 @@ class MobileDownloadsScreenTest {
         compose.onNodeWithTag(MOBILE_DOWNLOADS_ITEM_SHEET_TAG).assertIsDisplayed()
         state = DownloadsState()
         compose.waitForIdle()
-        state = DownloadsState().withEntries(listOf(sintel))
+        state = DownloadsState().withEntries(listOf(northbound))
 
         compose.onNodeWithTag(MOBILE_DOWNLOADS_ITEM_SHEET_TAG).assertDoesNotExist()
     }
 
     @Test
     fun aFocusDuringSelectionEndsTheSelectionAndOpensTheSheet() {
-        val sintel = row(10L, "Sintel.mkv", DownloadStatus.Completed(1L))
-        var state by mutableStateOf(DownloadsState().withEntries(listOf(sintel)))
+        val northbound = row(10L, "Northbound.mkv", DownloadStatus.Completed(1L))
+        var state by mutableStateOf(DownloadsState().withEntries(listOf(northbound)))
         compose.setBuiltContent {
             PutioTheme {
                 DownloadsTab(state) { event ->
@@ -305,7 +305,7 @@ class MobileDownloadsScreenTest {
             }
         }
 
-        compose.onNodeWithText("Sintel.mkv").performTouchInput { longClick() }
+        compose.onNodeWithText("Northbound.mkv").performTouchInput { longClick() }
         compose.onNodeWithText("1 selected").assertIsDisplayed()
         state = state.copy(focus = FilesItemId(10L))
 

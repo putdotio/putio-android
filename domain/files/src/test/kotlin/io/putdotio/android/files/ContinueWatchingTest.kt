@@ -20,25 +20,25 @@ class ContinueWatchingTest {
 
     @Test
     fun aSavedPositionOfAnOpenedVideoJoinsNewestFirstAndFinishingRemovesIt() {
-        row.opened(Tears, "Tears.of.Steel.mkv", 734.0)
-        row.opened(Sintel, "Sintel.mkv", 888.0)
+        row.opened(Tears, "Paper.Satellites.mkv", 734.0)
+        row.opened(Northbound, "Northbound.mkv", 888.0)
         row.positionSaved(FilesItemId(99L), 30.0)
         row.positionSaved(Tears, 482.0)
-        row.positionSaved(Sintel, 353.0)
+        row.positionSaved(Northbound, 353.0)
 
-        assertEquals(listOf(Sintel, Tears), row.entries.value.map { it.fileId })
+        assertEquals(listOf(Northbound, Tears), row.entries.value.map { it.fileId })
         assertEquals(252L, row.entries.value.last().remainingSeconds)
         assertEquals(row.entries.value, store.saved)
 
         row.positionSaved(Tears, 698.0)
-        assertEquals(listOf(Sintel), row.entries.value.map { it.fileId })
-        row.positionSaved(Sintel, 0.0)
+        assertEquals(listOf(Northbound), row.entries.value.map { it.fileId })
+        row.positionSaved(Northbound, 0.0)
         assertTrue(row.entries.value.isEmpty())
     }
 
     @Test
     fun aVideoWithoutADurationNeverJoins() {
-        row.opened(Tears, "Tears.of.Steel.mkv", null)
+        row.opened(Tears, "Paper.Satellites.mkv", null)
         row.positionSaved(Tears, 60.0)
 
         assertTrue(row.entries.value.isEmpty())
@@ -56,7 +56,7 @@ class ContinueWatchingTest {
 
     @Test
     fun reconcileDropsGoneAndFinishedFilesKeepsOtherFailuresAndRunsOnce() = runBlocking {
-        listOf(Tears, Sintel, Gone, Flaky).forEach { id ->
+        listOf(Tears, Northbound, Gone, Flaky).forEach { id ->
             row.opened(id, "video-${id.value}.mkv", 600.0)
             row.positionSaved(id, 60.0)
         }
@@ -65,7 +65,7 @@ class ContinueWatchingTest {
             reads++
             when (id) {
                 Tears -> PutioResult.Success(video(Tears, "Tears renamed.mkv", startFrom = 300.0))
-                Sintel -> PutioResult.Success(video(Sintel, "Sintel.mkv", startFrom = 0.0))
+                Northbound -> PutioResult.Success(video(Northbound, "Northbound.mkv", startFrom = 0.0))
                 Gone -> PutioResult.Failure(notFound())
                 else -> PutioResult.Failure(PutioFailure.NetworkUnavailable(IllegalStateException("offline")))
             }
@@ -83,11 +83,11 @@ class ContinueWatchingTest {
 
     @Test
     fun reconcileLeavesANewerSaveAloneAndReturnsARejectedSession() = runBlocking {
-        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.opened(Tears, "Paper.Satellites.mkv", 600.0)
         row.positionSaved(Tears, 60.0)
         val stale = row.reconcile(resolve = { id ->
             row.positionSaved(id, 120.0)
-            PutioResult.Success(video(Tears, "Tears.of.Steel.mkv", startFrom = 0.0))
+            PutioResult.Success(video(Tears, "Paper.Satellites.mkv", startFrom = 0.0))
         })
         assertEquals(null, stale)
         assertEquals(120.0, row.entries.value.single().positionSeconds, 0.0)
@@ -101,7 +101,7 @@ class ContinueWatchingTest {
     fun aServerPositionPastTheThresholdIsMarkedPlayedAndLeaves() = runBlocking {
         var percent = 90
         val row = ContinueWatching(MemoryStore(), clock = { now }, threshold = { PlayedThreshold(percent) })
-        listOf(Tears, Sintel).forEach { id ->
+        listOf(Tears, Northbound).forEach { id ->
             row.opened(id, "video-${id.value}.mkv", 600.0)
             row.positionSaved(id, 60.0)
         }
@@ -113,22 +113,22 @@ class ContinueWatchingTest {
         row.reconcile(resolve) { marked += it; PutioResult.Success(Unit) }
 
         assertEquals(listOf(Tears), marked)
-        assertEquals(listOf(Sintel), row.entries.value.map { it.fileId })
+        assertEquals(listOf(Northbound), row.entries.value.map { it.fileId })
 
         percent = 80
         now += 15 * 60 * 1_000L
         row.reconcile(resolve) { marked += it; PutioResult.Success(Unit) }
-        assertEquals(listOf(Tears, Sintel), marked)
+        assertEquals(listOf(Tears, Northbound), marked)
         assertTrue(row.entries.value.isEmpty())
     }
 
     @Test
     fun aFailedPlayedMarkKeepsTheCardForTheNextReconcile() = runBlocking {
         val row = ContinueWatching(MemoryStore(), clock = { now }, threshold = { PlayedThreshold(90) })
-        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.opened(Tears, "Paper.Satellites.mkv", 600.0)
         row.positionSaved(Tears, 60.0)
 
-        row.reconcile({ PutioResult.Success(video(it, "Tears.of.Steel.mkv", startFrom = 560.0)) }) {
+        row.reconcile({ PutioResult.Success(video(it, "Paper.Satellites.mkv", startFrom = 560.0)) }) {
             PutioResult.Failure(PutioFailure.NetworkUnavailable(java.io.IOException("offline")))
         }
 
@@ -138,11 +138,11 @@ class ContinueWatchingTest {
     @Test
     fun anUnloadedThresholdMarksNothingAndKeepsTheCard() = runBlocking {
         val row = ContinueWatching(MemoryStore(), clock = { now }, threshold = { null })
-        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.opened(Tears, "Paper.Satellites.mkv", 600.0)
         row.positionSaved(Tears, 60.0)
         val marked = mutableListOf<FilesItemId>()
 
-        row.reconcile({ PutioResult.Success(video(it, "Tears.of.Steel.mkv", startFrom = 560.0)) }) {
+        row.reconcile({ PutioResult.Success(video(it, "Paper.Satellites.mkv", startFrom = 560.0)) }) {
             marked += it
             PutioResult.Success(Unit)
         }
@@ -154,38 +154,38 @@ class ContinueWatchingTest {
     @Test
     fun aSaveAtTheChosenThresholdTakesTheCardOff() {
         val row = ContinueWatching(MemoryStore(), clock = { now++ }, threshold = { PlayedThreshold(80) })
-        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.opened(Tears, "Paper.Satellites.mkv", 600.0)
         row.positionSaved(Tears, 470.0)
         assertEquals(listOf(Tears), row.entries.value.map { it.fileId })
 
         row.positionSaved(Tears, 480.0)
         assertTrue(row.entries.value.isEmpty())
 
-        row.opened(Sintel, "Sintel.mp3", 600.0, PutioFileType.AUDIO)
-        row.positionSaved(Sintel, 60.0)
+        row.opened(Northbound, "Northbound.mp3", 600.0, PutioFileType.AUDIO)
+        row.positionSaved(Northbound, 60.0)
         assertEquals(PutioFileType.AUDIO, row.entries.value.single().type)
     }
 
     @Test
     fun aRemovedVideoStaysOffThisDeviceUntilItPlaysHereAgain() = runBlocking {
-        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.opened(Tears, "Paper.Satellites.mkv", 600.0)
         row.positionSaved(Tears, 60.0)
         row.removed(Tears)
         row.positionSaved(Tears, 90.0)
 
         val reopened = ContinueWatching(MemoryStore(store.saved))
-        reopened.reconcile(resolve = { PutioResult.Success(video(Tears, "Tears.of.Steel.mkv", startFrom = 90.0)) })
+        reopened.reconcile(resolve = { PutioResult.Success(video(Tears, "Paper.Satellites.mkv", startFrom = 90.0)) })
         reopened.positionSaved(Tears, 120.0)
         assertTrue(reopened.entries.value.isEmpty())
 
-        reopened.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        reopened.opened(Tears, "Paper.Satellites.mkv", 600.0)
         reopened.positionSaved(Tears, 150.0)
         assertEquals(listOf(Tears), reopened.entries.value.map { it.fileId })
     }
 
     @Test
     fun aSaveAnsweredAfterADeleteLeavesTheCardGone() {
-        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.opened(Tears, "Paper.Satellites.mkv", 600.0)
         row.positionSaved(Tears, 60.0)
         row.removed(Tears)
         row.positionSaved(Tears, 75.0)
@@ -195,12 +195,12 @@ class ContinueWatchingTest {
 
     @Test
     fun aPartlyFinishedBulkDeleteTakesOnlyTheVideosItRemoved() {
-        listOf(Tears, Sintel, Flaky).forEach { id ->
+        listOf(Tears, Northbound, Flaky).forEach { id ->
             row.opened(id, "video-${id.value}.mkv", 600.0)
             row.positionSaved(id, 60.0)
         }
         val partly = deleted(1L, Tears).copy(
-            intent = FilesFolderOperationIntent.Delete(listOf(Tears, Sintel, Flaky), FilesDeleteMode.TRASH),
+            intent = FilesFolderOperationIntent.Delete(listOf(Tears, Northbound, Flaky), FilesDeleteMode.TRASH),
             status = FilesDeleteStatus.STILL_PRESENT,
             remainingIds = setOf(Flaky),
         )
@@ -211,7 +211,7 @@ class ContinueWatchingTest {
 
     @Test
     fun aDeletedFolderTakesTheVideosPutioNoLongerHas() = runBlocking {
-        listOf(Tears, Sintel, Flaky).forEach { id ->
+        listOf(Tears, Northbound, Flaky).forEach { id ->
             row.opened(id, "video-${id.value}.mkv", 600.0)
             row.positionSaved(id, 60.0)
         }
@@ -231,10 +231,10 @@ class ContinueWatchingTest {
         val folder = deleted(2L, Folder)
         row.removed(listOf(video, folder))
         settle()
-        assertEquals(listOf(Tears, Sintel), reads.sortedBy { it.value })
-        assertEquals(listOf(Sintel), row.entries.value.map { it.fileId })
+        assertEquals(listOf(Tears, Northbound), reads.sortedBy { it.value })
+        assertEquals(listOf(Northbound), row.entries.value.map { it.fileId })
         row.positionSaved(Tears, 90.0)
-        assertEquals(listOf(Sintel), row.entries.value.map { it.fileId })
+        assertEquals(listOf(Northbound), row.entries.value.map { it.fileId })
 
         row.removed(listOf(video, folder))
         settle()
@@ -250,7 +250,7 @@ class ContinueWatchingTest {
 
     @Test
     fun aFileGoneDuringItsReadLeavesEvenIfASaveArrivedMeanwhile() = runBlocking {
-        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.opened(Tears, "Paper.Satellites.mkv", 600.0)
         row.positionSaved(Tears, 60.0)
 
         row.reconcile(resolve = { id ->
@@ -263,7 +263,7 @@ class ContinueWatchingTest {
 
     @Test
     fun aClosedRowWritesNothing() {
-        row.opened(Tears, "Tears.of.Steel.mkv", 600.0)
+        row.opened(Tears, "Paper.Satellites.mkv", 600.0)
         row.close()
         row.positionSaved(Tears, 60.0)
 
@@ -273,7 +273,7 @@ class ContinueWatchingTest {
 
     @Test
     fun startsFromWhatTheStoreKept() {
-        val kept = ContinueWatchingEntry(Tears, "Tears.of.Steel.mkv", 60.0, 600.0, watchedAt = 5L)
+        val kept = ContinueWatchingEntry(Tears, "Paper.Satellites.mkv", 60.0, 600.0, watchedAt = 5L)
         val restored = ContinueWatching(MemoryStore(listOf(kept)))
 
         assertEquals(listOf(kept), restored.entries.value)
@@ -325,7 +325,7 @@ class ContinueWatchingTest {
 
     private companion object {
         val Tears = FilesItemId(1L)
-        val Sintel = FilesItemId(2L)
+        val Northbound = FilesItemId(2L)
         val Gone = FilesItemId(3L)
         val Flaky = FilesItemId(4L)
         val Folder = FilesItemId(5L)

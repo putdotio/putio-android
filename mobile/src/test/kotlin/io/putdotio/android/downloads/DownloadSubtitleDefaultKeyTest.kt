@@ -73,7 +73,7 @@ class DownloadSubtitleDefaultKeyTest {
         val untrustedTr = fileSubtitle("tr-key", "tur", "https://subtitles.example.com/tr.srt")
         val queued = DownloadEntry(
             fileId = FilesItemId(7L),
-            name = "Sintel.mkv",
+            name = "Northbound.mkv",
             type = PutioFileType.VIDEO,
             artifact = DownloadArtifact.MP4,
             status = DownloadStatus.Queued,
@@ -129,7 +129,7 @@ class DownloadSubtitleDefaultKeyTest {
         assertTrue(json.getJSONObject(1).optBoolean("isDefault"))
         assertEquals(listOf(en, trDefault), json.toDownloadSubtitles())
 
-        val roundTripped = downloadRequestData("Sintel.mkv", listOf(en, trDefault)).toDownloadRequestData().subtitles
+        val roundTripped = downloadRequestData("Northbound.mkv", listOf(en, trDefault)).toDownloadRequestData().subtitles
         assertEquals(listOf(en, trDefault), roundTripped)
 
         val legacy = JSONArray(LEGACY_JSON).toDownloadSubtitles()
@@ -141,7 +141,7 @@ class DownloadSubtitleDefaultKeyTest {
     fun offlinePlaybackRestoresDefaultKeyOnlyWhileCachedAndKeepsLegacyNull() = runBlocking {
         val en = downloadSubtitle("en-key", "eng", isDefault = false)
         val trDefault = downloadSubtitle("tr-key", "tur", isDefault = true)
-        val target = PlaybackTarget(FilesItemId(7L), "Sintel.mkv")
+        val target = PlaybackTarget(FilesItemId(7L), "Northbound.mkv")
         val entry = DownloadEntry(
             target.fileId,
             target.name,
@@ -217,7 +217,7 @@ class DownloadSubtitleDefaultKeyTest {
             )
             val originalReq = DownloadRequest.Builder(downloadContentId(1L, id), originalUrl.toUri())
                 .setMimeType(MimeTypes.VIDEO_UNKNOWN)
-                .setData(downloadRequestData("Sintel.mkv", listOf(mkv, en)))
+                .setData(downloadRequestData("Northbound.mkv", listOf(mkv, en)))
                 .build()
             factory.createDownloader(originalReq).download(null)
             assertEquals(listOf(en.url, originalUrl), fetched)
@@ -229,7 +229,7 @@ class DownloadSubtitleDefaultKeyTest {
             val mp4En = en.copy(url = "https://api.put.io/v2/files/8/subtitles/en-key")
             val mp4Req = DownloadRequest.Builder(downloadContentId(1L, mp4Id), mp4DownloadUrl.toUri())
                 .setMimeType(MimeTypes.VIDEO_UNKNOWN)
-                .setData(downloadRequestData("Sintel.mkv", listOf(mp4Mkv, mp4En)))
+                .setData(downloadRequestData("Northbound.mkv", listOf(mp4Mkv, mp4En)))
                 .build()
             factory.createDownloader(mp4Req).download(null)
             assertEquals(listOf(mp4Mkv.url, mp4En.url, mp4DownloadUrl), fetched)
@@ -243,7 +243,7 @@ class DownloadSubtitleDefaultKeyTest {
     fun offlineOriginalWithMkvDefaultSetsInFileLanguageWithoutSidecarTrack() = runBlocking {
         val mkvDefault = downloadSubtitle("mkv-tr", "tur", isDefault = true).copy(source = SOURCE_MKV)
         val en = downloadSubtitle("en-key", "eng", isDefault = false)
-        val target = PlaybackTarget(FilesItemId(7L), "Sintel.mkv", method = StreamingMethod.File)
+        val target = PlaybackTarget(FilesItemId(7L), "Northbound.mkv", method = StreamingMethod.File)
         val entry = DownloadEntry(
             target.fileId,
             target.name,

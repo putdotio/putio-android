@@ -165,10 +165,10 @@ class TvFoundationsProofTest {
     private fun rootListing() = mapOf(
         FilesFolder.Root.id to FilesPage(
             listOf(
-                proofItem(10, "Big Buck Bunny", PutioFileType.FOLDER, FilesFolder.Root.id),
+                proofItem(10, "Low Tide", PutioFileType.FOLDER, FilesFolder.Root.id),
                 proofItem(11, "Series", PutioFileType.FOLDER, FilesFolder.Root.id),
                 proofItem(12, "Big_Buck_Bunny_1080_10s_30MB.mp4", PutioFileType.VIDEO, FilesFolder.Root.id),
-                proofItem(13, "Sintel.2010.1080p.mkv", PutioFileType.VIDEO, FilesFolder.Root.id),
+                proofItem(13, "Northbound.2019.1080p.mkv", PutioFileType.VIDEO, FilesFolder.Root.id),
                 proofItem(14, "FFTT Tree Rings October 23, 2026.mp3", PutioFileType.AUDIO, FilesFolder.Root.id),
             ),
             null,
@@ -321,10 +321,10 @@ private fun FocusAccentsSheet(choices: Boolean) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SpecLabel("Watched rows")
             val context = LocalContext.current
-            val sintel = watched(20, "Sintel.2010.1080p.mkv")
+            val northbound = watched(20, "Northbound.2019.1080p.mkv")
             val bunny = watched(21, "Big_Buck_Bunny_1080_10s_30MB.mp4")
             val now = System.currentTimeMillis()
-            TvFilesRow(item = sintel, text = sintel.rowText(context, TvFilesRowPlace.Listing, now), onClick = {})
+            TvFilesRow(item = northbound, text = northbound.rowText(context, TvFilesRowPlace.Listing, now), onClick = {})
             TvFilesRow(
                 item = bunny,
                 text = bunny.rowText(context, TvFilesRowPlace.Listing, now),

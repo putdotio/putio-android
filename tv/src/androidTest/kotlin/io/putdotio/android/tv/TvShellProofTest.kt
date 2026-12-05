@@ -97,7 +97,7 @@ class TvShellProofTest {
                     listOf(
                         folder,
                         proofItem(11, "Series", PutioFileType.FOLDER, FilesFolder.Root.id),
-                        proofItem(12, "Sintel.2010.1080p.mkv", PutioFileType.VIDEO, FilesFolder.Root.id),
+                        proofItem(12, "Northbound.2019.1080p.mkv", PutioFileType.VIDEO, FilesFolder.Root.id),
                     ),
                     null,
                 ),
@@ -176,9 +176,9 @@ class TvShellProofTest {
     private companion object {
         const val STEP_MILLIS = 400L
         const val FOLDER_ID = 10L
-        const val FOLDER = "Big Buck Bunny"
-        const val VIDEO = "Big Buck Bunny.mp4"
-        const val SUBTITLES = "Big Buck Bunny.en.srt"
+        const val FOLDER = "Low Tide"
+        const val VIDEO = "Low Tide.mp4"
+        const val SUBTITLES = "Low Tide.en.srt"
         const val LIVE_ISO = "ubuntu-24.04.3-live-server-amd64.iso"
         const val PROXY_ROW = "Manage your trash"
         const val USED_BYTES = 2_000_000_000_000L

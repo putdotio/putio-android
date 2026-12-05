@@ -75,7 +75,7 @@ class TvPlaybackLayerTest {
                 FilesFolderState(
                     FilesFolder.Root,
                     FilesContent.Ready(
-                        listOf(row(1, "notes.txt", PutioFileType.TEXT), row(9, "Sintel.mp4", PutioFileType.VIDEO)),
+                        listOf(row(1, "notes.txt", PutioFileType.TEXT), row(9, "Northbound.mp4", PutioFileType.VIDEO)),
                         FilesPaging.Complete,
                     ),
                 ),
@@ -89,9 +89,9 @@ class TvPlaybackLayerTest {
         compose.onNodeWithContentDescription("notes.txt").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionDown)
         }
-        compose.onNodeWithContentDescription("Play Sintel.mp4").assertIsFocused().performKeyInput { pressCenter() }
+        compose.onNodeWithContentDescription("Play Northbound.mp4").assertIsFocused().performKeyInput { pressCenter() }
         compose.onNodeWithTag(TV_PLAYER_TAG).assertIsFocused()
-        compose.onNodeWithContentDescription("Play Sintel.mp4").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Play Northbound.mp4").assertDoesNotExist()
         compose.runOnIdle { assertTrue(player.playWhenReady) }
 
         compose.back()
@@ -100,7 +100,7 @@ class TvPlaybackLayerTest {
 
         assertNull(playing.value)
         assertTrue(player.released)
-        compose.onNodeWithContentDescription("Play Sintel.mp4").assertIsFocused()
+        compose.onNodeWithContentDescription("Play Northbound.mp4").assertIsFocused()
     }
 
     @Test

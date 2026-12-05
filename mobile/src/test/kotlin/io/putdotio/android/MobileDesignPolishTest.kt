@@ -65,7 +65,7 @@ class MobileDesignPolishTest {
         val item = FilesItem(
             id = FilesItemId(1),
             parentId = FilesItemId(0),
-            name = "Sintel.mp4",
+            name = "Northbound.mp4",
             type = PutioFileType.VIDEO,
             sizeBytes = 1024L,
             createdAt = "2026-04-20T10:00:00Z",
@@ -74,9 +74,9 @@ class MobileDesignPolishTest {
             PutioTheme {
                 MobileSearchScreen(
                     searchState = searchState(
-                        query = "sintel",
+                        query = "northbound",
                         content = SearchContent.Ready(
-                            SearchTerm("sintel"),
+                            SearchTerm("northbound"),
                             listOf(item),
                             SearchPaging.Complete,
                             SearchTotal.AtLeast(1000),

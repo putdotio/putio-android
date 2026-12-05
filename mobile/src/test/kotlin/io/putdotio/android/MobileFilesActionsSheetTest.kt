@@ -240,7 +240,7 @@ class MobileFilesActionsSheetTest {
 
     @Test
     fun aFriendsFileKeepsTheTilesAndMakeACopyAndNamesTheSharer() {
-        val shared = started.copy(id = FilesItemId(9L), name = "Caminandes - Llama Drama.mp4", isShared = true,
+        val shared = started.copy(id = FilesItemId(9L), name = "Marsh Lights - Opening.mp4", isShared = true,
             playback = null)
         compose.setBuiltContent {
             PutioTheme {
@@ -348,7 +348,7 @@ class MobileFilesActionsSheetTest {
 
     @Test
     fun theStemIsTheNameBeforeItsLastDotUnlessThatDotLeadsOrTheItemIsAFolder() {
-        assertEquals(TextRange(0, 11), "Sintel.2010.mkv".withNameSelected(isFolder = false).selection)
+        assertEquals(TextRange(0, 11), "Northbound.2019.mkv".withNameSelected(isFolder = false).selection)
         assertEquals(TextRange(0, 7), ".hidden".withNameSelected(isFolder = false).selection)
         assertEquals(TextRange(0, 6), "Series".withNameSelected(isFolder = false).selection)
         assertEquals(TextRange(0, 10), "Season 1.5".withNameSelected(isFolder = true).selection)

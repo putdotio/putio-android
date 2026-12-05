@@ -148,7 +148,7 @@ class MobileDownloadEngineTest {
             DownloadRequest.Builder(
                 "$ALICE:30",
                 Uri.parse("https://api.put.io/v2/files/30/hls/media.m3u8?subtitle_key=all&max_subtitle_count=0"),
-            ).setMimeType(MimeTypes.APPLICATION_M3U8).setData("Sintel.mkv".encodeToByteArray()).build(),
+            ).setMimeType(MimeTypes.APPLICATION_M3U8).setData("Northbound.mkv".encodeToByteArray()).build(),
             Download.STATE_COMPLETED, 5L, 5L, TOTAL, Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE,
             DownloadProgress().apply { bytesDownloaded = TOTAL },
         )
@@ -164,7 +164,7 @@ class MobileDownloadEngineTest {
 
         awaitMain { store.entries.value.size == 2 }
         val video = checkNotNull(store.find(FilesItemId(30L)))
-        assertEquals("Sintel.mkv", video.name)
+        assertEquals("Northbound.mkv", video.name)
         assertEquals(PutioFileType.VIDEO to DownloadArtifact.HLS, video.type to video.artifact)
         assertEquals(DownloadStatus.Completed(TOTAL), video.status)
         assertEquals(true, video.subtitlesHidden)

@@ -55,7 +55,7 @@ class TvPlayerResumeTest {
                 playerFactory = { _, _ -> error("No player before the position is answered") },
             )
         }
-        compose.onNodeWithText("Sintel.mp4").assertIsDisplayed()
+        compose.onNodeWithText("Northbound.mp4").assertIsDisplayed()
         compose.onNodeWithText(RESUME_TITLE).assertDoesNotExist()
         compose.onNodeWithText(RESUME_LABEL).assertDoesNotExist()
     }

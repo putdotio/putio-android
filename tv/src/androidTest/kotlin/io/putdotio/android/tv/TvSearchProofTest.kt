@@ -91,8 +91,8 @@ class TvSearchProofTest {
 
     @Test
     fun recentSearches() {
-        mount(bunnyResults(), recent = listOf("bunny", "sintel", "tears of steel"))
-        compose.waitUntil(5_000) { hasDescription("Search again for sintel") }
+        mount(bunnyResults(), recent = listOf("bunny", "northbound", "paper satellites"))
+        compose.waitUntil(5_000) { hasDescription("Search again for northbound") }
         repeat(2) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
         compose.waitUntil(5_000) { isFocused("Search again for bunny") }
         screenshot("search-recent")
@@ -115,12 +115,12 @@ class TvSearchProofTest {
         val bbb = FilesItemId(BBB_ID)
         return listOf(
             item(BBB_ID, BBB, PutioFileType.FOLDER, 276_000_000, root),
-            item(11, "Big Buck Bunny onZoX5Ov", PutioFileType.FOLDER, 31_000_000, root),
+            item(11, "Low Tide onZoX5Ov", PutioFileType.FOLDER, 31_000_000, root),
             item(22, BBB_VIDEO, PutioFileType.VIDEO, 276_000_000, bbb)
                 .copy(playback = FilesPlaybackProgress(190.0, 634.0)),
             item(13, "Big_Buck_Bunny_1080_10s_30MB.mp4", PutioFileType.VIDEO, 31_000_000, root)
                 .copy(playback = FilesPlaybackProgress(10.0, 10.0)),
-            item(21, "Big Buck Bunny.en.srt", PutioFileType.TEXT, 140, bbb),
+            item(21, "Low Tide.en.srt", PutioFileType.TEXT, 140, bbb),
         )
     }
 
@@ -201,8 +201,8 @@ class TvSearchProofTest {
         const val SETTLE_MILLIS = 800L
         const val FIELD = "Search files"
         const val BBB_ID = 10L
-        const val BBB = "Big Buck Bunny"
-        const val BBB_VIDEO = "Big Buck Bunny.mp4"
+        const val BBB = "Low Tide"
+        const val BBB_VIDEO = "Low Tide.mp4"
         const val BBB_VIDEO_DOWNS = 4
     }
 }

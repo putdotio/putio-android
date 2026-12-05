@@ -20,7 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DownloadsControllerTest {
-    private val video = DownloadRequest(FilesItemId(7L), "Sintel.mkv", PutioFileType.VIDEO, 1_000L)
+    private val video = DownloadRequest(FilesItemId(7L), "Northbound.mkv", PutioFileType.VIDEO, 1_000L)
     private val audio = DownloadRequest(FilesItemId(8L), "Track.flac", PutioFileType.AUDIO, 2_000L)
     private val store = FakeDownloadStore()
     private val engine = FakeDownloadEngine()

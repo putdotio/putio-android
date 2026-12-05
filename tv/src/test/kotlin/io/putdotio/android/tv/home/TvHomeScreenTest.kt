@@ -86,12 +86,12 @@ class TvHomeScreenTest {
         }
 
         compose.onNodeWithText("Continue playing").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Resume Sintel.2010.1080p.mkv, 8:55 left").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Resume Northbound.2019.1080p.mkv, 8:55 left").assertIsDisplayed()
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("Nothing pinned yet.").assertIsDisplayed()
         compose.onNodeWithText("Pin a folder or file from its actions to keep it here.").assertIsDisplayed()
         compose.onAllNodesWithText("Nothing here yet.").assertCountEquals(0)
-        assertEquals(listOf("resume Sintel.2010.1080p.mkv"), opened)
+        assertEquals(listOf("resume Northbound.2019.1080p.mkv"), opened)
     }
 
     @Test
@@ -119,13 +119,13 @@ class TvHomeScreenTest {
         val paneFocus = FocusRequester()
         compose.setTvContent { TvHomeScreen(listOf(entry), pinned, actions, paneFocus, onShown = {}) }
         compose.runOnIdle { paneFocus.requestFocus() }
-        compose.onNodeWithContentDescription("Resume Sintel.2010.1080p.mkv, 8:55 left").assertIsFocused()
+        compose.onNodeWithContentDescription("Resume Northbound.2019.1080p.mkv, 8:55 left").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNodeWithText("Try again").assertIsFocused().performKeyInput { pressCenter() }
         assertEquals(1, retried)
 
         compose.runOnIdle { pinned = PinnedRow.Ready(listOf(PinnedCard(bunny, itemCount = 3))) }
-        compose.onNodeWithContentDescription("Big Buck Bunny").assertIsFocused()
+        compose.onNodeWithContentDescription("Low Tide").assertIsFocused()
     }
 
     @Test
@@ -148,7 +148,7 @@ class TvHomeScreenTest {
         val folder = FilesItem(
             id = FilesItemId(5L),
             parentId = FilesItemId(0L),
-            name = "Big Buck Bunny",
+            name = "Low Tide",
             type = PutioFileType.FOLDER,
             sizeBytes = 276_000_000L,
             createdAt = "2026-10-23T10:00:00Z",
@@ -165,8 +165,8 @@ class TvHomeScreenTest {
 
         compose.onAllNodesWithText("Continue playing").assertCountEquals(0)
         compose.onNodeWithText("Pinned").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Big Buck Bunny").performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(listOf("open Big Buck Bunny"), opened)
+        compose.onNodeWithContentDescription("Low Tide").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf("open Low Tide"), opened)
     }
 
     @Test
@@ -182,7 +182,7 @@ class TvHomeScreenTest {
         )
         val cards = listOf(
             PinnedCard(folder(1L, "Series"), itemCount = 12, folderCount = 12),
-            PinnedCard(folder(2L, "Big Buck Bunny"), itemCount = 3, folderCount = 0),
+            PinnedCard(folder(2L, "Low Tide"), itemCount = 3, folderCount = 0),
             PinnedCard(folder(3L, "Items shared with you", PutioFolderType.SHARED_ROOT), itemCount = 2),
         )
         compose.setTvContent {
@@ -414,13 +414,13 @@ class TvHomeScreenTest {
     private val bunny = FilesItem(
         id = FilesItemId(5L),
         parentId = FilesItemId(0L),
-        name = "Big Buck Bunny",
+        name = "Low Tide",
         type = PutioFileType.FOLDER,
         sizeBytes = 276_000_000L,
         createdAt = "2026-10-23T10:00:00Z",
     )
 
-    private val entry = ContinueWatchingEntry(FilesItemId(7L), "Sintel.2010.1080p.mkv", 356.0, 891.0, 5L)
+    private val entry = ContinueWatchingEntry(FilesItemId(7L), "Northbound.2019.1080p.mkv", 356.0, 891.0, 5L)
 
     private fun resume(name: String) = "Resume $name, 8:55 left"
 

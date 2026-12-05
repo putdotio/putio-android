@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class DeviceContinueWatchingStoreTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val entry = ContinueWatchingEntry(FilesItemId(7L), "Sintel.2010.1080p.mkv", 356.0, 891.0, 5L)
+    private val entry = ContinueWatchingEntry(FilesItemId(7L), "Northbound.2019.1080p.mkv", 356.0, 891.0, 5L)
 
     @Test
     fun keepsEachUsersRowAndASignOutRetiresTheStoresMadeBeforeIt() {

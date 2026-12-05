@@ -78,7 +78,7 @@ class MobileFileShareServiceTest {
     @Test
     fun chooserCarriesOnlyAContentStreamWithAReadGrant() {
         val authority = "${ApplicationProvider.getApplicationContext<Context>().packageName}.share"
-        val uri = "content://$authority/shares/9/Sintel.mp4".toUri()
+        val uri = "content://$authority/shares/9/Northbound.mp4".toUri()
         val chooser = shareChooserFor(uri, "video/mp4")
         val send = requireNotNull(chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
         assertEquals(Intent.ACTION_SEND, send.action)

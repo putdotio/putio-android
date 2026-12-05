@@ -1435,7 +1435,7 @@ class TvPlayerProofTest {
         const val UP_NEXT_LEAD_MILLIS = 1_500L
         const val UP_NEXT_STEP_MILLIS = 100L
         const val BOARD_CONVERSION_PERCENT = 42.0
-        const val STATES_TITLE = "Big Buck Bunny.mp4"
+        const val STATES_TITLE = "Low Tide.mp4"
         const val SHEET_TITLE = "Subtitle sheet proof.mp4"
         const val CHIP_ROW_MAX = 4
         const val NO_CAPTIONS = "No captions available"
@@ -1443,8 +1443,8 @@ class TvPlayerProofTest {
         const val AUDIO_FAILED = "Couldn’t switch audio track"
         const val RENDITION_TITLE = "Audio rendition proof.mp4"
         const val CAPTION_FOOTNOTE = "Font and colours follow your TV’s caption settings."
-        const val STATES_NEXT_TITLE = "Big Buck Bunny.part2.mp4"
-        const val STATES_FOLDER = "Big Buck Bunny"
+        const val STATES_NEXT_TITLE = "Low Tide.part2.mp4"
+        const val STATES_FOLDER = "Low Tide"
     }
 }
 
