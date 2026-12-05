@@ -1,5 +1,5 @@
 name: Google Play Listing
-run-name: Play listing from ${{ inputs.expected_sha }}
+run-name: Play listing from ${{ inputs.expected_sha }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 on:
   workflow_dispatch:
@@ -8,6 +8,11 @@ on:
         description: Full SHA of the current main commit
         required: true
         type: string
+      dry_run:
+        description: Upload the listing to a Google Play edit and validate it, without committing
+        required: false
+        type: boolean
+        default: true
 
 permissions: {}
 
@@ -53,4 +58,10 @@ jobs:
       - name: Replace the listing
         env:
           ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-        run: ./gradlew --no-daemon :mobile:publishProductionReleaseListing
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          no_commit=()
+          if [ "$DRY_RUN" = true ]; then
+            no_commit=(--no-commit)
+          fi
+          ./gradlew --no-daemon :mobile:publishProductionReleaseListing "${no_commit[@]}"

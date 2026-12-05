@@ -80,7 +80,7 @@ sha="$(gh api repos/putdotio/putio-android/commits/main --jq .sha)"
    `mobile/src/main/play/listings`.
 
    ```bash
-   gh workflow run play-listing.yml -f expected_sha="$sha"
+   gh workflow run play-listing.yml -f expected_sha="$sha" -f dry_run=false
    ```
 
 3. [Release](.github/workflows/play-release.yml) promotes the newest internal
