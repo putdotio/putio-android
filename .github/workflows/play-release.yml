@@ -56,6 +56,10 @@ jobs:
             echo "version needs from_track internal; production runs change the staged release" >&2
             exit 1
           fi
+          if [ "$FROM_TRACK" = internal ] && [ -z "$VERSION" ]; then
+            echo "from_track internal needs the version to promote" >&2
+            exit 1
+          fi
           if [ "$HALT" = true ]; then
             if [ "$FROM_TRACK" != production ]; then
               echo "halt needs from_track production" >&2
