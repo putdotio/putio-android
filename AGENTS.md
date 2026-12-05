@@ -13,7 +13,7 @@ Native put.io Android app: Kotlin + Compose for phones/tablets (`:mobile`) and A
 
 ## Hazards
 
-- **Live Play ID (`io.put.putio`):** Both `:mobile` and `:tv` ship as `io.put.putio` (replacing legacy TV in place and importing its session). Keep the ID unless product owners pick a new listing; only Play workflows upload.
+- **Live Play ID (`io.put.putio`):** Both `:mobile` and `:tv` ship as `io.put.putio` (replacing legacy TV in place and importing its session). Keep the ID unless product owners pick a new listing; only Play workflows upload. Only the owner dispatches `play-internal`, `play-release`, `play-listing`, and `play-data-safety`; agents never do.
 - **Shared `devs-auto` account:** Use uniquely named fixtures, record IDs, delete only those. Never empty Trash, use ID `0`, or repeat an unknown-outcome mutation; `POST /files/delete` reads `skip_trash` from **query only** (form value deletes permanently when Trash is off). Restore changed settings. Never use personal profiles or commit tokens (app tokens stay in Android secure storage). Sign in mobile debug with `./scripts/sign-in-devs-auto.sh <serial>`; **never sign out** in the app (revokes cached host token for every run).
 - **Shared emulators & installs:** Reuse running emulators; stop only serials you booted and delete only AVDs you created. Drive Home/launcher/system-settings only on emulators you booted and restore settings. `connectedAndroidTest` and `scripts/prove.sh` uninstall the app + session — run them before or after authenticated proof.
 - **Fonts & legal:** Never commit or attach `core/design/brand-fonts/` (GT America/Berkeley Mono). Privacy-controls copy on mobile and TV is legal-approved — don't reword it without legal approval.
