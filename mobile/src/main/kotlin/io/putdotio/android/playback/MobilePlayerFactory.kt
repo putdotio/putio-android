@@ -104,7 +104,7 @@ internal object DefaultMobilePlayerFactory : MobilePlayerFactory {
             libassSubtitles(context, mediaType, MOBILE_LIBASS_CACHE_MB),
             dataSource,
         ) {
-            setLoadControl(playbackLoadControl(context).build())
+            setLoadControl(playbackLoadControl(context).buildFloorGuarded())
                 .setAudioAttributes(mediaType.audioAttributes(), true)
                 .setHandleAudioBecomingNoisy(true)
         }

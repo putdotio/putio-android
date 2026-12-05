@@ -15,6 +15,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import android.view.SurfaceView
+import android.view.View
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Format
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
@@ -580,6 +583,51 @@ class TvPlayerScreenTest {
             .setSampleMimeType(MimeTypes.TEXT_VTT)
             .build(),
     )
+
+    @Test
+    fun surfaceDetachTimeoutWhileLeavingPlaybackIsNotReportedAsAFailure() {
+        val delegate = FakePlayer().apply { allow(Player.COMMAND_SET_VIDEO_SURFACE) }
+        var detachCalls = 0
+        val player = object : ForwardingPlayer(delegate) {
+            override fun setVideoSurfaceView(surfaceView: SurfaceView?) {
+                surfaceView?.addOnAttachStateChangeListener(
+                    object : View.OnAttachStateChangeListener {
+                        override fun onViewAttachedToWindow(v: View) = Unit
+
+                        override fun onViewDetachedFromWindow(v: View) {
+                            detachCalls += 1
+                            delegate.fail(61_000L, PlaybackException.ERROR_CODE_TIMEOUT)
+                        }
+                    },
+                )
+            }
+
+            override fun clearVideoSurfaceView(surfaceView: SurfaceView?) {
+                detachCalls += 1
+                delegate.fail(61_000L, PlaybackException.ERROR_CODE_TIMEOUT)
+            }
+        }
+        val failures = mutableListOf<PlaybackFailure>()
+        var showing by mutableStateOf(true)
+        compose.setTvContent {
+            if (showing) {
+                TvPlayerScreen(
+                    state = readyState(),
+                    onBack = { showing = false },
+                    onRetry = {},
+                    onPlayerFailure = { failure, _ -> failures += failure },
+                    playerFactory = { _, _ -> player },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.runOnIdle { showing = false }
+        compose.waitForIdle()
+
+        assertTrue("Expected ContentFrame SurfaceView to detach", detachCalls > 0)
+        assertTrue("Expected no failure on teardown detach timeout, got $failures", failures.isEmpty())
+    }
 
     private fun addPositiveSubtitleDelay() {
         compose.onNodeWithTag(TV_PLAYER_TAG).performKeyInput {

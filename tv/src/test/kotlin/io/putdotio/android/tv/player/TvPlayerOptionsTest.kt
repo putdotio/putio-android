@@ -13,6 +13,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -644,6 +645,20 @@ class TvPlayerOptionsTest {
     private fun key(key: Key) {
         compose.onNodeWithTag(TV_PLAYER_TAG).performKeyInput { pressKey(key) }
         settle()
+    }
+
+    @Test
+    fun subtitlesSheetComposesLargeTrackListsLazily() {
+        val formats = (1..150).map { index -> textFormat("t-$index", "en", "Track $index") }.toTypedArray()
+        val player = TrackPlayer(audio = null, text = TrackGroup("text-many", *formats))
+        show(player)
+
+        key(Key.DirectionDown)
+        key(Key.DirectionDown)
+        key(Key.DirectionCenter)
+
+        compose.onNode(hasText("English (track 1)") and hasClickAction()).assertExists()
+        compose.onAllNodes(hasText("English (track 140)")).assertCountEquals(0)
     }
 
     private fun back() {

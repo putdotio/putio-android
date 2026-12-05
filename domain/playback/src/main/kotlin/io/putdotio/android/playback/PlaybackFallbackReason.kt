@@ -102,6 +102,7 @@ public fun PlaybackException.originalRejection(): PlaybackFallbackReason? =
             C.TRACK_TYPE_AUDIO -> PlaybackFallbackReason.AudioUnsupported
             else -> PlaybackFallbackReason.DecoderError
         }
+        in AUDIO_TRACK_ERROR_CODES -> PlaybackFallbackReason.AudioUnsupported
         in DECODER_ERROR_CODES -> PlaybackFallbackReason.DecoderError
         else -> null
     }
@@ -139,6 +140,11 @@ private val PARSING_ERROR_CODES = setOf(
 private val FORMAT_ERROR_CODES = setOf(
     PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
     PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+)
+
+private val AUDIO_TRACK_ERROR_CODES = setOf(
+    PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
+    PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED,
 )
 
 private val DECODER_ERROR_CODES = setOf(

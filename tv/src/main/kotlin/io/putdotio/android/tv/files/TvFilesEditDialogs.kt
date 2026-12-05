@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -78,8 +80,8 @@ import io.putdotio.android.tv.TvFormDialog
 import io.putdotio.android.tv.TvListSkeleton
 import io.putdotio.android.tv.TvLoadFailedState
 import io.putdotio.android.tv.TvNoticeDialog
+import io.putdotio.android.tv.TvSheetLazyRows
 import io.putdotio.android.tv.TvSheetOption
-import io.putdotio.android.tv.TvSheetRows
 import io.putdotio.android.tv.TvSideSheet
 import io.putdotio.android.tv.TvSnackbarMessage
 import io.putdotio.android.tv.TvSnackbarState
@@ -271,11 +273,14 @@ internal fun TvFilesMoveSheet(
         val items = content.tvMoveRows()
         val target = rememberedRows[folderId]?.takeIf { id -> items.any { it.id.value == id } }
             ?: items.firstOrNull()?.id?.value
+        val targetIndex = items.indexOfFirst { it.id.value == target }.coerceAtLeast(0)
+        val listState = remember(folderId) { LazyListState(firstVisibleItemIndex = targetIndex) }
         val lastRowFocus = remember(folderId) { FocusRequester() }
         val pagingHeldFocus = remember(folderId) { mutableStateOf(false) }
         TvMovePagingHandOff((content as? FilesContent.Ready)?.paging, pagingHeldFocus, lastRowFocus)
         LaunchedEffect(folderId, content is FilesContent.Loading, target) {
             if (content is FilesContent.Loading) return@LaunchedEffect
+            if (target != null) listState.scrollToItem(targetIndex)
             withFrameNanos {}
             when {
                 content is FilesContent.Failed -> retryFocus.requestFocusIfAttached()
@@ -304,8 +309,8 @@ internal fun TvFilesMoveSheet(
                     message = stringResource(R.string.tv_files_move_empty_message),
                     modifier = Modifier.weight(1f),
                 )
-                is FilesContent.Ready -> TvSheetRows {
-                    items.forEach { folder ->
+                is FilesContent.Ready -> TvSheetLazyRows(state = listState) {
+                    items(items, key = { it.id.value }, contentType = { "move-folder" }) { folder ->
                         TvMoveFolderRow(
                             folder = folder,
                             enabled = state.canOpenFolder(folder.id),
@@ -318,7 +323,9 @@ internal fun TvFilesMoveSheet(
                             },
                         )
                     }
-                    TvMovePaging(content.paging, pagingFocus, pagingHeldFocus, onEvent)
+                    item(key = "move-paging", contentType = "move-paging") {
+                        TvMovePaging(content.paging, pagingFocus, pagingHeldFocus, onEvent)
+                    }
                 }
             }
         }

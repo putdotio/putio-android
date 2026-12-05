@@ -16,6 +16,7 @@ import io.putdotio.android.auth.TokenRevocationResult
 import io.putdotio.android.tv.auth.TvAuthRuntime
 import io.putdotio.android.tv.auth.tvHttpClient
 import io.putdotio.android.tv.files.viewerHttp
+import io.putdotio.android.tv.player.tvPlaybackHttp
 import io.putdotio.sdk.PutioClient
 import io.putdotio.sdk.PutioConfig
 import java.io.Closeable
@@ -65,8 +66,11 @@ class TvNetworkingPoolTest {
         assertSame(PutioHttpClient.shared.dispatcher, apiClient.dispatcher)
         assertSame(PutioHttpClient.shared.connectionPool, viewerHttp.connectionPool)
         assertSame(PutioHttpClient.shared.dispatcher, viewerHttp.dispatcher)
+        assertSame(PutioHttpClient.shared.connectionPool, tvPlaybackHttp.connectionPool)
+        assertSame(PutioHttpClient.shared.dispatcher, tvPlaybackHttp.dispatcher)
         assertEquals(TV_CALL_TIMEOUT_MILLIS, apiClient.callTimeoutMillis)
         assertEquals(0, viewerHttp.callTimeoutMillis)
+        assertEquals(0, tvPlaybackHttp.callTimeoutMillis)
     }
 
     @Test
