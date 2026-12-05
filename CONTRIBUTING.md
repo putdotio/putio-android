@@ -70,7 +70,8 @@ sha="$(gh api repos/putdotio/putio-android/commits/main --jq .sha)"
 
 1. [Internal](.github/workflows/play-internal.yml) builds both apps, uploads
    them to the internal track, and tags the commit `v<version>`. Every upload
-   needs a new `version`.
+   needs a new `version`, with its What's new in
+   `play/whats-new/<version>/en-US.txt` on `main` first.
 
    ```bash
    gh workflow run play-internal.yml -f expected_sha="$sha" -f version=3.8.0 -f dry_run=false

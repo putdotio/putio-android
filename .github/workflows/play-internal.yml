@@ -40,40 +40,28 @@ jobs:
       version: ${{ inputs.version }}
 
   notes:
-    name: Write release notes
+    name: Require the What's new file
     needs: ref
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       contents: read
-      pull-requests: read
-      id-token: write
-    outputs:
-      notes: ${{ steps.notes.outputs.notes }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.ref.outputs.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Find the previous version's last tag
-        id: base
+      - name: Require play/whats-new/${{ inputs.version }}/en-US.txt
         env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.ref.outputs.sha }}
           VERSION: ${{ inputs.version }}
         run: |
-          base="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude "v$VERSION" HEAD^ 2>/dev/null)" || base=""
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-      - name: Write release notes
-        id: notes
-        uses: putdotio/.github/.github/actions/beta-notes@5f34c3a75a452ff6e72662483d657b50c3f8bc3a # v2.3.5
-        with:
-          app: put.io for Android
-          base: ${{ steps.base.outputs.base }}
-          max-length: 500
+          path="play/whats-new/$VERSION/en-US.txt"
+          if ! gh api "repos/$GITHUB_REPOSITORY/contents/$path?ref=$SHA" --silent; then
+            echo "$path is missing at $SHA; add it on main first" >&2
+            exit 1
+          fi
 
   generate-profiles:
     name: Generate baseline profiles
-    needs: [ref]
+    needs: [ref, notes]
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:
@@ -154,12 +142,12 @@ jobs:
       # Release bundles fail without every locked font.
       - name: Fetch brand fonts
         run: ./scripts/sync-brand-fonts.sh --no-daemon
-      - name: Write the release notes file
+      - name: Copy the What's new file
         env:
-          NOTES: ${{ needs.notes.outputs.notes }}
+          VERSION: ${{ inputs.version }}
         run: |
           mkdir -p mobile/src/main/play/release-notes/en-US
-          printf '%s\n' "$NOTES" > mobile/src/main/play/release-notes/en-US/internal.txt
+          cp "play/whats-new/$VERSION/en-US.txt" mobile/src/main/play/release-notes/en-US/internal.txt
       - name: Write the upload key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
