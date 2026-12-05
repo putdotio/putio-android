@@ -109,7 +109,7 @@ private fun <T, K> List<T>.groupConsecutiveBy(keyOf: (T) -> K): List<Pair<K, Lis
     fold(mutableListOf<Pair<K, MutableList<T>>>()) { groups, item ->
         val key = keyOf(item)
         val last = groups.lastOrNull()
-        if (last?.first == key) last.second += item else groups += key to mutableListOf(item)
+        if (last != null && last.first == key) last.second += item else groups += key to mutableListOf(item)
         groups
     }
 
