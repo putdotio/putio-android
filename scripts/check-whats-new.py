@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check each Google Play What's new file for notes Play rejects: blank, or over 500 characters.
+"""Check each Google Play What's new file for notes Play rejects.
 
 Usage: scripts/check-whats-new.py [play/whats-new]
 """
