@@ -1,13 +1,14 @@
 name: Google Play Release
-run-name: Play release ${{ inputs.version }} ${{ inputs.halt && 'halt' || format('from {0} at {1}%', inputs.from_track, inputs.rollout_percent) }}
+run-name: Play release ${{ inputs.halt && 'halt' || inputs.from_track == 'internal' && format('{0} from internal at {1}%', inputs.version, inputs.rollout_percent) || format('rollout at {0}%', inputs.rollout_percent) }}
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version to promote or whose rollout to change, for example 3.0.0
-        required: true
+        description: Version to promote from internal, for example 3.0.0; production runs take none
+        required: false
         type: string
+        default: ""
       from_track:
         description: internal promotes that track's release to production; production changes a staged production rollout, never a completed release
         required: true
@@ -36,20 +37,8 @@ defaults:
     shell: bash
 
 jobs:
-  ref:
-    name: Validate ref
-    uses: ./.github/workflows/delivery-ref.yml # zizmor: ignore[self-repository]
-    permissions:
-      actions: read
-      contents: read
-    with:
-      version: ${{ inputs.version }}
-      tagged: true
-      require_ci: ${{ inputs.from_track == 'internal' }}
-
   release:
     name: Release to production
-    needs: ref
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     environment: release
@@ -58,10 +47,15 @@ jobs:
     steps:
       - name: Validate inputs
         env:
+          VERSION: ${{ inputs.version }}
           FROM_TRACK: ${{ inputs.from_track }}
           ROLLOUT_PERCENT: ${{ inputs.rollout_percent }}
           HALT: ${{ inputs.halt }}
         run: |
+          if [ "$FROM_TRACK" = production ] && [ -n "$VERSION" ]; then
+            echo "version needs from_track internal; production runs change the staged release" >&2
+            exit 1
+          fi
           if [ "$HALT" = true ]; then
             if [ "$FROM_TRACK" != production ]; then
               echo "halt needs from_track production" >&2
@@ -73,7 +67,6 @@ jobs:
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.ref.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Require the newest internal upload

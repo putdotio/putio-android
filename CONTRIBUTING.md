@@ -70,8 +70,7 @@ sha="$(gh api repos/putdotio/putio-android/commits/main --jq .sha)"
 
 1. [Internal](.github/workflows/play-internal.yml) builds both apps, uploads
    them to the internal track, and tags the commit `v<version>`. Every upload
-   needs a new `version`. Without `dry_run=false`, it validates the upload and
-   commits nothing.
+   needs a new `version`.
 
    ```bash
    gh workflow run play-internal.yml -f expected_sha="$sha" -f version=3.8.0 -f dry_run=false
@@ -84,22 +83,20 @@ sha="$(gh api repos/putdotio/putio-android/commits/main --jq .sha)"
    gh workflow run play-listing.yml -f expected_sha="$sha"
    ```
 
-3. [Release](.github/workflows/play-release.yml) promotes the internal release
-   to production. `version` must be the newest `v*` tag, with CI passed on its
-   commit. Run it again with `from_track=production` to change the staged
-   rollout; `rollout_percent=100` completes it.
+3. [Release](.github/workflows/play-release.yml) promotes the newest internal
+   upload to production. Later `from_track=production` runs change its staged
+   rollout.
 
    ```bash
    gh workflow run play-release.yml -f version=3.8.0 -f from_track=internal -f rollout_percent=10
-   gh workflow run play-release.yml -f version=3.8.0 -f from_track=production -f rollout_percent=50
+   gh workflow run play-release.yml -f from_track=production -f rollout_percent=50
    ```
 
-4. Halt stops the production rollout and does not wait for CI. Resume with a
-   `from_track=production` run.
+To stop a staged rollout, halt it:
 
-   ```bash
-   gh workflow run play-release.yml -f version=3.8.0 -f from_track=production -f halt=true
-   ```
+```bash
+gh workflow run play-release.yml -f from_track=production -f halt=true
+```
 
 After a change to `play/data-safety.csv` lands, run
 [Data safety](.github/workflows/play-data-safety.yml). It replaces every Play

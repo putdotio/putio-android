@@ -4,25 +4,14 @@ on:
   workflow_call:
     inputs:
       expected_sha:
-        description: Full SHA of the main head to deliver
-        required: false
+        description: Full SHA of the main commit to deliver
+        required: true
         type: string
-        default: ""
       version:
         description: Version to deliver, for example 3.0.0
         required: false
         type: string
         default: ""
-      tagged:
-        description: Deliver the commit tagged v<version> instead of the main head
-        required: false
-        type: boolean
-        default: false
-      require_ci:
-        description: Require a passed CI push run on the delivered commit
-        required: false
-        type: boolean
-        default: true
     outputs:
       sha:
         description: Validated commit to check out
@@ -32,7 +21,7 @@ permissions: {}
 
 jobs:
   validate:
-    name: Validate the commit to deliver
+    name: Validate main at the expected SHA
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -41,17 +30,15 @@ jobs:
     outputs:
       sha: ${{ steps.validate.outputs.sha }}
     steps:
-      - name: Require a main commit with CI passed
+      - name: Require main at the expected SHA with CI passed
         id: validate
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           VERSION: ${{ inputs.version }}
-          TAGGED: ${{ inputs.tagged }}
           RUN_REF: ${{ github.ref }}
           RUN_SHA: ${{ github.sha }}
-          REQUIRE_CI: ${{ inputs.require_ci }}
         run: |
           if [ "$RUN_REF" != "refs/heads/main" ]; then
             echo "Delivery runs only from main, not $RUN_REF" >&2
@@ -63,37 +50,27 @@ jobs:
             exit 1
           fi
 
-          if [ "$TAGGED" = true ]; then
-            if ! sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/v$VERSION" --jq .sha)"; then
-              echo "Cannot find v$VERSION; upload it with Google Play Internal first" >&2
-              exit 1
-            fi
-          else
-            if ! [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-              echo "expected_sha must be a full 40-character commit SHA" >&2
-              exit 1
-            fi
+          if ! [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "expected_sha must be a full 40-character commit SHA" >&2
+            exit 1
+          fi
 
-            if [ "$EXPECTED_SHA" != "$RUN_SHA" ]; then
-              echo "This run is for $RUN_SHA, not the expected $EXPECTED_SHA" >&2
-              exit 1
-            fi
+          if [ "$EXPECTED_SHA" != "$RUN_SHA" ]; then
+            echo "This run is for $RUN_SHA, not the expected $EXPECTED_SHA" >&2
+            exit 1
+          fi
 
-            head="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
-            if [ "$head" != "$RUN_SHA" ]; then
-              echo "main moved to $head after this run started" >&2
-              exit 1
-            fi
-            sha="$RUN_SHA"
+          head="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
+          if [ "$head" != "$RUN_SHA" ]; then
+            echo "main moved to $head after this run started" >&2
+            exit 1
           fi
 
           # Every push to main runs the full gate, so a passed push run is verify on this SHA.
-          if [ "$REQUIRE_CI" = true ]; then
-            passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&status=success" --jq .total_count)"
-            if [ "$passed" = 0 ]; then
-              echo "CI has not passed on $sha; wait for its push run or rerun it" >&2
-              exit 1
-            fi
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$RUN_SHA&event=push&status=success" --jq .total_count)"
+          if [ "$passed" = 0 ]; then
+            echo "CI has not passed on $RUN_SHA; wait for its push run or rerun it" >&2
+            exit 1
           fi
 
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "sha=$RUN_SHA" >> "$GITHUB_OUTPUT"
