@@ -49,7 +49,8 @@ depends on it.
 
 Open pull requests against `main` using the
 [pull request template](.github/pull_request_template.md). A merge runs
-[CI](.github/workflows/ci.yml); Google Play workflows handle uploads.
+[CI](.github/workflows/ci.yml); the Google Play workflows in [Delivery](#delivery)
+handle uploads.
 
 - Run `./gradlew verify` and the debug assembles for code changes, or
   `./gradlew verifyDocs` for docs-only changes.
@@ -57,3 +58,53 @@ Open pull requests against `main` using the
   any skipped or unavailable proof.
 - Attach reviewed captures from `.evidence/` with `gh pr create --attach` or
   `gh pr comment <n> --attach`; never commit them.
+
+## Delivery
+
+Dispatch the Google Play workflows on `main`, in this order. Internal, Listing,
+and Data safety take the head of `main`, and CI must pass on it first:
+
+```bash
+sha="$(gh api repos/putdotio/putio-android/commits/main --jq .sha)"
+```
+
+1. [Internal](.github/workflows/play-internal.yml) builds both apps, uploads
+   them to the internal track, and tags the commit `v<version>`. Every upload
+   needs a new `version`. Without `dry_run=false`, it validates the upload and
+   commits nothing.
+
+   ```bash
+   gh workflow run play-internal.yml -f expected_sha="$sha" -f version=3.8.0 -f dry_run=false
+   ```
+
+2. [Listing](.github/workflows/play-listing.yml) replaces the store listing with
+   `mobile/src/main/play/listings`.
+
+   ```bash
+   gh workflow run play-listing.yml -f expected_sha="$sha"
+   ```
+
+3. [Release](.github/workflows/play-release.yml) promotes the internal release
+   to production. `version` must be the newest `v*` tag, with CI passed on its
+   commit. Run it again with `from_track=production` to change the staged
+   rollout; `rollout_percent=100` completes it.
+
+   ```bash
+   gh workflow run play-release.yml -f version=3.8.0 -f from_track=internal -f rollout_percent=10
+   gh workflow run play-release.yml -f version=3.8.0 -f from_track=production -f rollout_percent=50
+   ```
+
+4. Halt stops the production rollout and does not wait for CI. Resume with a
+   `from_track=production` run.
+
+   ```bash
+   gh workflow run play-release.yml -f version=3.8.0 -f from_track=production -f halt=true
+   ```
+
+After a change to `play/data-safety.csv` lands, run
+[Data safety](.github/workflows/play-data-safety.yml). It replaces every Play
+Data safety answer with the file.
+
+```bash
+gh workflow run play-data-safety.yml -f expected_sha="$sha"
+```
