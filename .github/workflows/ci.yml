@@ -23,36 +23,55 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
-      docs-only: ${{ github.event_name == 'pull_request' && steps.filter.outputs.code != 'true' && steps.filter.outputs.design != 'true' && steps.filter.outputs.skill-scripts != 'true' && steps.filter.outputs.markdown == 'true' }}
-      code: ${{ github.event_name != 'pull_request' || steps.filter.outputs.code == 'true' || steps.filter.outputs.design == 'true' || steps.filter.outputs.skill-scripts == 'true' }}
+      docs-only: ${{ github.event_name != 'workflow_dispatch' && steps.base.outputs.all != 'true' && steps.filter.outputs.code != 'true' && steps.filter.outputs.design != 'true' && steps.filter.outputs.skill-scripts != 'true' && steps.filter.outputs.docs == 'true' }}
+      code: ${{ github.event_name == 'workflow_dispatch' || steps.base.outputs.all == 'true' || steps.filter.outputs.code == 'true' || steps.filter.outputs.design == 'true' || steps.filter.outputs.skill-scripts == 'true' }}
     steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find the last verified push
+        id: base
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          sha="$(gh api "repos/$REPOSITORY/actions/workflows/ci.yml/runs?branch=$BRANCH&event=push&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty' || true)"
+          if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          else
+            echo "all=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Classify changed paths
         id: filter
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'workflow_dispatch'
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
+          base: ${{ steps.base.outputs.sha || github.ref_name }}
           predicate-quantifier: every
           filters: |
             code:
               - '**'
               - '!**/*.md'
               - '!{.agents,.claude,docs,.github/ISSUE_TEMPLATE}/**'
-              - '!.github/workflows/{delivery-ref,emulator-smoke,play-data-safety,play-internal,play-listing,play-release}.yml'
-              - '!{LICENSE,NOTICE,renovate.json,.worktreeinclude}'
+              - '!.github/workflows/!(ci.yml)'
+              - '!{LICENSE,NOTICE,renovate.json,.worktreeinclude,.github/actionlint.yaml,.github/zizmor.yml}'
+              - '!{package.json,pnpm-lock.yaml,.node-version}'
             design:
               - 'DESIGN.md'
             skill-scripts:
               - '.agents/skills/verify-putio-android/scripts/**'
-            markdown:
-              - '{*.md,**/*.md,.agents/**,.claude/**}'
-
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+            docs:
+              - '{*.md,**/*.md,.agents/**,.claude/**,package.json,pnpm-lock.yaml,.node-version}'
 
       - name: Check Markdown links
         uses: putdotio/.github/.github/actions/links@5f34c3a75a452ff6e72662483d657b50c3f8bc3a # v2.3.5
