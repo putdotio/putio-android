@@ -46,6 +46,7 @@ once the account turns them on.
 
 ## Docs
 
+- [Architecture](./docs/architecture.md): modules and playback boundaries
 - [Contributing](./CONTRIBUTING.md): setup, build, and pull requests
 - [Design](./DESIGN.md): the Android design contract
 - [Security policy](https://github.com/putdotio/.github/blob/main/SECURITY.md):
