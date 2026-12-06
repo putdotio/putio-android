@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "package": {
     "name": "@putdotio/design",
-    "version": "5.2.0",
-    "tarball": "https://registry.npmjs.org/@putdotio/design/-/design-5.2.0.tgz",
-    "integrity": "sha512-F318PfHIv8YKfHrKfC0YZlkMng9jBlHbmIal//ghM8uY/B18fJWLf3IdNS8gji+Q6G/pxjzTPVC/ao7vYxl7sw=="
+    "version": "5.4.2",
+    "tarball": "https://registry.npmjs.org/@putdotio/design/-/design-5.4.2.tgz",
+    "integrity": "sha512-3lb/xUXfzzZN1qrsr8DTKoAnZMAAVn5QJNG8GzMMyS4HeNP2tWaaz8BjTep+QLo9lRdITc8VZfFnRdampcjj1w=="
   },
   "tokens": {
     "asset": "dist/tokens.dtcg.json",
-    "sourceSha256": "809cfe8edc9772fc3bd7eb67cbd2009d44409fd6b89bf134a1786177f5cbe7af"
+    "sourceSha256": "11f8e8099752c76d3709962d4be34f9a3abfe9c166140bc5d0a417bbb798d18a"
   },
   "productionIcon": {
     "asset": "system/assets/app-icon-prod-dark.png",
@@ -67,11 +67,11 @@
   "wordmark": {
     "asset": "system/assets/logo-retro-dark.svg",
     "sourceSha256": "81ed5dbe0baa5f18f4d200354894cab07e17b541eea4fa4cdc39397a44be3e46",
-    "outputSha256": "1c061959d6eb27add1d3af7315c9a2f6bad2df8adec3fd2642516065c310565e"
+    "outputSha256": "736450d847c9d38a79260716909c1f75c9de46b2b9675186d029f1deb88cced3"
   },
   "monochromeIcon": {
     "asset": "system/assets/app-icon-monochrome.svg",
     "sourceSha256": "abe4cef155430dcc5d6c1efe8c053cddcbf0bc87f207e001c8f8cc9f0fcf3012",
-    "outputSha256": "e3342bfae1191bc20d4ea0441e059231cdb88c7d5c3e7935522f968f98fa80c0"
+    "outputSha256": "f12db2eb4f16cdc6bfa9187bf6ebcab9cccf2b2664f945e08d05e03bcfc16b85"
   }
 }

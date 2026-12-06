@@ -3211,7 +3211,7 @@
           }
         },
         "nightly": {
-          "$description": "Nightly/staging store-art flavor: TestFlight, Play internal/closed tracks, and staging TV sideloads. True-black sky with scattered stars; the mark stays exactly as production draws it, so the surface alone carries the flavor.",
+          "$description": "Nightly/staging store-art flavor: nightly builds and staging TV sideloads. TestFlight and Play testing tracks use production. True-black sky with scattered stars; the mark stays exactly as production draws it, so the surface alone carries the flavor.",
           "background": {
             "$type": "color",
             "$value": "hsl(0, 0%, 2%)",
