@@ -135,12 +135,12 @@ jobs:
 
       - name: Fetch brand fonts
         if: env.BRAND_FONTS == 'true'
-        run: ./gradlew syncBrandFonts
+        run: ./gradlew -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" syncBrandFonts
 
       - name: Run Gradle
         run: |
           read -ra tasks <<<"$TASKS"
-          ./gradlew --stacktrace "${tasks[@]}"
+          ./gradlew --stacktrace --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Dkotlin.daemon.jvmargs="-Xmx1536m" "${tasks[@]}"
 
       - name: Upload failed unit test reports
         if: failure()
