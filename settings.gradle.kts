@@ -4,7 +4,7 @@ pluginManagement {
     includeBuild("build-logic")
     repositories {
         google()
-        maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        System.getenv("PUTIO_MAVEN_CENTRAL_MIRROR")?.takeIf { it.isNotBlank() }?.let { maven(it) }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        System.getenv("PUTIO_MAVEN_CENTRAL_MIRROR")?.takeIf { it.isNotBlank() }?.let { maven(it) }
         mavenCentral()
     }
 }
