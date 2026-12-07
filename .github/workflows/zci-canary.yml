@@ -1,0 +1,21 @@
+name: Canary
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner label to run on
+        required: true
+        type: choice
+        options:
+          - zebroid-oss-linux
+          - ubuntu-26.04
+
+permissions: {}
+
+jobs:
+  canary:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 5
+    steps:
+      - run: echo "runner ${RUNNER_NAME:?}"
