@@ -29,6 +29,7 @@ jobs:
     outputs:
       docs-only: ${{ github.event_name != 'workflow_dispatch' && steps.base.outputs.all != 'true' && steps.filter.outputs.code != 'true' && steps.filter.outputs.design != 'true' && steps.filter.outputs.skill-scripts != 'true' && steps.filter.outputs.docs == 'true' }}
       code: ${{ github.event_name == 'workflow_dispatch' || steps.base.outputs.all == 'true' || steps.filter.outputs.code == 'true' || steps.filter.outputs.design == 'true' || steps.filter.outputs.skill-scripts == 'true' }}
+      linux-runner: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !startsWith(github.head_ref || github.ref_name, 'dependabot/') && !startsWith(github.head_ref || github.ref_name, 'renovate/') && !endsWith(github.actor, '[bot]') && vars.CI_RUNNER_ARM64 || 'ubuntu-26.04' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,6 +99,9 @@ jobs:
       - name: Install evidence dependencies
         if: env.FFMPEG == 'true'
         run: |
+          if command -v ffmpeg >/dev/null && command -v shellcheck >/dev/null; then
+            exit 0
+          fi
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends ffmpeg shellcheck
 
@@ -165,8 +169,8 @@ jobs:
     name: Mobile
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 40
+    runs-on: ${{ needs.changes.outputs.linux-runner }}
+    timeout-minutes: 25
     env:
       TASKS: verifyMobile :mobile:assembleProductionDebug :mobile:assembleNightlyDebug
       APKS: mobile/build/outputs/apk/*/debug/*.apk
@@ -176,8 +180,8 @@ jobs:
     name: TV, docs and scripts
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 40
+    runs-on: ${{ needs.changes.outputs.linux-runner }}
+    timeout-minutes: 25
     env:
       TASKS: verifyTv verifyDocs verifyScripts :tv:assembleProductionDebug :tv:assembleNightlyDebug
       FFMPEG: 'true'
@@ -189,8 +193,8 @@ jobs:
     name: Release and libraries
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 40
+    runs-on: ${{ needs.changes.outputs.linux-runner }}
+    timeout-minutes: 25
     env:
       TASKS: verifyRelease verifyLibraries
       BRAND_FONTS: 'true'
