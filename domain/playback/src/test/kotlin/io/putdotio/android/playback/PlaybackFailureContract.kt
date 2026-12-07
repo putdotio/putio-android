@@ -6,15 +6,13 @@ internal object PlaybackFailureContract {
     private const val NONE = "none"
     private const val UNKNOWN = "unknown"
     private const val MEDIA3_CODE_PREFIX = "ERROR_CODE_"
-    private val MEDIA3_CODES = -1_000..7_999
     private val HTTP_STATUSES = 100..599
+    private val NONE_ON_A_RESCUE = listOf("engine_error_category", "engine_error_code", "source_request_status")
 
-    val media3ErrorCodes: List<Int> =
-        MEDIA3_CODES.filter { PlaybackException.getErrorCodeName(it).startsWith(MEDIA3_CODE_PREFIX) }
-
-    val media3ErrorCodeNames: Set<String> =
-        media3ErrorCodes.map { PlaybackException.getErrorCodeName(it).removePrefix(MEDIA3_CODE_PREFIX).lowercase() }
-            .toSet()
+    val media3ErrorCodes: Map<String, Int> =
+        PlaybackException::class.java.fields
+            .filter { it.name.startsWith(MEDIA3_CODE_PREFIX) }
+            .associate { it.name.removePrefix(MEDIA3_CODE_PREFIX).lowercase() to it.getInt(null) }
 
     private val number = Regex("[0-9]+")
     private val resolution = Regex("[0-9]+x[0-9]+")
@@ -53,8 +51,8 @@ internal object PlaybackFailureContract {
         "engine_error_category" to oneOf(
             "misc", "io", "parsing", "decoding", "audio_track", "drm", "video_frame_processing", NONE,
         ),
-        "engine_error_code" to { it == NONE || it in media3ErrorCodeNames },
-        "source_request_status" to { it == NONE || it.toIntOrNull() in HTTP_STATUSES },
+        "engine_error_code" to { it == NONE || it in media3ErrorCodes },
+        "source_request_status" to { it == NONE || it == UNKNOWN || it.toIntOrNull() in HTTP_STATUSES },
         "file_id" to { it == UNKNOWN || number.matches(it) },
         "container_family" to oneOf("matroska", "mp4", "avi", "mpeg-ts", "webm", "ogg", "other", UNKNOWN),
         "video_codec" to mediaFact(mediaInfoValue),
@@ -76,7 +74,8 @@ internal object PlaybackFailureContract {
         val outcome = tags["playback_outcome"]
         val rescued = outcome == "rescued"
         val misplaced = listOf("rescue_reason", "rescue_to").filter { (tags[it] == NONE) == rescued } +
-            listOf("playback_terminal").filter { tags[it] == "$rescued" }
+            listOf("playback_terminal").filter { tags[it] == "$rescued" } +
+            NONE_ON_A_RESCUE.filter { rescued && tags[it] != NONE }
         return misplaced.map { "$it=${tags[it]} on $outcome" }
     }
 }

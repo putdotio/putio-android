@@ -1,7 +1,11 @@
 package io.putdotio.android.playback
 
 import android.net.Uri
+import android.os.Looper
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.SimpleBasePlayer
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -25,17 +29,15 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
+@UnstableApi
 class PlaybackFailureContractTest {
     @Test
-    fun everyReportStaysInsideTheContractExceptTheReasonAwaitingADecision() {
-        val reports = rescues() + failures()
+    fun everyReportStaysInsideTheContractExceptTheKnownDrift() {
+        val reports = rescues() + failures() + audioSessionFailures()
 
+        assertEquals(KNOWN_DRIFT, reports.flatMap { PlaybackFailureContract.violations(it.tags) }.toSet())
         assertEquals(
-            AWAITING_CONTRACT_DECISION,
-            reports.flatMap { PlaybackFailureContract.violations(it.tags) }.toSet(),
-        )
-        assertEquals(
-            PlaybackFailureContract.media3ErrorCodeNames + "none",
+            PlaybackFailureContract.media3ErrorCodes.keys + "none",
             reports.map { it.tags["engine_error_code"] }.toSet(),
         )
         assertEquals(
@@ -49,8 +51,17 @@ class PlaybackFailureContractTest {
     }
 
     @Test
+    fun theContractNamesAMedia3CodeByItsLowercaseConstantWithoutThePrefix() {
+        assertEquals(
+            MEDIA3_CODE_NAMES,
+            PlaybackFailureContract.media3ErrorCodes.filterKeys(MEDIA3_CODE_NAMES::containsKey),
+        )
+        assertEquals(emptyList<String>(), PlaybackFailureContract.media3ErrorCodes.keys.filterNot(CODE_NAME::matches))
+    }
+
+    @Test
     fun everyReportIsNamedAndGroupedByItsOwnTags() {
-        (rescues() + failures()).forEach { report ->
+        (rescues() + failures() + audioSessionFailures()).forEach { report ->
             val tags = report.tags
             val outcome = tags["playback_outcome"]
             val reason = if (outcome == "rescued") tags["rescue_reason"] else tags["failure_mode"]
@@ -76,25 +87,35 @@ class PlaybackFailureContractTest {
 
     @Test
     fun aValueOutsideTheContractIsAViolation() {
-        val report = checkNotNull(
+        val rescue = checkNotNull(
             playing(PlaybackSourceKind.ORIGINAL)
                 .originalFallbackTelemetry(PlaybackFallbackReason.AudioUnsupported, PlaybackPlatform.Tv),
         ).tags
-        assertEquals(emptySet<String>(), PlaybackFailureContract.violations(report))
+        val decoding = engineError(PlaybackException.ERROR_CODE_DECODING_FAILED).toPlaybackFailure()
+        val failure = playing(PlaybackSourceKind.ORIGINAL).playerFailureTelemetry(decoding, PlaybackPlatform.Tv, null).tags
+        assertEquals(emptySet<String>(), PlaybackFailureContract.violations(rescue))
+        assertEquals(emptySet<String>(), PlaybackFailureContract.violations(failure))
 
         OUTSIDE_THE_CONTRACT.forEach { (tag, value) ->
-            assertEquals(setOf("$tag=$value"), PlaybackFailureContract.violations(report + (tag to value)))
+            assertEquals(setOf("$tag=$value"), PlaybackFailureContract.violations(rescue + (tag to value)))
         }
-        assertEquals(setOf("surface=tv"), PlaybackFailureContract.violations(report + ("surface" to "tv")))
-        assertEquals(
-            setOf("rescue_to=none on rescued"),
-            PlaybackFailureContract.violations(report + ("rescue_to" to "none")),
-        )
-        assertEquals(
-            setOf("playback_terminal=true on rescued"),
-            PlaybackFailureContract.violations(report + ("playback_terminal" to "true")),
-        )
-        assertEquals(setOf("file_id is missing"), PlaybackFailureContract.violations(report - "file_id"))
+        ENGINE_VALUES_OUTSIDE_THE_CONTRACT.forEach { (tag, value) ->
+            assertEquals(setOf("$tag=$value"), PlaybackFailureContract.violations(failure + (tag to value)))
+        }
+        assertEquals(setOf("surface=tv"), PlaybackFailureContract.violations(rescue + ("surface" to "tv")))
+        assertEquals(setOf("file_id is missing"), PlaybackFailureContract.violations(rescue - "file_id"))
+    }
+
+    @Test
+    fun aTagThatContradictsTheOutcomeIsAViolation() {
+        val rescue = checkNotNull(
+            playing(PlaybackSourceKind.ORIGINAL)
+                .originalFallbackTelemetry(PlaybackFallbackReason.DecoderError, PlaybackPlatform.Mobile),
+        ).tags
+
+        CONTRADICTS_A_RESCUE.forEach { (tag, value) ->
+            assertEquals(setOf("$tag=$value on rescued"), PlaybackFailureContract.violations(rescue + (tag to value)))
+        }
     }
 
     private fun rescues(): List<TelemetryFailure> =
@@ -113,9 +134,31 @@ class PlaybackFailureContractTest {
             }
         }
 
+    private fun audioSessionFailures(): List<TelemetryFailure> =
+        audioSessions().flatMap { session ->
+            PlaybackPlatform.entries.flatMap { platform ->
+                engineErrors().flatMap { error ->
+                    listOf(true, false).map {
+                        session.playerFailureTelemetry(error, PlaybackMediaType.AUDIO, platform, started = it)
+                    }
+                }
+            }
+        }
+
+    private fun audioSessions(): List<AudioItemPlayer> =
+        listOf(AudioItemPlayer(null)) +
+            PlaybackSourceKind.entries.flatMap { kind ->
+                listOf(false, true).map { offline ->
+                    AudioItemPlayer(source(kind, Video).toMediaItem(TITLE, PlaybackMediaType.AUDIO, offline))
+                }
+            }
+
+    private fun engineErrors(): List<PlaybackException> =
+        PlaybackFailureContract.media3ErrorCodes.values.map { engineError(it) } +
+            HTTP_STATUSES.map { engineError(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, it) }
+
     private fun playbackFailures(): List<PlaybackFailure> =
-        PlaybackFailureContract.media3ErrorCodes.map { engineError(it).toPlaybackFailure() } +
-            HTTP_STATUSES.map { engineError(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, it).toPlaybackFailure() } +
+        engineErrors().map { it.toPlaybackFailure() } +
             listOf(
                 PlaybackFailure.MediaUnsupported(IOException(SIGNED_URL)),
                 PlaybackFailure.MediaCredentialUnavailable(IOException(SIGNED_URL)),
@@ -155,18 +198,18 @@ class PlaybackFailureContractTest {
     ) =
         playbackState(
             target = target,
-            content = PlaybackContent.Ready(
-                PlaybackSource(
-                    target.fileId.value,
-                    kind,
-                    PutioCredentialUrl.of(SIGNED_URL),
-                    0.0,
-                    PlaybackSubtitles.Embedded,
-                    mediaInfo = mediaInfo,
-                ),
-                offline = offline,
-            ),
+            content = PlaybackContent.Ready(source(kind, target, mediaInfo), offline = offline),
             nextRequestValue = 2L,
+        )
+
+    private fun source(kind: PlaybackSourceKind, target: PlaybackTarget, mediaInfo: PutioMediaInfo? = null) =
+        PlaybackSource(
+            target.fileId.value,
+            kind,
+            PutioCredentialUrl.of(SIGNED_URL),
+            0.0,
+            PlaybackSubtitles.Embedded,
+            mediaInfo = mediaInfo,
         )
 
     private companion object {
@@ -174,19 +217,35 @@ class PlaybackFailureContractTest {
         const val SIGNED_URL =
             "https://media.example.invalid/hls/Synthetic.Feature.mkv/master.m3u8?oauth_token=synthetic-token"
         val Video = PlaybackTarget(FilesItemId(42L), TITLE)
-        val AWAITING_CONTRACT_DECISION = setOf("rescue_reason=codec_unmapped")
+        val KNOWN_DRIFT = setOf("rescue_reason=codec_unmapped", "engine_error_category=other")
+        val MEDIA3_CODE_NAMES =
+            mapOf("unspecified" to 1000, "io_bad_http_status" to 2004, "decoding_failed" to 4003, "disconnected" to -100)
+        val CODE_NAME = Regex("[a-z][a-z0-9_]*")
         val HTTP_STATUSES = listOf(400, 401, 402, 403, 404, 408, 410, 416, 429, 500, 503)
         val OUTSIDE_THE_CONTRACT = listOf(
-            "engine_error_category" to "unknown",
-            "engine_error_category" to "other",
-            "engine_error_code" to "unknown",
-            "source_request_status" to "unknown",
             "rescue_reason" to "codec_unmapped",
             "rescue_to" to "original",
             "failure_mode" to "source",
             "source_kind" to "direct",
             "platform" to "android_phone",
             "video_resolution" to "4k",
+        )
+        val ENGINE_VALUES_OUTSIDE_THE_CONTRACT = listOf(
+            "engine_error_domain" to "media3",
+            "engine_error_category" to "unknown",
+            "engine_error_category" to "other",
+            "engine_error_code" to "unknown",
+            "engine_error_code" to "ERROR_CODE_DECODING_FAILED",
+            "source_request_status" to "timeout",
+            "source_request_status" to "600",
+        )
+        val CONTRADICTS_A_RESCUE = listOf(
+            "rescue_to" to "none",
+            "playback_terminal" to "true",
+            "engine_error_category" to "decoding",
+            "engine_error_code" to "decoding_failed",
+            "source_request_status" to "404",
+            "source_request_status" to "unknown",
         )
         val UNPROBED = PutioMediaInfo(mimeType = null, format = null, streams = emptyList())
         val AUDIO_ONLY = PutioMediaInfo(
@@ -212,4 +271,13 @@ class PlaybackFailureContractTest {
             ),
         )
     }
+}
+
+@UnstableApi
+private class AudioItemPlayer(item: MediaItem?) : SimpleBasePlayer(Looper.getMainLooper()) {
+    private val state = State.Builder()
+        .setPlaylist(listOfNotNull(item).map { MediaItemData.Builder(Any()).setMediaItem(it).build() })
+        .build()
+
+    override fun getState(): State = state
 }
