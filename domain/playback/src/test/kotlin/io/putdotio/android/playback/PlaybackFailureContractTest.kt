@@ -30,20 +30,47 @@ class PlaybackFailureContractTest {
     fun everyReportStaysInsideTheContractExceptTheReasonAwaitingADecision() {
         val reports = rescues() + failures()
 
-        assertTrue(reports.size > PlaybackFailureContract.media3ErrorCodes.size)
         assertEquals(
             AWAITING_CONTRACT_DECISION,
             reports.flatMap { PlaybackFailureContract.violations(it.tags) }.toSet(),
         )
+        assertEquals(
+            PlaybackFailureContract.media3ErrorCodeNames + "none",
+            reports.map { it.tags["engine_error_code"] }.toSet(),
+        )
+        assertEquals(
+            HTTP_STATUSES.map(Int::toString) + "none",
+            reports.mapNotNull { it.tags["source_request_status"] }.distinct().sorted(),
+        )
+        assertEquals(
+            PlaybackFallbackReason.entries.size - 2,
+            reports.map { it.tags["rescue_reason"] }.toSet().size,
+        )
     }
 
     @Test
-    fun aRescueSendsNoneForTheEngineAndRequestItNeverHad() {
-        rescues().forEach { rescue ->
+    fun everyReportIsNamedAndGroupedByItsOwnTags() {
+        (rescues() + failures()).forEach { report ->
+            val tags = report.tags
+            val outcome = tags["playback_outcome"]
+            val reason = if (outcome == "rescued") tags["rescue_reason"] else tags["failure_mode"]
+            assertEquals("playback $outcome: $reason", report.shared?.message)
+            assertEquals(
+                listOf(tags["platform"], outcome, reason, tags["engine_error_code"]),
+                report.shared?.fingerprint,
+            )
+        }
+    }
+
+    @Test
+    fun aRescueSendsNoneForItsEngineAndRequestTags() {
+        val rescues = rescues()
+
+        assertTrue(rescues.isNotEmpty())
+        rescues.forEach { rescue ->
             assertEquals("none", rescue.tags["engine_error_category"])
             assertEquals("none", rescue.tags["engine_error_code"])
             assertEquals("none", rescue.tags["source_request_status"])
-            assertEquals("none", rescue.shared?.fingerprint?.last())
         }
     }
 
@@ -59,6 +86,14 @@ class PlaybackFailureContractTest {
             assertEquals(setOf("$tag=$value"), PlaybackFailureContract.violations(report + (tag to value)))
         }
         assertEquals(setOf("surface=tv"), PlaybackFailureContract.violations(report + ("surface" to "tv")))
+        assertEquals(
+            setOf("rescue_to=none on rescued"),
+            PlaybackFailureContract.violations(report + ("rescue_to" to "none")),
+        )
+        assertEquals(
+            setOf("playback_terminal=true on rescued"),
+            PlaybackFailureContract.violations(report + ("playback_terminal" to "true")),
+        )
         assertEquals(setOf("file_id is missing"), PlaybackFailureContract.violations(report - "file_id"))
     }
 
@@ -141,8 +176,9 @@ class PlaybackFailureContractTest {
         val Video = PlaybackTarget(FilesItemId(42L), TITLE)
         val AWAITING_CONTRACT_DECISION = setOf("rescue_reason=codec_unmapped")
         val HTTP_STATUSES = listOf(400, 401, 402, 403, 404, 408, 410, 416, 429, 500, 503)
-        val OUTSIDE_THE_CONTRACT = mapOf(
+        val OUTSIDE_THE_CONTRACT = listOf(
             "engine_error_category" to "unknown",
+            "engine_error_category" to "other",
             "engine_error_code" to "unknown",
             "source_request_status" to "unknown",
             "rescue_reason" to "codec_unmapped",
