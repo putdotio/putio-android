@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  PUTIO_MAVEN_CENTRAL_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
+
 # Pull requests share a group per ref so a new push cancels the stale run. Every
 # other run gets its own group: each main commit keeps its verdict, and no push
 # replaces a queued one.
@@ -115,6 +118,7 @@ jobs:
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           validate-wrappers: true
+          cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
 
       - name: Set up pnpm
         if: env.NODE == 'true'
@@ -127,7 +131,6 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          cache: pnpm
 
       - name: Install Node tools
         if: env.NODE == 'true'
@@ -135,12 +138,12 @@ jobs:
 
       - name: Fetch brand fonts
         if: env.BRAND_FONTS == 'true'
-        run: ./gradlew -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" syncBrandFonts
+        run: ./gradlew --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx1536m syncBrandFonts
 
       - name: Run Gradle
         run: |
           read -ra tasks <<<"$TASKS"
-          ./gradlew --stacktrace --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Dkotlin.daemon.jvmargs="-Xmx1536m" "${tasks[@]}"
+          ./gradlew --stacktrace --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx1536m "${tasks[@]}"
 
       - name: Upload failed unit test reports
         if: failure()
@@ -170,7 +173,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: ${{ needs.changes.outputs.linux-runner }}
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       TASKS: verifyMobile :mobile:assembleProductionDebug :mobile:assembleNightlyDebug
       APKS: mobile/build/outputs/apk/*/debug/*.apk
@@ -181,7 +184,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: ${{ needs.changes.outputs.linux-runner }}
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       TASKS: verifyTv verifyDocs verifyScripts :tv:assembleProductionDebug :tv:assembleNightlyDebug
       FFMPEG: 'true'
@@ -194,7 +197,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: ${{ needs.changes.outputs.linux-runner }}
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       TASKS: verifyRelease verifyLibraries
       BRAND_FONTS: 'true'
