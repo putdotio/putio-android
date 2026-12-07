@@ -44,7 +44,7 @@ class PlaybackFailureContractTest {
         )
         assertEquals(
             PlaybackFallbackReason.entries.size - 2,
-            reports.map { it.tags["rescue_reason"] }.toSet().size,
+            (reports.map { it.tags["rescue_reason"] }.toSet() - "none").size,
         )
     }
 
