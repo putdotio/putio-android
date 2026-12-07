@@ -59,11 +59,11 @@ public fun PlaybackState.originalFallbackTelemetry(
         "rescue_reason" to code,
         "rescue_to" to "converted",
         "engine_error_domain" to NONE,
-        "engine_error_category" to UNKNOWN,
-        "engine_error_code" to UNKNOWN,
-        "source_request_status" to UNKNOWN,
+        "engine_error_category" to NONE,
+        "engine_error_code" to NONE,
+        "source_request_status" to NONE,
     )
-    return report(platform, RESCUED, code, UNKNOWN, tags, TelemetrySeverity.Warning)
+    return report(platform, RESCUED, code, NONE, tags, TelemetrySeverity.Warning)
 }
 
 private fun playbackFailureTelemetry(

@@ -352,7 +352,7 @@ class PlaybackOriginalFallbackTest {
         )
 
         assertEquals("playback rescued: audio_unsupported", telemetry.shared?.message)
-        assertEquals(listOf("android_tv", "rescued", "audio_unsupported", "unknown"), telemetry.shared?.fingerprint)
+        assertEquals(listOf("android_tv", "rescued", "audio_unsupported", "none"), telemetry.shared?.fingerprint)
         assertEquals(TelemetrySeverity.Warning, telemetry.severity)
         assertEquals(
             mapOf(
@@ -370,9 +370,9 @@ class PlaybackOriginalFallbackTest {
                 "rescue_reason" to "audio_unsupported",
                 "rescue_to" to "converted",
                 "engine_error_domain" to "none",
-                "engine_error_category" to "unknown",
-                "engine_error_code" to "unknown",
-                "source_request_status" to "unknown",
+                "engine_error_category" to "none",
+                "engine_error_code" to "none",
+                "source_request_status" to "none",
                 "file_id" to "42",
                 "container_family" to "unknown",
                 "video_codec" to "unknown",
