@@ -92,7 +92,9 @@ class PlaybackFailureContractTest {
                 .originalFallbackTelemetry(PlaybackFallbackReason.AudioUnsupported, PlaybackPlatform.Tv),
         ).tags
         val decoding = engineError(PlaybackException.ERROR_CODE_DECODING_FAILED).toPlaybackFailure()
-        val failure = playing(PlaybackSourceKind.ORIGINAL).playerFailureTelemetry(decoding, PlaybackPlatform.Tv, null).tags
+        val failure = playing(PlaybackSourceKind.ORIGINAL)
+            .playerFailureTelemetry(decoding, PlaybackPlatform.Tv, firstFrameSource = null)
+            .tags
         assertEquals(emptySet<String>(), PlaybackFailureContract.violations(rescue))
         assertEquals(emptySet<String>(), PlaybackFailureContract.violations(failure))
 
@@ -219,7 +221,12 @@ class PlaybackFailureContractTest {
         val Video = PlaybackTarget(FilesItemId(42L), TITLE)
         val KNOWN_DRIFT = setOf("rescue_reason=codec_unmapped", "engine_error_category=other")
         val MEDIA3_CODE_NAMES =
-            mapOf("unspecified" to 1000, "io_bad_http_status" to 2004, "decoding_failed" to 4003, "disconnected" to -100)
+            mapOf(
+                "unspecified" to 1000,
+                "io_bad_http_status" to 2004,
+                "decoding_failed" to 4003,
+                "disconnected" to -100,
+            )
         val CODE_NAME = Regex("[a-z][a-z0-9_]*")
         val HTTP_STATUSES = listOf(400, 401, 402, 403, 404, 408, 410, 416, 429, 500, 503)
         val OUTSIDE_THE_CONTRACT = listOf(
