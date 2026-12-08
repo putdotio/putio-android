@@ -219,7 +219,7 @@ class PlaybackFailureContractTest {
         const val SIGNED_URL =
             "https://media.example.invalid/hls/Synthetic.Feature.mkv/master.m3u8?oauth_token=synthetic-token"
         val Video = PlaybackTarget(FilesItemId(42L), TITLE)
-        val KNOWN_DRIFT = setOf("rescue_reason=codec_unmapped", "engine_error_category=other")
+        val KNOWN_DRIFT = emptySet<String>()
         val MEDIA3_CODE_NAMES =
             mapOf(
                 "unspecified" to 1000,

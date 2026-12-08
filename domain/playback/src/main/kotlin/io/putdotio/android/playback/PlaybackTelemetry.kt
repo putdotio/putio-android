@@ -205,7 +205,7 @@ private fun errorCategory(code: Int): String =
         5 -> "audio_track"
         6 -> "drm"
         7 -> "video_frame_processing"
-        else -> "other"
+        else -> NONE
     }
 
 private const val EVENT = "playback_failure"
