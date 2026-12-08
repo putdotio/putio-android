@@ -99,7 +99,7 @@ private fun WelcomeFrame(
         )
         Text(
             text = stringResource(frame.second),
-            style = PutioTypeScale.tvMono.copy(fontSize = 13.sp, lineHeight = 18.sp).withFullLineBox(),
+            style = PutioTypeScale.mono.withFullLineBox(),
             color = PutioDesignTokens.yellowSolid,
         )
     }

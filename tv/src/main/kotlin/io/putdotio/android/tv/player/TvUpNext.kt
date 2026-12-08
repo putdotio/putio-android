@@ -149,16 +149,14 @@ private fun TvUpNextCard(
             Text(
                 text = upNext.folderName?.let { stringResource(PlaybackR.string.playback_up_next_in, it) }
                     ?: stringResource(PlaybackR.string.playback_up_next),
-                style = PutioTypeScale.tvMeta.copy(fontSize = UP_NEXT_HEADER_SIZE, lineHeight = UP_NEXT_HEADER_LINE)
-                    .withFullLineBox(),
+                style = PutioTypeScale.tvMeta.withFullLineBox(),
                 color = secondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = upNext.target.name,
-                style = PutioTypeScale.tvDetailTitle.copy(fontSize = UP_NEXT_NAME_SIZE, lineHeight = UP_NEXT_NAME_LINE)
-                    .withFullLineBox(),
+                style = PutioTypeScale.tvItemName.withFullLineBox(),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -227,8 +225,4 @@ private val UP_NEXT_WIDTH = 280.dp
 private val UP_NEXT_PADDING = 14.dp
 private val UP_NEXT_ABOVE_CONTROLS = 89.dp
 private val UP_NEXT_LINE = 3.dp
-private val UP_NEXT_HEADER_SIZE = 12.sp
-private val UP_NEXT_HEADER_LINE = 16.sp
 private val UP_NEXT_COUNTDOWN_LINE = 17.5.sp
-private val UP_NEXT_NAME_SIZE = 15.sp
-private val UP_NEXT_NAME_LINE = 19.sp

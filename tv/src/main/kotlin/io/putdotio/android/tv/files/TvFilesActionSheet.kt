@@ -23,10 +23,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -272,15 +270,14 @@ private val HEADER_GLYPH_TOP = 2.dp
 private val HEADER_BOTTOM = 15.5.dp
 private val HEADER_META_GAP = 4.5.dp
 private const val HEADER_NAME_LINES = 4
-private val HEADER_NAME =
-    PutioTypeScale.tvBody.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium)
+private val HEADER_NAME = PutioTypeScale.tvItemName
 private val TILE_HEIGHT = 76.dp
 private val TILE_GAP = 8.dp
 private val TILES_BOTTOM = 8.dp
 private val TILE_ICON = 22.dp
 private val TILE_ICON_GAP = 8.5.dp
 private val TILE_LIFT = 1.5.dp
-private val TILE_LABEL = PutioTypeScale.tvBody.copy(fontWeight = FontWeight.Medium)
+private val TILE_LABEL = PutioTypeScale.labelMd
 private val DIVIDER = 1.dp
 private val DIVIDER_GAP = 6.dp
 private val DIVIDER_INSET = 12.dp

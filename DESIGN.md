@@ -91,6 +91,57 @@ typography:
     fontWeight: 400
     lineHeight: 16px
     fontFeature: '"tnum"'
+  tv-link-title:
+    fontFamily: GT America
+    fontSize: 26px
+    fontWeight: 500
+    lineHeight: 30px
+  tv-sheet-title:
+    fontFamily: GT America
+    fontSize: 22px
+    fontWeight: 500
+    lineHeight: 26px
+  tv-dialog-title:
+    fontFamily: GT America
+    fontSize: 20px
+    fontWeight: 500
+    lineHeight: 24px
+  tv-headline:
+    fontFamily: GT America
+    fontSize: 18px
+    fontWeight: 500
+    lineHeight: 22px
+  tv-item-name:
+    fontFamily: GT America
+    fontSize: 15px
+    fontWeight: 500
+    lineHeight: 19px
+  tv-sheet-option:
+    fontFamily: GT America
+    fontSize: 15px
+    fontWeight: 400
+    lineHeight: 18px
+  tv-sheet-label:
+    fontFamily: GT America
+    fontSize: 12px
+    fontWeight: 500
+    lineHeight: 15px
+  tv-card-meta:
+    fontFamily: GT America
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 18px
+  tv-footnote:
+    fontFamily: GT America
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 15px
+  tv-link-code:
+    fontFamily: Berkeley Mono
+    fontSize: 30px
+    fontWeight: 400
+    lineHeight: 36px
+    fontFeature: '"tnum"'
 rounded:
   progress: 2px
   extra-small: 4px

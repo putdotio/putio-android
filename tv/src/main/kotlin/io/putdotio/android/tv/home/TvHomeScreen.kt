@@ -543,7 +543,7 @@ private fun TvHomeInlineState(
                 )
                 Text(
                     stringResource(R.string.tv_state_try_again),
-                    style = PutioTypeScale.bodySm.copy(fontWeight = FontWeight.Medium),
+                    style = PutioTypeScale.tvButton,
                 )
             }
         }
@@ -756,13 +756,13 @@ private val ADD_FILES_QR_SIZE = 120.dp
 private val ADD_FILES_QR_QUIET_ZONE = 8.dp
 private val SECTION_LABEL = PutioTypeScale.tvLabel.withFullLineBox()
 private val CARD_NAME = PutioTypeScale.tvMeta.withFullLineBox()
-private val CARD_META = PutioTypeScale.tvMeta.copy(lineHeight = 18.sp).withFullLineBox()
+private val CARD_META = PutioTypeScale.tvCardMeta.withFullLineBox()
 private val CARD_META_MONO = PutioTypeScale.tvMono.copy(lineHeight = 18.sp).withFullLineBox()
 private val INLINE_GLYPH = PutioTypeScale.tvMono.copy(fontSize = 24.sp, lineHeight = 28.sp).withFullLineBox()
 private val INLINE_HEADLINE =
     PutioTypeScale.tvDetailTitle.copy(fontSize = 16.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium)
         .withFullLineBox()
-private val INLINE_MESSAGE = PutioTypeScale.tvMeta.copy(lineHeight = 15.sp).withFullLineBox()
+private val INLINE_MESSAGE = PutioTypeScale.tvFootnote.withFullLineBox()
 private const val META_SEPARATOR = " · "
 
 private val FilesItem.isSharedRoot: Boolean

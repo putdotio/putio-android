@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -297,4 +296,4 @@ private val CHIP_ICON = 15.dp
 private val CHIP_ICON_GAP = 6.dp
 private val CHIP_GAP = 8.dp
 private val RECENT_LABEL_GAP = 8.dp
-private val CHIP_LABEL = PutioTypeScale.tvButton.copy(fontSize = 12.sp, lineHeight = 16.sp)
+private val CHIP_LABEL = PutioTypeScale.tvLabel

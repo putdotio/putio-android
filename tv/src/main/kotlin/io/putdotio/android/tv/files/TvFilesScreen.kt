@@ -477,7 +477,7 @@ internal fun TvFolderHeading(name: String, crumb: String) {
             Spacer(Modifier.width(3.dp))
             TvMiddleCutText(
                 text = crumb,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

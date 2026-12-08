@@ -456,7 +456,7 @@ private fun TvPlayerChip(
         Icon(painterResource(icon), contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
         Text(
             text = label,
-            style = if (mono) PutioTypeScale.tvMono else PutioTypeScale.tvBody.copy(fontWeight = FontWeight.Medium),
+            style = if (mono) PutioTypeScale.tvMono else PutioTypeScale.labelMd,
             color = content,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

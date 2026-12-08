@@ -92,7 +92,7 @@ internal fun TvLinkScreen(
             TvWelcomeStage()
             Text(
                 text = stringResource(if (sessionExpired) R.string.tv_link_back_title else R.string.tv_link_title),
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 26.sp, lineHeight = 30.sp),
+                style = PutioTypeScale.tvLinkTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = TITLE_TOP).semantics { heading() },
@@ -275,7 +275,7 @@ private fun CodeTiles(
             ) {
                 Text(
                     text = character,
-                    style = PutioTypeScale.tvMono.copy(fontSize = 30.sp, lineHeight = 36.sp),
+                    style = PutioTypeScale.tvLinkCode,
                     color = textColor,
                 )
             }
@@ -336,7 +336,7 @@ private fun OrDivider() {
     ) {
         Text(
             text = stringResource(R.string.tv_link_or),
-            style = MaterialTheme.typography.bodySmall.copy(lineHeight = OR_LINE).withFullLineBox(),
+            style = PutioTypeScale.tvCardMeta.withFullLineBox(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)
@@ -391,7 +391,6 @@ private val COLUMN_TITLE_LINE = 22.sp
 private val STATUS_LINE = 17.sp
 private val STATUS_SPINNER = 14.dp
 private val STATUS_SPINNER_GAP = 8.dp
-private val OR_LINE = 18.sp
 private val OR_PADDING = 6.dp
 private val SESSION_EXPIRED_TOP = 198.dp
 private val TILE_WIDTH = 48.dp

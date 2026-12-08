@@ -485,7 +485,7 @@ private fun ColumnScope.TvSizeAndTimingSheet(
     }
     Text(
         stringResource(R.string.tv_player_caption_settings),
-        style = PutioTypeScale.tvMeta.copy(fontSize = FOOTNOTE_SIZE, lineHeight = FOOTNOTE_LINE),
+        style = PutioTypeScale.tvFootnote,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp),
     )
@@ -603,8 +603,6 @@ private fun TvSheetChip(
     }
 }
 
-private val FOOTNOTE_SIZE = 12.sp
-private val FOOTNOTE_LINE = 15.sp
 private val SPEED_STEP_BUTTON_WIDTH = 44.dp
 private val SPEED_STEP_LABEL = PutioTypeScale.tvBody.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium)
 private val OFFSET_STEP_LABEL = PutioTypeScale.tvMono.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium)

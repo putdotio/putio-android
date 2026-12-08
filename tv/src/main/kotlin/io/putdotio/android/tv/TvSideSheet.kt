@@ -28,7 +28,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -36,6 +35,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.putdotio.android.design.PutioDesignTokens
 import io.putdotio.android.design.PutioRadius
+import io.putdotio.android.design.PutioTypeScale
 
 @Composable
 internal fun TvSideSheet(
@@ -94,7 +94,7 @@ internal fun TvSideSheet(
                 if (heading != null) {
                     Text(
                         text = heading,
-                        style = MaterialTheme.typography.headlineSmall.copy(lineHeight = TITLE_LINE),
+                        style = PutioTypeScale.tvSheetTitle,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -117,4 +117,3 @@ internal fun FocusRequester.requestFocusIfAttached() {
 
 private val SHEET_WIDTH = 360.dp
 private val TITLE_TOP_EXTRA = 3.5.dp
-private val TITLE_LINE = 26.sp
