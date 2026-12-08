@@ -185,6 +185,12 @@ class MobilePolishCopyAndUiTest {
         assertEquals("Links you make with Exclusive link show up here.", empty)
         assertTrue(limit.contains("Account, Exclusive links"))
         assertFalse(limit.contains("Exclusive access"))
+        listOf(
+            R.string.mobile_public_links_refused_plan,
+            R.string.mobile_public_links_refused_limit,
+            R.string.mobile_public_links_refused_daily,
+            R.string.mobile_public_links_refused_weekly,
+        ).map(context::getString).forEach { assertFalse(it, it.contains("public link", ignoreCase = true)) }
         assertEquals("Font and colors follow Android’s caption settings.", caption)
     }
 

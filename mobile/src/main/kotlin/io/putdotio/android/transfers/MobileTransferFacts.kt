@@ -97,17 +97,6 @@ internal fun timeLeft(context: Context, seconds: Long): String {
     }
 }
 
-internal fun middleCut(name: String, budget: Int = TRANSFER_NAME_BUDGET): String {
-    if (name.codePointCount(0, name.length) <= budget) return name
-    val tail = minOf(TRANSFER_NAME_TAIL, budget / 2)
-    val head = budget - 1 - tail
-    return name.take(name.offsetByCodePoints(0, head)) + "…" +
-        name.substring(name.offsetByCodePoints(name.length, -tail))
-}
-
-internal const val TRANSFER_NAME_BUDGET = 28
-private const val TRANSFER_NAME_TAIL = 11
-
 private fun size(bytes: Double): String = formatFileSize(bytes.toLong())
 
 private const val PERCENT = 100.0

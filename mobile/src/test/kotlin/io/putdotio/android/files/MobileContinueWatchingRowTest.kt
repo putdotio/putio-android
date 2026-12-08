@@ -51,7 +51,14 @@ class MobileContinueWatchingRowTest {
         assertEquals(listOf(entry), removed)
     }
 
-    private fun setRow() {
+    @Test
+    fun theCardWritesTimeLeftLikeTheResumeClock() {
+        setRow(ContinueWatchingEntry(FilesItemId(8L), "Short.mkv", 2_670.0, 3_000.0, watchedAt = 1L))
+
+        compose.onNodeWithContentDescription("Resume Short.mkv, 05:30 left").assertExists()
+    }
+
+    private fun setRow(entry: ContinueWatchingEntry = this.entry) {
         compose.setBuiltContent {
             PutioTheme {
                 val pinnedRows = MobilePinnedRows(rememberFilesRowText(emptyList()), MobilePinnedActions(onOpen = {}))

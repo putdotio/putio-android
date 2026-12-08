@@ -19,6 +19,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.putdotio.android.design.MIDDLE_CUT_TAIL
+import io.putdotio.android.design.MiddleCutShown
 import io.putdotio.android.design.PutioTheme
 import io.putdotio.android.transfers.AppTransferStatus
 import io.putdotio.android.transfers.MOBILE_TRANSFERS_ADD_FAB_TAG
@@ -118,12 +120,12 @@ class MobileTransfersLayoutTest {
         val card = compose.onNodeWithTag(mobileTransferCardTag(TransferId(1))).fetchSemanticsNode().boundsInRoot
         val retryNode = compose.onNodeWithContentDescription("Retry transfer $TRANSFER_NAME").fetchSemanticsNode()
         val retry = retryNode.boundsInRoot
-        val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(TRANSFER_NAME, useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        assertEquals(1, layouts.single().lineCount)
-        assertTrue("Retry sits inside the card", retry.left >= card.left && retry.right <= card.right)
+        val nameNode = compose.onNodeWithText(TRANSFER_NAME, useUnmergedTree = true).fetchSemanticsNode()
+        val shown = nameNode.config[MiddleCutShown]
+        assertTrue(shown, "…" in shown && shown.endsWith(TRANSFER_NAME.takeLast(MIDDLE_CUT_TAIL)))
         val density = RuntimeEnvironment.getApplication().resources.displayMetrics.density
+        assertTrue("The name takes one line", nameNode.boundsInRoot.height < 21f * 2f * density * 1.5f)
+        assertTrue("Retry sits inside the card", retry.left >= card.left && retry.right <= card.right)
         assertTrue("Retry keeps a 48dp target", retryNode.touchBoundsInRoot.width >= 48f * density - 1f)
         compose.onNodeWithContentDescription("Retry transfer $TRANSFER_NAME").performClick()
         assertEquals(listOf<TransfersEvent>(TransfersEvent.RetryTransfer(TransferId(1))), events)

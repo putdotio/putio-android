@@ -1,5 +1,6 @@
 package io.putdotio.android.files
 
+import android.text.format.DateUtils
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
@@ -300,7 +301,7 @@ private fun MobileContinueWatchingCard(
     onPlay: (ContinueWatchingEntry) -> Unit,
     onRemove: ((ContinueWatchingEntry) -> Unit)?,
 ) {
-    val left = formatRemaining(entry.remainingSeconds)
+    val left = DateUtils.formatElapsedTime(entry.remainingSeconds)
     val description = stringResource(R.string.mobile_files_continue_watching_resume, entry.name, left)
     val removeLabel = stringResource(R.string.mobile_files_continue_watching_remove)
     var menu by remember(entry.fileId) { mutableStateOf(false) }
@@ -389,13 +390,6 @@ private fun remainingLabel(left: String): AnnotatedString {
         withStyle(mono) { append(left) }
         parts.drop(1).forEach(::append)
     }
-}
-
-internal fun formatRemaining(seconds: Long): String {
-    val hours = seconds / SECONDS_PER_HOUR
-    val minutes = seconds % SECONDS_PER_HOUR / SECONDS_PER_MINUTE
-    val rest = seconds % SECONDS_PER_MINUTE
-    return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, rest) else "%d:%02d".format(minutes, rest)
 }
 
 @Composable
@@ -614,8 +608,6 @@ private fun skeletonLead(index: Int): Int {
 private const val SKELETON_THIRD = 3
 private const val SKELETON_THIRD_LEAD_MILLIS = 450
 private const val SKELETON_EVEN_LEAD_MILLIS = 200
-private const val SECONDS_PER_MINUTE = 60L
-private const val SECONDS_PER_HOUR = 3_600L
 
 /** Headline and meta widths of the eight skeleton rows, as fractions of the text column. */
 @Suppress("MagicNumber") // The board's widths, row by row.

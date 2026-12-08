@@ -157,12 +157,12 @@ class MobilePublicLinksTest {
         openSheet(video)
 
         compose.onNodeWithTag(MOBILE_PUBLIC_LINK_CREATE_TAG).performClick()
-        compose.onNodeWithText("You have reached the daily public link creation limit.").assertIsDisplayed()
+        compose.onNodeWithText("You’ve reached today’s exclusive link limit.").assertIsDisplayed()
 
         repository.onCreate = { PutioResult.Failure(refusal(400, "BadRequest", "This file is still being processed.")) }
         compose.onNodeWithTag(MOBILE_PUBLIC_LINK_CREATE_TAG).performClick()
         compose.onNodeWithText("Couldn’t create a link. This file is still being processed.").assertIsDisplayed()
-        compose.onAllNodesWithText("You have reached the daily public link creation limit.").assertCountEquals(0)
+        compose.onAllNodesWithText("You’ve reached today’s exclusive link limit.").assertCountEquals(0)
     }
 
     @Test
