@@ -85,6 +85,7 @@ public fun playbackExoPlayer(
     val builder = ExoPlayer.Builder(context)
         .setDetachSurfaceTimeoutMs(DETACH_SURFACE_TIMEOUT_MS)
         .setReleaseTimeoutMs(RELEASE_TIMEOUT_MS)
+        .setTrackSelector(playbackTrackSelector(context))
         .configure()
     val loadErrorPolicy = PlaybackLoadErrorPolicy()
     if (libass == null) {

@@ -1,11 +1,13 @@
 package io.putdotio.android.playback
 
+import android.content.Context
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 
 @UnstableApi
 internal class SpeedAwarePassthroughSink(sink: AudioSink) : ForwardingAudioSink(sink) {
@@ -49,6 +51,15 @@ internal class SpeedAwarePassthroughSink(sink: AudioSink) : ForwardingAudioSink(
         super.reset()
     }
 }
+
+@UnstableApi
+internal fun playbackTrackSelector(context: Context): DefaultTrackSelector =
+    DefaultTrackSelector(
+        context,
+        DefaultTrackSelector.Parameters.Builder(context)
+            .setAllowInvalidateSelectionsOnRendererCapabilitiesChange(true)
+            .build(),
+    )
 
 internal fun PlaybackParameters.allowsPassthrough(): Boolean = speed == 1f
 
