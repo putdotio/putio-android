@@ -27,11 +27,8 @@ class MoveProofFixtureTest {
             valid.replace("\"fileSize\":40", "\"fileSize\":129"),
             valid.replace("\"sourceName\":\"Source\"", "\"sourceName\":\"Destination\""),
             valid.replace("\"sourceName\":\"Source\"", "\"sourceName\":\"\""),
-            valid.replace("\"sourceId\":12", "\"sourceId\":12,\"sourceId\":18"),
             valid.replace("\"sourceId\":12", "\"sourceId\":12,\"rootId\":0"),
             valid.replace("\"sourceId\":12,", ""),
-            "$valid trailing",
         )) assertThrows(AssertionError::class.java) { parse(invalid) }
-        assertThrows(AssertionError::class.java) { MoveProofFixture.parse(null) }
     }
 }

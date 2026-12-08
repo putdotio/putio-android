@@ -20,8 +20,6 @@ import io.putdotio.android.auth.MobileAuthState
 import io.putdotio.android.auth.MobileOAuthRuntime
 import io.putdotio.sdk.files.FilesListQuery
 import io.putdotio.sdk.files.PutioFileType
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -67,7 +65,7 @@ class AuthenticatedFilesRenameProofTest {
         val session = runtime.authController.state.value as? MobileAuthState.SignedIn
             ?: throw AssertionError("Proof requires an existing signed-in session")
         check(session.account.userId == fixture.expectedAccountId) { "Device account does not match fixture owner" }
-        apiCheck("fixture preflight") {
+        proofApiCheck("fixture preflight") {
             check(runtime.putioClient.account.getInfo().userId == fixture.expectedAccountId)
             val container = runtime.putioClient.files.get(fixture.containerId)
             check(container.id == fixture.containerId && container.name == fixture.containerName &&
@@ -94,7 +92,7 @@ class AuthenticatedFilesRenameProofTest {
         renameThroughOverflow(fixture, runtime, session)
         cancelThroughOverflow(fixture, runtime, session)
         requireSession(runtime, session)
-        apiCheck("final identity") {
+        proofApiCheck("final identity") {
             check(runtime.putioClient.account.getInfo().userId == fixture.expectedAccountId)
         }
         requireSession(runtime, session)
@@ -127,7 +125,7 @@ class AuthenticatedFilesRenameProofTest {
             compose.onAllNodes(hasTestTag(MOBILE_FILES_RENAME_FIELD_TAG)).fetchSemanticsNodes().isEmpty()
         }
         waitForRow(MOBILE_FILES_LIST_TAG, fixture.renameNewName)
-        apiCheck("rename readback") {
+        proofApiCheck("rename readback") {
             val renamed = runtime.putioClient.files.get(fixture.renameItemId)
             check(renamed.name == fixture.renameNewName && renamed.parentId == fixture.containerId)
         }
@@ -153,7 +151,7 @@ class AuthenticatedFilesRenameProofTest {
             compose.onAllNodes(hasTestTag(MOBILE_FILES_RENAME_FIELD_TAG)).fetchSemanticsNodes().isEmpty()
         }
         waitFor(cancelRow)
-        apiCheck("cancel readback") {
+        proofApiCheck("cancel readback") {
             val unchanged = runtime.putioClient.files.get(fixture.cancelItemId)
             check(unchanged.name == fixture.cancelOriginalName && unchanged.parentId == fixture.containerId)
         }
@@ -197,15 +195,6 @@ class AuthenticatedFilesRenameProofTest {
             val count = compose.onAllNodes(matcher).fetchSemanticsNodes().size
             check(count <= 1) { "Proof UI target is ambiguous" }
             count == 1
-        }
-    }
-
-    @Suppress("SwallowedException") // SDK exceptions can carry response details; report only the failed stage and type.
-    private fun apiCheck(stage: String, block: suspend () -> Unit) {
-        try {
-            runBlocking { withTimeout(TIMEOUT_MILLIS) { block() } }
-        } catch (error: Exception) {
-            throw AssertionError("$stage failed (${error.javaClass.simpleName})")
         }
     }
 

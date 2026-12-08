@@ -102,7 +102,7 @@ class AuthenticatedFilesMoveTest {
         exactParent(runtime, fixture.collisionItemId, fixture.collisionName, fixture.sourceId)
         exactParent(runtime, fixture.collisionPeerId, fixture.collisionName, fixture.destinationId)
         requireSession(runtime, session)
-        moveProofApiCheck("final identity") {
+        proofApiCheck("final identity") {
             assertTrue(
                 "final account identity",
                 runtime.putioClient.account.getInfo().userId == fixture.expectedAccountId,
@@ -111,7 +111,7 @@ class AuthenticatedFilesMoveTest {
     }
 
     private fun preflight(f: MoveProofFixture, runtime: MobileOAuthRuntime) {
-        moveProofApiCheck("fixture preflight") {
+        proofApiCheck("fixture preflight") {
             assertTrue(
                 "preflight account identity",
                 runtime.putioClient.account.getInfo().userId == f.expectedAccountId,
@@ -183,7 +183,7 @@ class AuthenticatedFilesMoveTest {
                 .config[SemanticsProperties.StateDescription] == label
         }
         row(f.folderName)
-        moveProofApiCheck("source sort") {
+        proofApiCheck("source sort") {
             assertTrue("persisted source sort", runtime.putioClient.files.get(f.sourceId).sortBy == "NAME_DESC")
         }
     }
@@ -201,7 +201,7 @@ class AuthenticatedFilesMoveTest {
         waitForAbsent(hasTestTag(MOBILE_FILES_MOVE_PICKER_TAG))
         check(compose.onNode(row(f.folderName)).fetchSemanticsNode().boundsInRoot == before)
         exactParent(runtime, f.folderItemId, f.folderName, f.sourceId)
-        moveProofApiCheck("cancel preserves source") {
+        proofApiCheck("cancel preserves source") {
             val source = runtime.putioClient.files.get(f.sourceId)
             assertTrue("Cancel preserves sort", source.sortBy == "NAME_DESC")
             val children = runtime.putioClient.files.list(f.sourceId, FilesListQuery(perPage = 50))
@@ -273,7 +273,7 @@ class AuthenticatedFilesMoveTest {
     }
 
     private fun exactParent(runtime: MobileOAuthRuntime, id: Long, name: String, parent: Long) {
-        moveProofApiCheck("exact parent readback") {
+        proofApiCheck("exact parent readback") {
             val item = runtime.putioClient.files.get(id)
             assertTrue("readback identity", item.id == id)
             assertTrue("readback name", item.name == name)
