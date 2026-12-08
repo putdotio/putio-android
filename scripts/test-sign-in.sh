@@ -24,7 +24,7 @@ ACCOUNT=306077
 mkdir -p "${tmpdir}/sdk/platform-tools" "${tmpdir}/cli" "${tmpdir}/nocli" "${tmpdir}/tools" "${tmpdir}/trap"
 printf '#!/bin/sh\necho "putio $*" >> %q\nexit 97\n' "${tmpdir}/escaped" > "${tmpdir}/trap/putio"
 chmod +x "${tmpdir}/trap/putio"
-# The interpreter itself, not a version-manager shim that needs the real HOME.
+# SAFETY: wrap the real interpreter; a version-manager shim needs the real HOME.
 printf '#!/bin/sh\nexec %q "$@"\n' "$(python3 -c 'import sys; print(sys.executable)')" > "${tmpdir}/tools/python3"
 chmod +x "${tmpdir}/tools/python3"
 
@@ -132,7 +132,6 @@ isolation_error() {
   [[ "${resolved}" == "${expected}" ]] || printf 'resolves %s, expected %s' "${resolved}" "${expected}"
 }
 
-# Runs the script in a fresh state dir; sets $status, $out (stdout) and $err (stderr).
 run_case() {
   case_name="$1"; shift
   state="${tmpdir}/state-${case_name}"

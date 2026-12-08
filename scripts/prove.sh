@@ -69,14 +69,10 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-# --keep exists for interactive follow-up on a healthy emulator; it must not
-# defeat cleanup guarantees on failure or leak throwaway AVDs.
 if [[ "${KEEP}" == "1" && "${EPHEMERAL}" == "1" ]]; then
   die "--keep and --ephemeral conflict: an ephemeral AVD is always deleted"
 fi
 
-# evidence.sh needs ffprobe for its capture gates; fail before booting
-# anything rather than after a full verification.
 command -v ffprobe >/dev/null 2>&1 || die "ffprobe not found; run scripts/bootstrap.sh (installs ffmpeg)"
 
 OWNED=0
@@ -99,28 +95,21 @@ SIGNAL_CODE=""
 
 cleanup() {
   local code=$?
-  # $? in a signal trap is the last command's status, which may be 0;
-  # an interrupted run must never report success.
+  # SAFETY: $? in a signal trap may be 0; an interrupted run never reports success.
   if [[ -n "${SIGNAL_CODE}" ]]; then code="${SIGNAL_CODE}"; fi
   trap - EXIT INT TERM
   local cleanup_failed=0
-  # Reap a still-running background recorder before touching the emulator.
   if [[ -n "${rec_pid:-}" ]] && kill -0 "${rec_pid}" 2>/dev/null; then
     kill "${rec_pid}" 2>/dev/null || true
     wait "${rec_pid}" 2>/dev/null || true
   fi
-  # An interrupt during the boot handoff can leave a spawned emulator that
-  # neither emulator.sh (traps already cleared) nor OWNED tracks; the state
-  # file emulator.sh wrote closes that window. Reuse never writes the file.
+  # SAFETY: the boot state file claims an emulator spawned during an interrupted handoff.
   if [[ "${OWNED}" != "1" && -n "${BOOT_STATE:-}" && -s "${BOOT_STATE}" ]]; then
     SERIAL="$(awk '{print $1}' "${BOOT_STATE}")"
     BOOT_PID="$(awk '{print $2}' "${BOOT_STATE}")"
     OWNED=1
   fi
-  # Ownership is ultimately the spawned pid: if our emulator process is dead,
-  # whatever answers on the serial (a same-AVD boot that won a port race)
-  # is not ours to stop — but our corpse must still be confirmed gone from
-  # adb before this run may report success.
+  # SAFETY: a dead spawned pid makes the serial not ours; it must still leave adb before success.
   if [[ "${OWNED}" == "1" && -n "${BOOT_PID:-}" ]] && ! kill -0 "${BOOT_PID}" 2>/dev/null; then
     log "owned emulator process ${BOOT_PID} already exited; ${SERIAL} not ours to stop"
     OWNED=0
@@ -142,8 +131,6 @@ cleanup() {
       log "--keep ignored: proof did not succeed (exit ${code}); cleaning up"
     fi
     if [[ "${OWNED}" == "1" && -n "${SERIAL}" ]]; then
-      # Guard against a boot port race: never emu-kill a serial that answers
-      # for someone else's AVD.
       serial_avd="$("${ADB}" -s "${SERIAL}" emu avd name 2>/dev/null | head -1 | tr -d '\r' || true)"
       if [[ -n "${serial_avd}" && "${serial_avd}" != "${AVD_NAME}" ]]; then
         log "ERROR: owned serial ${SERIAL} answers for AVD ${serial_avd}, not ${AVD_NAME}; refusing to stop it"
@@ -164,8 +151,7 @@ cleanup() {
       "${AVDMANAGER}" delete avd --name "${AVD_NAME}" >/dev/null 2>&1 || cleanup_failed=1
     fi
   fi
-  # The final marker is emitted only after teardown so a cleanup failure can
-  # never leave both PASS and FAIL in machine-readable stdout.
+  # SAFETY: print the PROOF marker only after teardown, so stdout never holds both PASS and FAIL.
   if [[ "${cleanup_failed}" == "1" ]]; then
     fail_marker
     exit 70
@@ -182,7 +168,6 @@ trap cleanup EXIT
 trap 'SIGNAL_CODE=130 cleanup' INT
 trap 'SIGNAL_CODE=143 cleanup' TERM
 
-# --- build -------------------------------------------------------------------
 if [[ "${SKIP_BUILD}" == "1" ]]; then
   [[ -f "${APK}" ]] || die "--skip-build but no APK at ${APK}"
 else
@@ -191,17 +176,12 @@ else
   [[ -f "${APK}" ]] || die "build succeeded but APK missing at ${APK}"
 fi
 
-# --- emulator ----------------------------------------------------------------
 if [[ "${EPHEMERAL}" == "1" ]]; then
   log "creating ephemeral AVD ${AVD_NAME}"
   "${REPO_ROOT}/scripts/emulator.sh" create "${PROFILE}" --name "${AVD_NAME}"
   CREATED_EPHEMERAL=1
 fi
 
-# emulator.sh boot owns the whole path: reuse detection, boot-complete and
-# package-manager readiness, and device prep. Ownership comes from the state
-# file, written only when boot spawned a process; on reuse it stays empty
-# and this invocation must not stop the emulator.
 boot_flags=()
 [[ "${HEADLESS}" == "1" ]] && boot_flags+=(--headless)
 BOOT_STATE="$(mktemp)"
@@ -221,7 +201,6 @@ if [[ "${PUTIO_PROVE_FAIL_AT:-}" == "after-boot" ]]; then
   die "injected failure: after-boot"
 fi
 
-# --- install + launch --------------------------------------------------------
 log "installing ${APK##*/} on ${SERIAL}"
 install_out="$("${ADB}" -s "${SERIAL}" install -r "${APK}" 2>&1)" || die "install failed: ${install_out}"
 
@@ -233,12 +212,6 @@ fi
 rec_pid=""
 rec_out=""
 
-# --- known-good verification -------------------------------------------------
-# The launch proof is the instrumented smoke test (LaunchSmokeTest): RESUMED
-# state, a 3 s stability window, and a real-pixel luma assertion, all through
-# platform test APIs instead of dumpsys/pidof parsing. A crash or ANR fails
-# the instrumentation. One retry covers the cold-boot black-render flake,
-# which heals once post-boot churn settles.
 CONNECTED_TASK=":${FLAVOR}:verifyLaunchProof"
 
 smoke_out="$(mktemp)"
@@ -248,14 +221,12 @@ run_smoke_test() {
     -Pandroid.testInstrumentationRunnerArguments.class=io.putdotio.android.LaunchSmokeTest) >"${smoke_out}" 2>&1
 }
 
-# Only the black-render assertion earns a retry; crashes, ANRs, and other
-# launch failures are terminal so a flaky-looking pass cannot hide them.
 black_render_failure() {
   grep -q "screen is effectively black" "${smoke_out}" 2>/dev/null || \
     grep -rq "screen is effectively black" "${REPO_ROOT}/${FLAVOR}/build/outputs/androidTest-results" 2>/dev/null
 }
 
-# Stale results from an earlier run must not classify this run's failure.
+# SAFETY: stale results from an earlier run must not classify this run's failure.
 rm -rf "${REPO_ROOT}/${FLAVOR}/build/outputs/androidTest-results"
 
 log "running instrumented launch proof (${CONNECTED_TASK}) on ${SERIAL}"
@@ -272,15 +243,8 @@ fi
 rm -f "${smoke_out}"; smoke_out=""
 log "instrumented launch proof passed"
 
-# --- evidence ----------------------------------------------------------------
-# The proof above verified an ActivityScenario launch that AGP uninstalled
-# afterward; the captures come from a separate launcher-style launch that
-# needs its own health check: our activity top-resumed, clean crash buffer,
-# no app ANR since the launch. The luma gates alone would miss a crash into
-# a bright system dialog.
+# SAFETY: luma gates miss a crash into a bright dialog; check app health around every capture.
 evidence_launch_healthy() {
-  # Fail closed: a failed adb query is indistinguishable from "no crashes"
-  # only if the query status is ignored, so it isn't.
   local resumed crash_log anr_log crashes anrs
   resumed="$("${ADB}" -s "${SERIAL}" shell dumpsys activity activities 2>/dev/null | grep -E 'topResumedActivity|ResumedActivity' | head -2 || true)"
   grep -qF "${APP_ID}" <<<"${resumed}" || { log "evidence launch not top-resumed"; return 1; }
@@ -304,16 +268,12 @@ evidence_launch() {
 log "launching ${COMPONENT} for evidence"
 evidence_launch
 if ! shot="$("${REPO_ROOT}/scripts/evidence.sh" screenshot --serial "${SERIAL}" --label "${FLAVOR}-launch")"; then
-  # The documented one black-render retry also covers this launch; the
-  # failed capture is already quarantined by evidence.sh.
   log "evidence screenshot failed its gate; settling 10s and relaunching once"
   sleep 10
   evidence_launch
   shot="$("${REPO_ROOT}/scripts/evidence.sh" screenshot --serial "${SERIAL}" --label "${FLAVOR}-launch")" || \
     die "evidence screenshot failed its gate twice (quarantined in .evidence/)"
 fi
-# Recheck after capture: a crash in the check-to-screencap window could
-# otherwise publish a screenshot of whatever replaced the app.
 if ! evidence_launch_healthy; then
   mv "${shot}" "${shot%.png}.unverified.png" 2>/dev/null || true
   die "evidence launch died during capture — screenshot quarantined as ${shot%.png}.unverified.png"
@@ -321,10 +281,7 @@ fi
 echo "EVIDENCE ${shot}"
 
 if [[ "${RECORD}" == "1" ]]; then
-  # Recorded on the settled, render-verified system: a force-stop then cold
-  # process relaunch under active capture. screenrecord only receives frames
-  # on content changes, so the launch transition guarantees a playable clip
-  # that shows the thing the proof claims — the app coming up.
+  # SAFETY: screenrecord gets frames only on content change, so record a cold relaunch.
   record_relaunch() {
     "${ADB}" -s "${SERIAL}" shell am force-stop "${APP_ID}" >/dev/null 2>&1 || true
     rec_out="$(mktemp)"
@@ -345,14 +302,9 @@ if [[ "${RECORD}" == "1" ]]; then
 
   log "recording a relaunch (${RECORD_SECONDS}s)"
   if ! record_relaunch; then
-    # A screenrecord that failed or desynced from the relaunch (unready
-    # encoder shortly after boot) gets one full extra cycle.
     log "recording cycle failed; retrying the full record+relaunch once"
     record_relaunch || die "recording capture failed twice"
   fi
-  # The recording was already published by evidence.sh; if its relaunch
-  # turns out unhealthy, neither the clip nor its companion screenshot may
-  # stay under a publishable name.
   post_shot=""
   quarantine_rec() {
     mv "${rec}" "${rec%.mp4}.unverified.mp4" 2>/dev/null || true
@@ -369,5 +321,4 @@ if [[ "${RECORD}" == "1" ]]; then
   echo "EVIDENCE ${rec}"
 fi
 
-# cleanup emits the final PROOF marker after teardown succeeds.
 PROOF_OK=1

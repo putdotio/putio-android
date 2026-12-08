@@ -53,8 +53,7 @@ finish() {
   local code=$?
   finishing=1
   trap - EXIT
-  # A cleanup failure must stay visible even when a signal interrupted the
-  # run; the signal code only replaces the status of a fully cleaned-up run.
+  # SAFETY: a cleanup failure outranks the signal code.
   if ! cleanup; then
     code=1
   elif [[ -n "${finish_signal_code}" ]]; then
@@ -79,7 +78,7 @@ mkdir -p \
   "${state}/avds"
 export ANDROID_HOME="${fake_sdk}"
 export FAKE_STATE_DIR="${state}"
-# Console port probing must see only fake state, never emulators on this host.
+# SAFETY: console port probes see only fake state, never this host's emulators.
 export PATH="${tmpdir}/bin:${PATH}"
 : > "${state}/listening-ports"
 printf '5554\n' > "${state}/port"
@@ -397,14 +396,12 @@ grep -q '^start-server$' "${state}/adb-calls" && fail "image mismatch reached ad
 reset_runtime
 prepare_device emulator-5554 phone >/dev/null 2>&1 || fail "valid phone runtime was rejected"
 
-# A transient transport failure after pm readiness must recover within the
-# existing budget on both fresh boot and reuse, without stopping reused state.
 for running in 0 1; do
   reset_avd "${PHONE_AVD}" "${target_image}" "${running}"
   reset_runtime
   printf '1\n' > "${state}/api-query-failures"
   "${REPO_ROOT}/scripts/emulator.sh" boot phone --headless >"${tmpdir}/api-retry.log" 2>&1 || \
-    fail "API read did not recover (preexisting=${running})" "${tmpdir}/api-retry.log"
+    fail "transient API read failure did not recover within the boot budget (preexisting=${running})" "${tmpdir}/api-retry.log"
   [[ "$(grep -c 'getprop ro.build.version.sdk$' "${state}/adb-calls")" == "2" ]] || \
     fail "API recovery did not retry exactly once" "${tmpdir}/api-retry.log"
   [[ "$(<"${state}/running")" == "1" ]] || fail "API recovery stopped the emulator" "${tmpdir}/api-retry.log"
@@ -413,7 +410,6 @@ for running in 0 1; do
   [[ ! -f "${state}/emulator-pid" ]] || fail "fake emulator did not finish stopping"
 done
 
-# Cancellation during API retry must return promptly and preserve reused state.
 reset_avd "${PHONE_AVD}" "${target_image}" 1
 reset_runtime
 printf '0\n' > "${state}/api-query-succeeds"
@@ -443,15 +439,10 @@ if (prepare_device emulator-5554 phone "${PHONE_AVD}" "$(( api_started + 3 ))") 
 fi
 api_elapsed=$(( $(date +%s) - api_started ))
 (( api_elapsed >= 3 && api_elapsed <= 5 )) || fail "API retry did not honor its existing deadline (${api_elapsed}s)" "${runtime_out}"
-# Setup can consume the remaining budget before a second read is allowed.
-# The fresh/reuse cases above separately require the successful retry.
-(( $(grep -c 'getprop ro.build.version.sdk$' "${state}/adb-calls") >= 1 )) || fail "API transport failure was not attempted" "${runtime_out}"
+(( $(grep -c 'getprop ro.build.version.sdk$' "${state}/adb-calls") >= 1 )) || fail "API transport failure was not attempted (setup may use the budget before a second read)" "${runtime_out}"
 grep -q "before the boot deadline" "${runtime_out}" || fail "API exhaustion omitted its deadline diagnostic" "${runtime_out}"
 grep -q "pm path" "${state}/adb-calls" && fail "API exhaustion reached Chrome preparation" "${runtime_out}"
 
-# Each refusal stops prepare_device before the step it guards. Arguments: label,
-# query forced to fail, adb call that must not happen, 1 when the serial
-# recovery command is expected, then reset_runtime's arguments.
 expect_readiness_refusal() {
   local label="$1" failing_query="$2" not_reached="$3" recovery="$4"
   shift 4
@@ -493,8 +484,6 @@ grep -q "pm path" "${state}/adb-calls" && fail "wrong API level reached Chrome p
 tv_target_image="system-images;android-36;android-tv;$(sdk_arch)"
 mkdir -p "${fake_sdk}/$(tr ';' '/' <<<"${tv_target_image}")"
 
-# emulator.sh boot must reject a reused phone without Chrome Auth Tab support
-# without stopping the reused emulator.
 reset_avd "${PHONE_AVD}" "${target_image}" 1
 reset_runtime 37 1 1 com.android.chrome com.example.browser
 if "${REPO_ROOT}/scripts/emulator.sh" boot phone --headless >/dev/null 2>&1; then
@@ -503,7 +492,6 @@ fi
 [[ "$(<"${state}/running")" == "1" ]] || fail "reuse readiness failure stopped a reused emulator"
 grep -q " emu kill" "${state}/adb-calls" && fail "reuse readiness failure killed a reused emulator"
 
-# prove.sh mobile must fail directly with the GMD replacement without touching adb.
 prove_out="${tmpdir}/prove-negative.log"
 fake_apk="${tmpdir}/app.apk"
 : > "${fake_apk}"
@@ -514,8 +502,6 @@ fi
 grep -Fq "verifyCiPhoneLaunchProof" "${prove_out}" || fail "mobile refusal omitted GMD replacement command" "${prove_out}"
 [[ ! -s "${state}/adb-calls" ]] || fail "mobile refusal touched adb" "${prove_out}"
 
-# Exercise the TV launch-proof script through its Gradle boundary without
-# starting a device or reaching screenshot capture.
 proof_repo="${tmpdir}/proof-repo"
 mkdir -p "${proof_repo}/scripts"
 cp "${REPO_ROOT}/scripts/"{prove,emulator,lib}.sh "${proof_repo}/scripts/"
@@ -542,8 +528,6 @@ fi
 [[ "$(<"${state}/running")" == "1" ]] || fail "tv launch-proof failure stopped a reused emulator" "${prove_out}"
 grep -q '^PROOF FAIL tv$' "${prove_out}" || fail "tv launch-proof failure omitted its failure marker" "${prove_out}"
 
-# A readiness failure after this invocation starts an emulator must stop that
-# exact process. prove.sh tv must also delete an ephemeral registration it created.
 reset_avd "${PHONE_AVD}" "${target_image}" 0
 reset_runtime 37 1 1 com.android.chrome com.example.browser
 if "${REPO_ROOT}/scripts/emulator.sh" boot phone --headless >/dev/null 2>&1; then
@@ -563,7 +547,6 @@ if grep -q . < <(find "${state}/avds" -mindepth 1 -maxdepth 1 -type d -name 'put
   fail "ephemeral tv failure leaked its AVD registration" "${prove_out}"
 fi
 
-# Bootstrap provisioning: a refused phone AVD must not block the TV AVD.
 reset_avd "${PHONE_AVD}" "${legacy_image}" 0
 provision_out="${tmpdir}/provision.log"
 if (provision_avds) >"${provision_out}" 2>&1; then
@@ -586,8 +569,6 @@ grep -Fq "AVD provisioning failed for: phone" "${provision_out}" || \
 [[ "$(<"${state}/avd-operations")" == "create:${PHONE_AVD}:${target_image}" ]] || \
   fail "recovered provisioning touched the existing TV AVD" "${provision_out}"
 
-# Google TV is opt-in: default provisioning never creates it, and its recovery
-# commands point at the opt-in bootstrap.
 google_tv_target_image="system-images;android-36;google-tv;$(sdk_arch)"
 reset_avd "${PHONE_AVD}" "${target_image}" 0
 google_tv_out="${tmpdir}/google-tv.log"
@@ -632,7 +613,6 @@ fi
 "${REPO_ROOT}/scripts/emulator.sh" stop google-tv >/dev/null 2>&1 || fail "could not stop the Google TV emulator"
 [[ "$(<"${state}/running")" == "0" ]] || fail "Google TV stop left its emulator running"
 
-# A console port held by another emulator is skipped.
 [[ ! -f "${state}/emulator-pid" ]] || fail "fake Google TV emulator did not finish stopping"
 printf '5554\n' > "${state}/listening-ports"
 google_tv_serial="$(PUTIO_EMULATOR_BOOT_TIMEOUT=10 "${REPO_ROOT}/scripts/emulator.sh" boot google-tv --headless 2>"${google_tv_out}")" || \

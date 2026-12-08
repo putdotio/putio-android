@@ -67,8 +67,7 @@ done
 
 if [[ "${packages_missing}" == "1" ]]; then
   log "accepting SDK licenses"
-  # `yes` dies with SIGPIPE when sdkmanager exits first; don't let pipefail
-  # turn that into a bootstrap failure.
+  # SAFETY: yes dies of SIGPIPE when sdkmanager exits first; that is not a failure.
   (yes || true) | "${SDKMANAGER}" --sdk_root="${SDK_ROOT}" --licenses >/dev/null
 
   log "installing SDK packages (first run downloads several GB)"
@@ -81,7 +80,6 @@ else
   log "all SDK packages already installed; skipping sdkmanager"
 fi
 
-# apt_install <package> <purpose>: install through apt-get, with sudo unless root.
 apt_install() {
   local package="$1" purpose="$2" prefix=()
   if [[ "$(id -u)" -ne 0 ]]; then
@@ -93,8 +91,6 @@ apt_install() {
   ${prefix[@]+"${prefix[@]}"} apt-get install -y "${package}"
 }
 
-# FFmpeg backs the canonical evidence regression gate as well as runtime
-# integrity checks, so every supported bootstrap path must provision it.
 if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
   if command -v brew >/dev/null 2>&1; then
     log "installing ffmpeg for evidence verification"
@@ -119,7 +115,6 @@ if ! command -v shellcheck >/dev/null 2>&1; then
 fi
 command -v shellcheck >/dev/null 2>&1 || die "shellcheck install did not put shellcheck on PATH"
 
-# emulator.sh needs lsof to find a free console port; macOS ships it, Debian images do not.
 if ! command -v lsof >/dev/null 2>&1; then
   if command -v apt-get >/dev/null 2>&1; then
     apt_install lsof "emulator port discovery"
@@ -138,15 +133,12 @@ log "writing local.properties"
 if [[ ! -f "${REPO_ROOT}/local.properties" ]]; then
   echo "sdk.dir=${SDK_ROOT}" > "${REPO_ROOT}/local.properties"
 elif grep -q '^sdk\.dir=' "${REPO_ROOT}/local.properties"; then
-  # Refresh a stale sdk.dir (moved SDK, changed ANDROID_HOME) instead of
-  # leaving Gradle pointed somewhere bootstrap did not provision.
   tmp="$(mktemp)"
   awk -v line="sdk.dir=${SDK_ROOT}" '/^sdk\.dir=/ { print line; next } { print }' \
     "${REPO_ROOT}/local.properties" > "${tmp}" && mv "${tmp}" "${REPO_ROOT}/local.properties"
 else
   echo "sdk.dir=${SDK_ROOT}" >> "${REPO_ROOT}/local.properties"
 fi
-# An opt-in SDK checkout that is missing fails every Gradle command.
 SDK_KOTLIN_PATH="$(sed -n 's/^putioSdkKotlinPath=//p' "${REPO_ROOT}/local.properties" | head -1)"
 if [[ -n "${SDK_KOTLIN_PATH}" && ! -d "${SDK_KOTLIN_PATH}" ]]; then
   die "putioSdkKotlinPath in local.properties points at a missing checkout (${SDK_KOTLIN_PATH}); fix the path or remove the key to use the Maven Central SDK, then re-run bootstrap"
