@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.audio.AudioProcessorChain
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
@@ -60,8 +61,8 @@ internal class SpeedAwarePassthroughSink(
 
 @UnstableApi
 internal class PassthroughAwareProcessorChain(
-    private val chain: DefaultAudioSink.AudioProcessorChain = DefaultAudioSink.DefaultAudioProcessorChain(),
-) : DefaultAudioSink.AudioProcessorChain by chain {
+    private val chain: AudioProcessorChain = DefaultAudioSink.DefaultAudioProcessorChain(),
+) : AudioProcessorChain by chain {
     var passthrough = false
 
     override fun getMediaDuration(playoutDuration: Long): Long =
@@ -87,7 +88,7 @@ internal fun speedAwareAudioSink(
 internal fun playbackTrackSelector(context: Context): DefaultTrackSelector =
     DefaultTrackSelector(
         context,
-        DefaultTrackSelector.Parameters.Builder(context)
+        DefaultTrackSelector.Parameters.getDefaults(context).buildUpon()
             .setAllowInvalidateSelectionsOnRendererCapabilitiesChange(true)
             .build(),
     )

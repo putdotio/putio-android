@@ -5,9 +5,9 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.AudioProcessorChain
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.audio.DefaultAudioSink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -99,7 +99,7 @@ class PlaybackPassthroughSpeedTest {
         assertEquals(1_000L, processors.getMediaDuration(1_000L))
     }
 
-    private class SpedUpChain : DefaultAudioSink.AudioProcessorChain {
+    private class SpedUpChain : AudioProcessorChain {
         override fun getAudioProcessors(): Array<AudioProcessor> = emptyArray()
         override fun applyPlaybackParameters(playbackParameters: PlaybackParameters) = playbackParameters
         override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean) = skipSilenceEnabled
