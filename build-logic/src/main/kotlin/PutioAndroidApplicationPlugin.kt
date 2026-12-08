@@ -184,6 +184,29 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
                         stamp.set(layout.buildDirectory.file("verification/${variant.name}R8Keep.stamp"))
                     }
 
+                    tasks.register<VerifyDeadCodeTask>(
+                        "verify${variant.name.replaceFirstChar(Char::titlecase)}DeadCode",
+                    ) {
+                        group = "verification"
+                        description = "Fail on declarations R8 removed from ${variant.name} that no repository source references"
+                        usageFile.set(
+                            layout.file(
+                                variant.artifacts.get(SingleArtifact.OBFUSCATION_MAPPING_FILE)
+                                    .map { it.asFile.parentFile.resolve("usage.txt") },
+                            ),
+                        )
+                        sources.from(
+                            rootProject.fileTree(rootProject.projectDir) {
+                                include("**/src/**/*.kt", "**/src/**/*.xml", "**/*.kts", "**/*.pro")
+                                exclude(REPOSITORY_SCAN_EXCLUDES)
+                                exclude("build-logic/**")
+                            },
+                        )
+                        packagePrefix.set("io.putdotio.")
+                        repositoryRoot.set(rootProject.layout.projectDirectory)
+                        stamp.set(layout.buildDirectory.file("verification/${variant.name}DeadCode.stamp"))
+                    }
+
                     val noFixtures = tasks.register<VerifyNoBaselineProfileFixturesTask>(
                         "verify${variant.name.replaceFirstChar(Char::titlecase)}NoBaselineProfileFixtures",
                     ) {

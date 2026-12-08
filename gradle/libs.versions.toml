@@ -107,7 +107,6 @@ robolectric-android-all-api26 = { module = "org.robolectric:android-all-instrume
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 detekt-gradle-plugin = { module = "io.gitlab.arturbosch.detekt:detekt-gradle-plugin", version.ref = "detekt" }
 sentry-gradle-plugin = { module = "io.sentry:sentry-android-gradle-plugin", version.ref = "sentryGradlePlugin" }
-play-publisher-gradle-plugin = { module = "com.github.triplet.gradle:play-publisher", version.ref = "playPublisher" }
 
 [plugins]
 aboutlibraries-android = { id = "com.mikepenz.aboutlibraries.plugin.android", version.ref = "aboutlibraries" }

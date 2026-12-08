@@ -398,7 +398,6 @@ private fun TvAccountFallbackPane(
     }
 }
 
-internal val PANE_INSET = 16.dp
 private val TAB_BAR_HEIGHT = 40.dp
 private val TAB_BAR_GAP = 20.dp
 private val NOTICE_TOP_GAP = 24.dp

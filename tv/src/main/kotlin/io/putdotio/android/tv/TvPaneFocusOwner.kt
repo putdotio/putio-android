@@ -33,10 +33,6 @@ internal class TvPaneFocusOwner(
 
     fun focusHome() = home().requestFocus()
 
-    fun claim(requester: FocusRequester, from: FocusRequester) {
-        if (entryTarget.value === from) entryTarget.value = requester
-    }
-
     private val refocusRequests = mutableIntStateOf(0)
 
     @Composable

@@ -176,7 +176,6 @@ private fun TvSearchClear(onClick: () -> Unit) {
     }
 }
 
-internal val TV_SEARCH_FIELD_HEIGHT = TV_TEXT_FIELD_HEIGHT
 private val CLEAR_SIZE = 28.dp
 private val FIELD_ICON = 18.dp
 private val FIELD_END_PADDING = TV_TEXT_FIELD_PADDING - (CLEAR_SIZE - FIELD_ICON) / 2

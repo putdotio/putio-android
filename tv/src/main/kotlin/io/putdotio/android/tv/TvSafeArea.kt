@@ -16,8 +16,6 @@ import kotlin.math.max
 internal val TV_SIDE_MARGIN = 48.dp
 internal val TV_VERTICAL_MARGIN = 24.dp
 
-internal fun Modifier.tvOverscanPadding(): Modifier = tvInset(minimumX = 0.dp, minimumY = 0.dp)
-
 internal fun Modifier.tvSafeAreaPadding(): Modifier =
     tvInset(minimumX = TV_SIDE_MARGIN, minimumY = TV_VERTICAL_MARGIN)
         .recalculateWindowInsets()
