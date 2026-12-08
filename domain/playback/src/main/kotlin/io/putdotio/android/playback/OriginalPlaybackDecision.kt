@@ -53,11 +53,9 @@ internal class OriginalPlaybackDecision(
         val audio = streams.defaultAudioStream()
         val audioFormat = audio?.let(MediaInfoFormats::toFormat)
         return when {
-            videoFormat == null -> PlaybackFallbackReason.CodecUnmapped
-            !decoders.plays(videoFormat) -> PlaybackFallbackReason.VideoUnsupported
+            videoFormat == null || !decoders.plays(videoFormat) -> PlaybackFallbackReason.VideoUnsupported
             audio == null -> null
-            audioFormat == null -> PlaybackFallbackReason.CodecUnmapped
-            !decoders.plays(audioFormat) -> PlaybackFallbackReason.AudioUnsupported
+            audioFormat == null || !decoders.plays(audioFormat) -> PlaybackFallbackReason.AudioUnsupported
             else -> null
         }
     }

@@ -8,7 +8,6 @@ import androidx.media3.common.util.CodecSpecificDataUtil
 import androidx.media3.common.util.UnstableApi
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.putdotio.android.playback.PlaybackFallbackReason.AudioUnsupported
-import io.putdotio.android.playback.PlaybackFallbackReason.CodecUnmapped
 import io.putdotio.android.playback.PlaybackFallbackReason.ContainerUnsupported
 import io.putdotio.android.playback.PlaybackFallbackReason.NoMediaInfo
 import io.putdotio.android.playback.PlaybackFallbackReason.PlaybackIssue
@@ -159,7 +158,7 @@ class OriginalPlaybackDecisionTest {
         assertNull(decision.reason(mediaInfo(video, dts, eac3.copy(isDefault = true), dts.copy(isDefault = true))))
         assertEquals(listOf(MimeTypes.VIDEO_H264, MimeTypes.AUDIO_E_AC3), tv.asked.map { it.sampleMimeType })
         assertEquals(AudioUnsupported, decision.reason(mediaInfo(video, aac, dts.copy(isDefault = true))))
-        assertEquals(CodecUnmapped, decision.reason(mediaInfo(video, aac, audio("wmav2").copy(isDefault = true))))
+        assertEquals(AudioUnsupported, decision.reason(mediaInfo(video, aac, audio("wmav2").copy(isDefault = true))))
         assertEquals(AudioUnsupported, decision.reason(captured("hevc-main10-4k-dts-eac3-truehd.mkv")))
         assertNull(decision.reason(mediaInfo(video)))
     }
@@ -188,13 +187,14 @@ class OriginalPlaybackDecisionTest {
         assertEquals(NoMediaInfo, decision.reason(null))
         assertEquals(NoMediaInfo, decision.reason(PutioMediaInfo(format = MATROSKA)))
         assertEquals(
-            CodecUnmapped,
+            VideoUnsupported,
             decision.reason(mediaInfo(video("mpeg1video"), audio("mp2"))),
         )
-        listOf(video("vc1") to audio("aac"), video("mjpeg") to audio("aac"), video("h264") to audio("wmav2"))
+        listOf(video("vc1") to audio("aac"), video("mjpeg") to audio("aac"))
             .forEach { (video, audio) ->
-                assertEquals(CodecUnmapped, decision.reason(mediaInfo(video, audio)))
+                assertEquals(VideoUnsupported, decision.reason(mediaInfo(video, audio)))
             }
+        assertEquals(AudioUnsupported, decision.reason(mediaInfo(video("h264"), audio("wmav2"))))
         assertEquals(
             ContainerUnsupported,
             decision.reason(mediaInfo(video("h264"), audio("aac")).copy(format = PutioMediaFormat())),

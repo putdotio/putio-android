@@ -327,7 +327,6 @@ class PlaybackOriginalFallbackTest {
         val contractCodes = mapOf(
             PlaybackFallbackReason.PlaybackIssue to "playback_issue",
             PlaybackFallbackReason.NoMediaInfo to "not_ready",
-            PlaybackFallbackReason.CodecUnmapped to "codec_unmapped",
             PlaybackFallbackReason.VideoUnsupported to "video_unsupported",
             PlaybackFallbackReason.AudioUnsupported to "audio_unsupported",
             PlaybackFallbackReason.ContainerUnsupported to "container_unsupported",

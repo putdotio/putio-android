@@ -17,7 +17,6 @@ public enum class PlaybackFallbackReason(
     UserSwitched("user_switched"),
     PlaybackIssue("playback_issue"),
     NoMediaInfo("no_media_info"),
-    CodecUnmapped("codec_unmapped"),
     VideoUnsupported("video_unsupported"),
     AudioUnsupported("audio_unsupported"),
     ContainerUnsupported("container_unsupported"),
