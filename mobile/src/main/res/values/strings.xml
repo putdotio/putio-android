@@ -217,8 +217,8 @@
     <string name="mobile_files_sort_date_modified_descending">Date modified, newest first</string>
     <string name="mobile_files_sort_type_ascending">Type, A to Z</string>
     <string name="mobile_files_sort_type_descending">Type, Z to A</string>
-    <string name="mobile_files_sort_watch_ascending">Unwatched first</string>
-    <string name="mobile_files_sort_watch_descending">Watched first</string>
+    <string name="mobile_files_sort_watch_ascending">Unplayed first</string>
+    <string name="mobile_files_sort_watch_descending">Played first</string>
     <string name="mobile_account_storage_used">%1$s of %2$s used</string>
     <string name="mobile_account_storage_free">%1$s of %2$s free</string>
     <string name="mobile_account_storage">Storage</string>
@@ -770,8 +770,7 @@
     <string name="mobile_public_links_loading">Loading links…</string>
     <string name="mobile_public_links_empty_title">No exclusive links</string>
     <string name="mobile_public_links_empty">Links you make with Exclusive link show up here.</string>
-    <!-- en.json sharing_public_links_expires_in. -->
-    <string name="mobile_public_links_expiry_unknown">Expires within 72 hours</string>
+    <string name="mobile_public_links_expiry_unknown">Expires within %1$s hours</string>
     <string name="mobile_public_links_copy">Copy link</string>
     <string name="mobile_public_links_copied">Copied</string>
     <string name="mobile_public_links_clip_label">put.io link</string>
@@ -787,20 +786,16 @@
     <string name="mobile_public_links_revoke_failed">Couldn’t revoke the link. %1$s</string>
     <string name="mobile_public_links_create_failed">Couldn’t create a link. %1$s</string>
     <string name="mobile_public_links_access_denied">put.io didn’t allow this for your account.</string>
-    <!-- en.json files_public_share_error_not_allowed_plan. -->
-    <string name="mobile_public_links_refused_plan">You can’t create public links with your current plan.</string>
+    <string name="mobile_public_links_refused_plan">You can’t create exclusive links with your current plan.</string>
     <!-- en.json files_public_share_error_unsupported_file_type. -->
     <string name="mobile_public_links_refused_file_type">This file type can’t be shared.</string>
-    <!-- en.json files_public_share_error_limit_exceeded, with Account in place of web's link. -->
-    <string name="mobile_public_links_refused_limit">You have reached the limit of your public links. You’ll have to revoke some under Account, Exclusive links, if you want to make more.</string>
+    <string name="mobile_public_links_refused_limit">You’ve reached your exclusive link limit. Revoke some under Account, Exclusive links to make more.</string>
     <!-- en.json files_public_share_error_max_size_limit_exceeded; put.io's numbers are not read. -->
     <string name="mobile_public_links_refused_folder_size">This folder is too big to share.</string>
     <!-- en.json files_public_share_error_max_children_limit_exceeded. -->
     <string name="mobile_public_links_refused_folder_children">This folder contains too many files to share.</string>
-    <!-- en.json files_public_share_error_daily_total_link_count_exceeded. -->
-    <string name="mobile_public_links_refused_daily">You have reached the daily public link creation limit.</string>
-    <!-- en.json files_public_share_error_weekly_total_link_count_exceeded. -->
-    <string name="mobile_public_links_refused_weekly">You have reached the weekly public link creation limit.</string>
+    <string name="mobile_public_links_refused_daily">You’ve reached today’s exclusive link limit.</string>
+    <string name="mobile_public_links_refused_weekly">You’ve reached this week’s exclusive link limit.</string>
     <string name="mobile_transfers_drop_title">Drop to add a transfer</string>
     <string name="mobile_transfers_drop_message">Links, magnet links and .torrent files open Add transfer.</string>
     <!-- Keyboard Shortcuts Helper (Meta + /) and hardware-keyboard shortcuts. -->
@@ -914,7 +909,7 @@
     <string name="mobile_files_copy_to">Copy to %1$s</string>
     <string name="mobile_files_move_options">More options</string>
     <string name="mobile_public_links_sheet_body">Anyone with a link can open %1$s. A link stops working after %2$s hours, or sooner when it hits its IP or data limit.</string>
-    <string name="mobile_public_links_summary">Anyone with a link can open the file for 72 hours</string>
+    <string name="mobile_public_links_summary">Anyone with a link can open the file for %1$s hours</string>
     <string name="mobile_public_links_share_link">Share link</string>
     <string name="mobile_public_links_revoke_link">Revoke link</string>
     <string name="mobile_public_links_expires_in">Expires in %1$s</string>

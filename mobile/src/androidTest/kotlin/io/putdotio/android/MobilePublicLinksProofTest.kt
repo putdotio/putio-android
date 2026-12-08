@@ -145,7 +145,7 @@ class MobilePublicLinksProofTest {
 
             links.onCreate = { PutioResult.Failure(dailyLimit()) }
             compose.onNodeWithTag(MOBILE_PUBLIC_LINK_CREATE_TAG).performClick()
-            compose.onNodeWithText("You have reached the daily public link creation limit.").assertIsDisplayed()
+            compose.onNodeWithText("You’ve reached today’s exclusive link limit.").assertIsDisplayed()
             screenshot("09-daily-limit")
 
             links.links += publicLink(

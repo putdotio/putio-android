@@ -1167,7 +1167,7 @@ class MobileShellFilesTest {
         val options = listOf(
             "Name", "Size", "Date added", "Date modified", "Type",
             "A to Z", "Z to A",
-            "Unwatched first", "Watched first",
+            "Unplayed first", "Played first",
         )
         options.forEach { label ->
             val option = compose.onNodeWithText(label)
@@ -1185,7 +1185,7 @@ class MobileShellFilesTest {
         choose("Z to A")
         assertEquals(FilesBrowserEvent.SelectSort(FilesSort.NAME_DESCENDING), events.last())
         compose.onNodeWithTag(MOBILE_FILES_SORT_TAG).performClick()
-        choose("Watched first")
+        choose("Played first")
         assertEquals(FilesBrowserEvent.SelectSort(FilesSort.WATCH_STATUS_DESCENDING), events.last())
 
         compose.onNodeWithText("Transfers").performClick()

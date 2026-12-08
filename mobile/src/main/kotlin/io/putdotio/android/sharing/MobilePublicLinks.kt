@@ -254,7 +254,7 @@ private fun PublicLinkExpiry(link: PublicLink, modifier: Modifier = Modifier) {
     val expiresAt = link.expiresAt
     if (expiresAt == null) {
         Text(
-            stringResource(R.string.mobile_public_links_expiry_unknown),
+            stringResource(R.string.mobile_public_links_expiry_unknown, PUBLIC_LINK_HOURS.toString()),
             style = style,
             color = color,
             maxLines = 1,
@@ -309,7 +309,10 @@ internal fun MobilePublicLinksScreen(
     Box(modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().testTag(MOBILE_PUBLIC_LINKS_LIST_TAG)) {
             item(key = "summary", contentType = "summary") {
-                MobileSectionLabel(stringResource(R.string.mobile_public_links_summary), first = true)
+                MobileSectionLabel(
+                    stringResource(R.string.mobile_public_links_summary, PUBLIC_LINK_HOURS.toString()),
+                    first = true,
+                )
             }
             state.outcome?.let { outcome ->
                 item(key = "outcome", contentType = "outcome") {

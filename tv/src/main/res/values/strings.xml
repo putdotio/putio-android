@@ -105,8 +105,8 @@
     <string name="tv_files_sort_date_modified_descending">Date modified, newest first</string>
     <string name="tv_files_sort_type_ascending">Type, A to Z</string>
     <string name="tv_files_sort_type_descending">Type, Z to A</string>
-    <string name="tv_files_sort_watch_ascending">Unwatched first</string>
-    <string name="tv_files_sort_watch_descending">Watched first</string>
+    <string name="tv_files_sort_watch_ascending">Unplayed first</string>
+    <string name="tv_files_sort_watch_descending">Played first</string>
     <string name="tv_files_empty_title">No files whatsoever!</string>
     <string name="tv_files_empty_message">Files you add to this folder on put.io show up here.</string>
     <string name="tv_files_loading_more">Loading more files</string>

@@ -47,6 +47,7 @@ import io.putdotio.android.design.PutioDesignTokens
 import io.putdotio.android.design.PutioTypeScale
 import io.putdotio.android.design.putioMono
 import io.putdotio.android.MobileIconButton
+import io.putdotio.android.MobileMiddleCutText
 
 internal fun mobileTransferCardTag(id: TransferId): String = "mobile-transfer-card-${id.value}"
 
@@ -98,13 +99,10 @@ internal fun MobileTransferCard(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = middleCut(item.name),
+            MobileMiddleCutText(
+                text = item.name,
                 style = PutioTypeScale.bodyMd.copy(lineHeight = CARD_NAME_LINE_HEIGHT),
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { contentDescription = item.name },
             )
             Spacer(Modifier.height(4.dp))
             MobileTransferMeta(item.dot, item.cardMeta(LocalContext.current, nowMillis))

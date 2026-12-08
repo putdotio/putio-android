@@ -29,6 +29,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.putdotio.android.auth.MobileAuthSessionId
+import io.putdotio.android.design.MIDDLE_CUT_TAIL
+import io.putdotio.android.design.MiddleCutShown
 import io.putdotio.android.design.PutioTheme
 import io.putdotio.android.transfers.AppTransferStatus
 import io.putdotio.android.transfers.MOBILE_TRANSFERS_ADD_FAB_TAG
@@ -86,8 +88,9 @@ class MobileTransfersScreenTest {
         val order = listOf("Active", "Needs attention", "Completed")
             .map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top }
         assertEquals(order.sorted(), order)
-        compose.onNodeWithText("The.Wire.S03E04.…-DEMAND.mkv").assertIsDisplayed()
-        compose.onNodeWithContentDescription(long).assertIsDisplayed()
+        val shown = compose.onNodeWithText(long, useUnmergedTree = true).fetchSemanticsNode().config[MiddleCutShown]
+        val tail = long.takeLast(MIDDLE_CUT_TAIL)
+        assertTrue(shown, shown.startsWith("The.Wire") && shown.endsWith(tail) && "…" in shown)
         val failed = compose.onNodeWithTag(mobileTransferCardTag(TransferId(2L))).fetchSemanticsNode().boundsInRoot
         val seeding = compose.onNodeWithTag(mobileTransferCardTag(TransferId(4L))).fetchSemanticsNode().boundsInRoot
         assertTrue("Seeding sits under Completed, after the failure", seeding.top > failed.bottom)
