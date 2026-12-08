@@ -32,8 +32,8 @@ Preconditions:
 
 - The device-code screen exists only in debug builds; a release build fails
   the script with a named error.
-- `pm clear` drops the session but leaves its grant on the account. Sign out
-  in the app instead, so the grant is revoked.
+- Never `pm clear` the app: it drops the session but leaves an orphan grant on
+  the account.
 - On a fresh AVD, Chrome shows its own first-run screen
   (`com.android.chrome/...FirstRunActivity` in
   `dumpsys activity activities`) instead of put.io's page. That still proves

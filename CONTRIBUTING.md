@@ -18,9 +18,8 @@ Only live and authenticated proof lanes need the `devs-auto` put.io CLI profile.
 ./gradlew :mobile:assembleProductionDebug :tv:assembleProductionDebug
 ```
 
-Available verify lanes: `verifyDocs`, `verifyScripts`, `verifyLibraries`,
-`verifyMobile`, `verifyTv`, and `verifyRelease`. CI also assembles
-`:mobile:assembleNightlyDebug` and `:tv:assembleNightlyDebug`.
+[`PutioRootPlugin`](build-logic/src/main/kotlin/PutioRootPlugin.kt) registers
+the verify lanes.
 
 - `verifyDocs` requires `node` and `pnpm` (`pnpm install --frozen-lockfile` or
   `./scripts/bootstrap.sh`) to run `oxfmt` and the `DESIGN.md` lint; run
@@ -41,20 +40,16 @@ depends on it.
   (`npm view @putdotio/design@<version> dist.integrity`) under `design/`, run
   `./gradlew syncDesignAssets` (or `./gradlew generateIcons` for Phosphor
   icons), and replace any digest it reports as unlocked.
-- **Baseline profiles:** Play Internal generates mobile and TV baseline profiles
-  in CI before signing. To test locally, run
+- **Baseline profiles:** to generate them locally, run
   `scripts/generate-baseline-profile.sh [mobile|tv] [<serial>]`.
 
 ## Pull Requests
 
 Open pull requests against `main` using the
-[pull request template](.github/pull_request_template.md). A merge runs
-[CI](.github/workflows/ci.yml); Google Play uploads run from the `play-*.yml`
-workflows in [`.github/workflows/`](.github/workflows).
+[pull request template](.github/pull_request_template.md).
+[CI](.github/workflows/ci.yml) runs on every pull request and on `main`;
+Google Play uploads run from the `play-*.yml` workflows in
+[`.github/workflows/`](.github/workflows).
 
-- Run `./gradlew verify` and the debug assembles for code changes, or
-  `./gradlew verifyDocs` for docs-only changes.
-- Include the matching proof from [Build, Verify & Proof](AGENTS.md#build-verify--proof) and note
-  any skipped or unavailable proof.
-- Attach reviewed captures from `.evidence/` with `gh pr create --attach` or
-  `gh pr comment <n> --attach`; never commit them.
+Run the proof that [Build, Verify & Proof](AGENTS.md#build-verify--proof)
+lists for your change, and note any skipped or unavailable proof.

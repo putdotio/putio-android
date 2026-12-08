@@ -45,7 +45,8 @@ Preconditions:
 - Never tap Restore all, which starts at once, or confirm Empty trash: they act
   on the whole shared account. Trash recipes use owned fixtures only; `TrashRestoreUiProofTest`
   covers the bulk actions synthetically.
-- Sign out revokes the grant the session holds;
-  [Evidence & Cleanup](../SKILL.md#evidence--cleanup) says what the next run pays. Never sign out
+- Sign out revokes the grant the session holds and the token
+  `scripts/sign-in-devs-auto.sh` cached for every run on this host, so the
+  next sign-in approves one new code. Never sign out
   in a `--snapshot` run: every instance and the snapshot itself share that
   grant.
