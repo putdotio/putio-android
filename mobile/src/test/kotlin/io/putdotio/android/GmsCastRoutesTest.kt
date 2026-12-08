@@ -20,6 +20,7 @@ import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.SessionTransferCallback
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.cast.CastMediaControlIntent
+import io.putdotio.android.playback.CastAvailability
 import io.putdotio.android.playback.CastContextHandle
 import io.putdotio.android.playback.CastReceiverStore
 import io.putdotio.android.playback.PUTIO_RECEIVER_APPLICATION_ID
@@ -185,6 +186,21 @@ class GmsCastRoutesTest {
         } finally {
             lateRoutes.unwatch()
         }
+    }
+
+    @Test
+    fun aRefusedLocalNetworkAsksForItUntilAndroidGrantsIt() {
+        var denied = true
+        val gateway = GmsCastGateway(app, routes, GmsCastRemote(), localNetworkDenied = { denied }) {
+            TaskCompletionSource<CastContext>().task
+        }
+
+        gateway.bind(FakeCastContextHandle(SELECTOR))
+        assertEquals(CastAvailability.NeedsLocalNetwork, gateway.availability.value)
+
+        denied = false
+        gateway.localNetworkAnswered()
+        assertEquals(CastAvailability.NoDevices, gateway.availability.value)
     }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
