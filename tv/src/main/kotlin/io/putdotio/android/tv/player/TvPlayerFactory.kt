@@ -20,6 +20,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import io.putdotio.android.MainActivity
 import io.putdotio.android.PutioHttpClient
+import io.putdotio.android.files.loadMediaAccount
 import io.putdotio.android.playback.PlaybackMediaType
 import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.playback.audioAttributes
@@ -27,6 +28,9 @@ import io.putdotio.android.playback.buildFloorGuarded
 import io.putdotio.android.playback.playbackLoadControl
 import io.putdotio.android.playback.libassSubtitles
 import io.putdotio.android.playback.playbackExoPlayer
+import io.putdotio.android.playback.renewingDownloadTokens
+import io.putdotio.android.tv.auth.TvAuthRuntime
+import io.putdotio.sdk.account.AccountDownloadToken
 import java.io.Closeable
 import java.util.UUID
 import okhttp3.OkHttpClient
@@ -51,11 +55,15 @@ internal interface TvQueueSession : Closeable {
 
 internal object DefaultTvPlayerFactory : TvPlayerFactory {
     @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
-    override fun create(context: Context, mediaType: PlaybackMediaType): Player =
-        playbackExoPlayer(
+    override fun create(context: Context, mediaType: PlaybackMediaType): Player {
+        val appContext = context.applicationContext
+        return playbackExoPlayer(
             context = context,
             libass = libassSubtitles(context, mediaType, TV_LIBASS_CACHE_MB),
-            dataSourceFactory = DefaultDataSource.Factory(context, OkHttpDataSource.Factory(tvPlaybackHttp)),
+            dataSourceFactory = DefaultDataSource.Factory(
+                context,
+                OkHttpDataSource.Factory(tvPlaybackHttp).renewingDownloadTokens { renewedDownloadToken(appContext) },
+            ),
         ) {
             setLoadControl(tvLoadControl(context))
                 .setAudioAttributes(mediaType.audioAttributes(), true)
@@ -64,6 +72,7 @@ internal object DefaultTvPlayerFactory : TvPlayerFactory {
                 .setSeekBackIncrementMs(TV_SKIP_MILLIS)
                 .setSeekForwardIncrementMs(TV_SKIP_MILLIS)
         }
+    }
 
     override fun publish(context: Context, player: Player): Closeable {
         val session = launchingSession(context, player)
@@ -267,6 +276,9 @@ private fun tvSessionPlayerCommands(): Player.Commands = Player.Commands.Builder
         Player.COMMAND_GET_TRACKS,
     )
     .build()
+
+private suspend fun renewedDownloadToken(context: Context): AccountDownloadToken? =
+    TvAuthRuntime.get(context).putioClient.run { config.accessToken?.let { loadMediaAccount().downloadToken } }
 
 internal val tvPlaybackHttp: OkHttpClient by lazy { PutioHttpClient.newBuilder().build() }
 

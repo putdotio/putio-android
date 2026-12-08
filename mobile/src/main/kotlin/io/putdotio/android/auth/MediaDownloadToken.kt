@@ -27,6 +27,11 @@ internal class MediaDownloadToken(private val load: suspend () -> AccountDownloa
         if (cached == token) reset()
     }
 
+    suspend fun renewedAfter(refused: AccountDownloadToken): AccountDownloadToken? {
+        refuse(refused)
+        return get()
+    }
+
     companion object {
         fun from(client: PutioClient): MediaDownloadToken =
             MediaDownloadToken { client.config.accessToken?.let { client.loadMediaAccount().downloadToken } }
