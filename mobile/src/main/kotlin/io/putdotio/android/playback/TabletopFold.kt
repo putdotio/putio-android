@@ -10,7 +10,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
 internal data class TabletopFold(val top: Dp, val bottom: Dp)
 
@@ -32,5 +31,3 @@ internal fun tabletopFold(hingeInWindow: Rect, contentInWindow: Rect, density: D
 
 internal fun Modifier.videoArea(fold: TabletopFold?): Modifier =
     if (fold == null) fillMaxSize() else fillMaxWidth().height(fold.top)
-
-internal fun TabletopFold?.videoClearance(footer: Dp): Dp = if (this == null) footer else 0.dp
