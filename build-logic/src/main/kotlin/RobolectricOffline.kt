@@ -24,14 +24,14 @@ import org.gradle.work.DisableCachingByDefault
 fun Project.useOfflineRobolectric() {
     val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
     val androidAll = files(
-        mapOf(
-            "robolectricAndroidAll" to "robolectric-android-all",
-            "robolectricAndroidAllApi26" to "robolectric-android-all-api26",
-        ).map { (name, alias) ->
+        listOf(
+            "robolectricAndroidAll" to libs.findLibrary("robolectric-android-all"),
+            "robolectricAndroidAllApi26" to libs.findLibrary("robolectric-android-all-api26"),
+        ).map { (name, library) ->
             configurations.create(name) {
                 isCanBeConsumed = false
                 isCanBeResolved = true
-            }.also { dependencies.add(it.name, libs.findLibrary(alias).get()) }
+            }.also { dependencies.add(it.name, library.get()) }
         },
     )
     val linked = tasks.register<LinkRobolectricAndroidAll>("linkRobolectricAndroidAll") {

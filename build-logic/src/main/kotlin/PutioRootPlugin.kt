@@ -12,6 +12,9 @@ import org.gradle.kotlin.dsl.register
 internal const val OKHTTP_CLIENT_PATTERN: String =
     """\bOkHttpClient\s*(?:\(|\.\s*Builder\b)|\bokhttp3\.OkHttpClient\.Builder\b|::\s*OkHttpClient\b|\bOkHttpClient\s*::\s*Builder\b|\bimport\s+okhttp3\.OkHttpClient(?:\.\*|\s+as\b)"""
 
+internal val REPOSITORY_SCAN_EXCLUDES: List<String> =
+    listOf("**/build/**", ".git/**", ".gradle/**", ".claude/**", ".evidence/**", "node_modules/**", "**/node_modules/**")
+
 class PutioRootPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         require(target == target.rootProject) { "putio.root must be applied to the root project" }
@@ -213,6 +216,20 @@ class PutioRootPlugin : Plugin<Project> {
                 stamp.set(layout.buildDirectory.file("verification/checkOkHttpClient.stamp"))
             }
 
+            val checkVersionCatalog = tasks.register<CheckVersionCatalogTask>("checkVersionCatalog") {
+                group = "verification"
+                description = "Fail on unused version catalog aliases and hard-coded catalog coordinates"
+                catalog.set(layout.projectDirectory.file("gradle/libs.versions.toml"))
+                buildSources.from(
+                    fileTree(".") {
+                        include("**/*.gradle.kts", "build-logic/src/main/kotlin/**/*.kt")
+                        exclude(REPOSITORY_SCAN_EXCLUDES)
+                    },
+                )
+                repositoryRoot.set(layout.projectDirectory)
+                stamp.set(layout.buildDirectory.file("verification/checkVersionCatalog.stamp"))
+            }
+
             val appProjects = setOf(":mobile", ":tv", ":baselineprofile:mobile", ":baselineprofile:tv")
 
             val verifyDocs = verifyLane(
@@ -247,6 +264,7 @@ class PutioRootPlugin : Plugin<Project> {
                     ":domain:auth:assembleDebugAndroidTest",
                     ":domain:transfers:assembleDebugAndroidTest",
                     checkOkHttpClient,
+                    checkVersionCatalog,
                     gradle.includedBuild("build-logic").task(":test"),
                 )
             }
@@ -273,12 +291,14 @@ class PutioRootPlugin : Plugin<Project> {
 
             val verifyRelease = verifyLane(
                 "verifyRelease",
-                "Assemble the minified release builds, check kept R8 symbols, and verify no baseline-profile fixtures ship",
+                "Assemble the minified release builds, check kept R8 symbols and dead code, and verify no baseline-profile fixtures ship",
                 ":mobile:assembleProductionRelease",
                 ":mobile:verifyProductionReleaseR8Keep",
+                ":mobile:verifyProductionReleaseDeadCode",
                 ":mobile:verifyProductionReleaseNoBaselineProfileFixtures",
                 ":tv:assembleProductionRelease",
                 ":tv:verifyProductionReleaseR8Keep",
+                ":tv:verifyProductionReleaseDeadCode",
                 ":tv:verifyProductionReleaseNoBaselineProfileFixtures",
                 ":tv:assembleNightlyRelease",
                 ":tv:verifyNightlyReleaseR8Keep",

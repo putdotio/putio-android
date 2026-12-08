@@ -31,6 +31,7 @@ Native put.io Android app: Kotlin + Compose for phones/tablets (`:mobile`) and A
 - App and library modules run detekt without a baseline; fix at source (narrowest suppression + constraint comment only).
 - Script checks cache on `scripts/`, verified files, and host tool versions; register any new checked file under those inputs.
 - `lintVital` is off (`checkReleaseBuilds = false`); release lanes must run `lint` explicitly.
+- `verifyRelease` fails on declarations R8 removed that no source references; `verifyLibraries` fails on unused catalog aliases and hard-coded catalog coordinates. Delete the code or alias.
 
 Run `./gradlew verify` + debug assembles plus the matching row (report skips):
 
