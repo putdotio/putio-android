@@ -108,7 +108,7 @@ class TvAccountProofTest {
         mount()
         compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
         compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT, STEP_MILLIS)
-        repeat(3) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
+        repeat(MAX_PLAYBACK_ROWS) { if (!isFocused(PROXY)) compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused(PROXY) }
         compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { isFocused(CDN77) }
@@ -296,6 +296,7 @@ class TvAccountProofTest {
             "https://repo1.maven.org/maven2/io/put/media3-ffmpeg-decoder/1.11.1+2/" +
                 "media3-ffmpeg-decoder-1.11.1+2-ffmpeg-source.tar.xz"
         const val MAX_ABOUT_ROWS = 20
+        const val MAX_PLAYBACK_ROWS = 8
         const val PROXY = "Proxy"
         const val CDN77 = "cdn77"
         const val SIGN_OUT = "Sign out"
