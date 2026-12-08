@@ -7,11 +7,8 @@ show. No test counts, command logs, file lists, or review history. -->
 
 ## Validation
 
-- [ ] Code changes: `./gradlew verify` and `./gradlew :mobile:assembleProductionDebug :tv:assembleProductionDebug`
-- [ ] Proof for each matching row of the AGENTS.md proof map
+- [ ] Proof from [Build, Verify & Proof](https://github.com/putdotio/putio-android/blob/main/AGENTS.md#build-verify--proof)
 
-<!-- Docs-only changes run `./gradlew verifyDocs`. When local
-proof used `putioSdkKotlinPath`, record the app and SDK short SHAs. Attach
-reviewed captures from `.evidence/` with `gh pr create --attach`; never commit
-them. End with one "Unverified:" line for skipped or unavailable proof. Remove
+<!-- When local proof used `putioSdkKotlinPath`, record the app and SDK short
+SHAs. End with one "Unverified:" line for skipped or unavailable proof. Remove
 this comment when writing the description. -->

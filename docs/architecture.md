@@ -33,12 +33,8 @@ flowchart LR
   tv --> domCommon & Core
   bpMobile -. profiles .-> mobile
   bpTv -. profiles .-> tv
-  Domain --> Core & sdk
+  Domain --> common & telemetry & sdk
 ```
-
-- **API boundary:** [`putio-sdk-kotlin`](https://github.com/putdotio/putio-sdk-kotlin) owns API calls (`PutioHttpClient.shared` for multipart uploads); local SDK overrides live in `local.properties` via `putioSdkKotlinPath` ([`settings.gradle.kts`](../settings.gradle.kts)).
-- **Shared fakes:** each module owns its test fakes under `src/testFixtures`.
-- **Error mapping:** domain modules wrap failures in `PutioFailure` (`AccountSettingsFailure`, `PlaybackFailure`) and report telemetry as coded `TelemetryFailure`.
 
 ## Original playback selection
 
@@ -46,7 +42,9 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  req["Playback request + OriginalVideoPolicy"] --> check{"Check media info and decoders"}
+  req{"OriginalVideoPolicy"} -- "Never, or the playback preference isn't MP4" --> fallback
+  req -- "Always" --> direct
+  req -- "Check" --> check{"Check media info and decoders"}
   check -- "Container, video, and audio supported" --> direct["Play original file (ExoPlayer + MediaCodec / FFmpeg)"]
   check -- "NoMediaInfo, PlaybackIssue, or unsupported codec/container" --> fallback["Fall back to converted / HLS stream (PlaybackFallbackReason)"]
   direct --> subs["ASS/SSA via libass (ass-media); standard cues via Media3"]
