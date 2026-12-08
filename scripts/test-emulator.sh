@@ -559,7 +559,7 @@ fi
 grep -qx 'INJECTED_FAILURE after-boot' "${prove_out}" || fail "ephemeral tv proof omitted injected failure" "${prove_out}"
 grep -q '^PROOF FAIL tv$' "${prove_out}" || fail "ephemeral tv proof omitted its failure marker" "${prove_out}"
 [[ "$(<"${state}/running")" == "0" ]] || fail "ephemeral tv failure leaked its emulator" "${prove_out}"
-if find "${state}/avds" -mindepth 1 -maxdepth 1 -type d -name 'putio-tv-eph-*' | grep -q .; then
+if grep -q . < <(find "${state}/avds" -mindepth 1 -maxdepth 1 -type d -name 'putio-tv-eph-*'); then
   fail "ephemeral tv failure leaked its AVD registration" "${prove_out}"
 fi
 

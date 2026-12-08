@@ -142,7 +142,7 @@ provision_avds() {
 }
 
 avd_exists() {
-  "${AVDMANAGER}" list avd -c 2>/dev/null | grep -qx "$1"
+  grep -qx "$1" < <("${AVDMANAGER}" list avd -c 2>/dev/null)
 }
 
 validate_avd_name() {
