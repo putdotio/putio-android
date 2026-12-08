@@ -75,6 +75,7 @@ import io.putdotio.android.tv.files.rememberBusy
 import io.putdotio.android.tv.files.tvMessageText
 import io.putdotio.android.tv.refocusAfterDialog
 import io.putdotio.android.tv.rememberTvPaneHasFocus
+import io.putdotio.android.tv.requestFocusIfAttached
 import java.time.Clock
 
 internal const val TV_HISTORY_LIST_TAG = "tv-history-list"
@@ -202,7 +203,7 @@ private fun TvHistoryFileGoneFocus(gone: Boolean, detailHadFocus: () -> Boolean,
     LaunchedEffect(gone) {
         if (gone && detailHadFocus() && focus.paneHasFocus.value) {
             withFrameNanos {}
-            runCatching { focus.list.requestFocus() }
+            focus.list.requestFocusIfAttached()
         }
     }
 }

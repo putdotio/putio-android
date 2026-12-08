@@ -76,7 +76,7 @@ import io.putdotio.android.files.viewerKind
 import io.putdotio.android.tv.TvEmptyState
 import io.putdotio.android.tv.TvEmptyStateAction
 import io.putdotio.android.tv.TvLoadingIndicator
-import io.putdotio.android.tv.returnFocusFromSheet
+import io.putdotio.android.tv.requestFocusIfAttached
 import io.putdotio.android.tv.tvSafeAreaMargins
 import java.io.IOException
 import java.io.InputStream
@@ -155,7 +155,7 @@ internal fun TvFileViewer(
     }
     val opener by rememberUpdatedState(returnFocus)
     DisposableEffect(Unit) {
-        onDispose { opener.returnFocusFromSheet() }
+        onDispose { opener.requestFocusIfAttached() }
     }
     Dialog(
         onDismissRequest = onDismiss,
