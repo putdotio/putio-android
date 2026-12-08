@@ -5,6 +5,8 @@ plugins {
 android {
     namespace = "io.putdotio.android.telemetry"
     defaultConfig.consumerProguardFiles("consumer-rules.pro")
+
+    testFixtures.enable = true
 }
 
 dependencies {
@@ -13,6 +15,7 @@ dependencies {
     implementation(libs.sentry.android.core)
     implementation(libs.sentry.android.ndk)
     implementation(libs.okhttp)
+    testFixturesImplementation(libs.robolectric)
     testImplementation(libs.putio.sdk.kotlin)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)

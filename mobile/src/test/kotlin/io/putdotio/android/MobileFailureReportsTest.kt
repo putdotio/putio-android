@@ -35,9 +35,7 @@ import io.putdotio.android.sharing.MobilePublicLinks
 import io.putdotio.android.sharing.MobilePublicLinksScreen
 import io.putdotio.android.sharing.PublicLinksContent
 import io.putdotio.android.sharing.PublicLinksState
-import io.putdotio.android.telemetry.PutioDiagnostics
 import io.putdotio.android.telemetry.PutioFailureReports
-import io.putdotio.android.telemetry.TelemetryFailure
 import io.putdotio.android.transfers.AppTransferStatus
 import io.putdotio.android.transfers.MOBILE_TRANSFERS_LIST_TAG
 import io.putdotio.android.transfers.MobileTransfersScreen
@@ -56,15 +54,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.Implementation
-import org.robolectric.annotation.Implements
 
 @RunWith(AndroidJUnit4::class)
 @Config(
     sdk = [35],
     qualifiers = "en-rUS",
     instrumentedPackages = ["io.putdotio.android.telemetry"],
-    shadows = [MobileFailureReportsTest.RecordingDiagnostics::class],
+    shadows = [RecordingDiagnostics::class],
 )
 class MobileFailureReportsTest {
     @get:Rule
@@ -296,28 +292,6 @@ class MobileFailureReportsTest {
             listOf("unexpected", "unexpected", "invalid_response", "unexpected"),
             RecordingDiagnostics.captured.map { it.code },
         )
-    }
-
-    @Implements(PutioDiagnostics::class)
-    class RecordingDiagnostics {
-        @Suppress("UnusedParameter")
-        @Implementation
-        fun capture(failure: TelemetryFailure): String? {
-            captured += failure
-            return if (nextIds.isNotEmpty()) nextIds.removeFirst() else nextId
-        }
-
-        companion object {
-            val captured = mutableListOf<TelemetryFailure>()
-            val nextIds = ArrayDeque<String?>()
-            var nextId: String? = null
-
-            fun reset() {
-                captured.clear()
-                nextIds.clear()
-                nextId = null
-            }
-        }
     }
 
     private companion object {

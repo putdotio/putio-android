@@ -39,11 +39,7 @@ import io.putdotio.android.files.MOBILE_FILES_SELECTION_DELETE_TAG
 import io.putdotio.android.files.MOBILE_FILES_SELECTION_TOOLBAR_TAG
 import io.putdotio.android.files.MobilePlayedRules
 import io.putdotio.android.files.selectionActions
-import io.putdotio.android.playback.PlaybackNextResult
-import io.putdotio.android.playback.PlaybackRepository
-import io.putdotio.android.playback.PlaybackRepositoryResult
-import io.putdotio.android.playback.PlaybackResolution
-import io.putdotio.android.playback.PlaybackTarget
+import io.putdotio.android.playback.NoPlayback
 import io.putdotio.android.settings.DefaultAccountSettingsPreferences
 import io.putdotio.android.settings.readyAccountSettingsState
 import io.putdotio.android.settings.readyAndroidAppConfigState
@@ -293,16 +289,6 @@ class MobileFilesSelectionTest {
             return FilesBrowserReducer.reduce(opened.state, FilesBrowserEvent.LoadSucceeded(
                 (opened.effect as FilesBrowserEffect.LoadFolder).requestId, page,
             )).state
-        }
-
-        val NoPlayback = object : PlaybackRepository {
-            override suspend fun resolve(
-                target: PlaybackTarget,
-                convertedOnly: Boolean,
-            ): PlaybackRepositoryResult<PlaybackResolution> =
-                error("No playback in these tests")
-
-            override suspend fun findNextVideo(target: PlaybackTarget) = PlaybackNextResult.Ended
         }
     }
 }

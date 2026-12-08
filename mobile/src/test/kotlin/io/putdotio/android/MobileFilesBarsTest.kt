@@ -39,11 +39,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import io.putdotio.android.files.MOBILE_NEW_FOLDER_CREATE_TAG
 import io.putdotio.android.files.MOBILE_NEW_FOLDER_FIELD_TAG
-import io.putdotio.android.playback.PlaybackNextResult
-import io.putdotio.android.playback.PlaybackRepository
-import io.putdotio.android.playback.PlaybackRepositoryResult
-import io.putdotio.android.playback.PlaybackResolution
-import io.putdotio.android.playback.PlaybackTarget
+import io.putdotio.android.playback.NoPlayback
 import io.putdotio.android.search.SearchScope
 import io.putdotio.android.settings.readyAccountSettingsState
 import io.putdotio.android.settings.readyAndroidAppConfigState
@@ -255,16 +251,6 @@ class MobileFilesBarsTest {
                 sort = sort,
             )
             return FilesBrowserReducer.reduce(opened.state, FilesBrowserEvent.LoadSucceeded(request, page)).state
-        }
-
-        val NoPlayback = object : PlaybackRepository {
-            override suspend fun resolve(
-                target: PlaybackTarget,
-                convertedOnly: Boolean,
-            ): PlaybackRepositoryResult<PlaybackResolution> =
-                error("No playback in these tests")
-
-            override suspend fun findNextVideo(target: PlaybackTarget) = PlaybackNextResult.Ended
         }
     }
 }

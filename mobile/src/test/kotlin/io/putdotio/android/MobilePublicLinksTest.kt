@@ -29,11 +29,7 @@ import io.putdotio.android.account.MOBILE_MANAGE_PUBLIC_LINKS_TAG
 import io.putdotio.android.auth.MobileAccount
 import io.putdotio.android.auth.MobileAuthSessionId
 import io.putdotio.android.design.PutioTheme
-import io.putdotio.android.playback.PlaybackNextResult
-import io.putdotio.android.playback.PlaybackRepository
-import io.putdotio.android.playback.PlaybackRepositoryResult
-import io.putdotio.android.playback.PlaybackResolution
-import io.putdotio.android.playback.PlaybackTarget
+import io.putdotio.android.playback.NoPlayback
 import io.putdotio.android.settings.readyAccountSettingsState
 import io.putdotio.android.settings.readyAndroidAppConfigState
 import io.putdotio.android.files.FilesBrowserEvent
@@ -286,16 +282,6 @@ class MobilePublicLinksTest {
         val controller = remember { PublicLinksController(repository, scope) }
         val state by controller.state.collectAsState()
         content(MobilePublicLinks(state, controller::dispatch))
-    }
-
-    private object NoPlayback : PlaybackRepository {
-        override suspend fun resolve(
-            target: PlaybackTarget,
-            convertedOnly: Boolean,
-        ): PlaybackRepositoryResult<PlaybackResolution> =
-            error("Unexpected playback")
-
-        override suspend fun findNextVideo(target: PlaybackTarget): PlaybackNextResult = PlaybackNextResult.Ended
     }
 
     private object FilesStub : StubFilesRepository() {

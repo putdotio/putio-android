@@ -2,7 +2,6 @@ package io.putdotio.android
 
 import android.content.Context
 import android.net.ConnectivityManager
-import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -20,16 +19,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.Implementation
-import org.robolectric.annotation.Implements
-import org.robolectric.shadows.ShadowConnectivityManager
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
 @RunWith(AndroidJUnit4::class)
 @Config(
     sdk = [35],
     qualifiers = "en-rUS",
-    shadows = [MobileRetryWhenOnlineTest.ThrowingConnectivityManagerShadow::class],
+    shadows = [ThrowingConnectivityManagerShadow::class],
 )
 class MobileRetryWhenOnlineTest {
     @get:Rule
@@ -120,50 +116,5 @@ class MobileRetryWhenOnlineTest {
         }
 
         override val lifecycle: Lifecycle get() = registry
-    }
-
-    @Implements(ConnectivityManager::class)
-    class ThrowingConnectivityManagerShadow : ShadowConnectivityManager() {
-        @Implementation(minSdk = 24)
-        public override fun registerDefaultNetworkCallback(
-            networkCallback: ConnectivityManager.NetworkCallback,
-        ) {
-            throwOnRegister?.let { throw it }
-            super.registerDefaultNetworkCallback(networkCallback)
-        }
-
-        @Implementation
-        public override fun unregisterNetworkCallback(
-            networkCallback: ConnectivityManager.NetworkCallback,
-        ) {
-            throwOnUnregister?.let { throw it }
-            super.unregisterNetworkCallback(networkCallback)
-        }
-
-        @Implementation
-        public override fun getActiveNetwork(): Network? {
-            throwOnActiveNetwork?.let { throw it }
-            return super.getActiveNetwork()
-        }
-
-        @Implementation
-        public override fun getNetworkCapabilities(network: Network?): NetworkCapabilities? {
-            throwOnGetCapabilities?.let { throw it }
-            return super.getNetworkCapabilities(network)
-        }
-
-        companion object {
-            var throwOnRegister: Throwable? = null
-            var throwOnUnregister: Throwable? = null
-            var throwOnActiveNetwork: Throwable? = null
-            var throwOnGetCapabilities: Throwable? = null
-
-            fun reset() {
-                throwOnRegister = null
-                throwOnUnregister = null
-                throwOnActiveNetwork = null
-                throwOnGetCapabilities = null
-            }
-        }
     }
 }

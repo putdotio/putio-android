@@ -37,7 +37,7 @@ import io.putdotio.android.history.HistoryPage
 import io.putdotio.android.history.HistoryPaging
 import io.putdotio.android.history.HistoryRepository
 import io.putdotio.android.history.HistoryTransferId
-import io.putdotio.android.search.RecentSearchStoreOwner
+import io.putdotio.android.search.FakeRecentSearchStore
 import io.putdotio.android.search.SearchPage
 import io.putdotio.android.search.SearchRepository
 import io.putdotio.android.search.SearchTerm
@@ -1139,35 +1139,6 @@ private class FakePlaybackRepository : PlaybackRepository {
         startFromSeconds = savedSeconds,
         subtitles = PlaybackSubtitles.None,
     )
-}
-
-private class FakeRecentSearchStore : RecentSearchStoreOwner {
-    override val terms = MutableStateFlow<List<SearchTerm>>(emptyList())
-    override val enabled = MutableStateFlow<Boolean?>(true)
-    override val failure = MutableStateFlow<PutioFailure?>(null)
-    var closed = false
-
-    override fun record(term: SearchTerm) {
-        terms.value = listOf(term) + terms.value.filterNot { it == term }
-    }
-
-    override fun remove(term: SearchTerm) {
-        terms.value = terms.value.filterNot { it == term }
-    }
-
-    override fun clear() {
-        terms.value = emptyList()
-    }
-
-    override fun setEnabled(enabled: Boolean) {
-        this.enabled.value = enabled
-    }
-
-    override fun retry() = Unit
-
-    override fun close() {
-        closed = true
-    }
 }
 
 private val streamItem = media(9, "clip.mp4", PutioFileType.VIDEO)

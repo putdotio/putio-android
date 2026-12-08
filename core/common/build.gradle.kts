@@ -14,4 +14,5 @@ dependencies {
     implementation(libs.putio.sdk.kotlin)
     implementation(libs.kotlinx.coroutines.android)
     testFixturesImplementation(libs.putio.sdk.kotlin)
+    testFixturesImplementation(libs.robolectric)
 }

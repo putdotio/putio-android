@@ -2,10 +2,9 @@ package io.putdotio.android.downloads
 
 import android.content.Context
 import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkRequest
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.putdotio.android.ThrowingConnectivityManagerShadow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -19,12 +18,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.Implementation
-import org.robolectric.annotation.Implements
-import org.robolectric.shadows.ShadowConnectivityManager
 
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [35], shadows = [ValidatedNetworkTest.ThrowingConnectivityManagerShadow::class])
+@Config(sdk = [35], shadows = [ThrowingConnectivityManagerShadow::class])
 class ValidatedNetworkTest {
     @Before
     @After
@@ -68,38 +64,5 @@ class ValidatedNetworkTest {
 
         assertEquals(listOf(false, true, false), emissions)
         assertEquals(1, ThrowingConnectivityManagerShadow.unregisterCalls)
-    }
-
-    @Implements(ConnectivityManager::class)
-    class ThrowingConnectivityManagerShadow : ShadowConnectivityManager() {
-        @Implementation
-        public override fun registerNetworkCallback(
-            request: NetworkRequest,
-            networkCallback: ConnectivityManager.NetworkCallback,
-        ) {
-            throwOnRegister?.let { throw it }
-            super.registerNetworkCallback(request, networkCallback)
-        }
-
-        @Implementation
-        public override fun unregisterNetworkCallback(
-            networkCallback: ConnectivityManager.NetworkCallback,
-        ) {
-            unregisterCalls += 1
-            throwOnUnregister?.let { throw it }
-            super.unregisterNetworkCallback(networkCallback)
-        }
-
-        companion object {
-            var throwOnRegister: Throwable? = null
-            var throwOnUnregister: Throwable? = null
-            var unregisterCalls: Int = 0
-
-            fun reset() {
-                throwOnRegister = null
-                throwOnUnregister = null
-                unregisterCalls = 0
-            }
-        }
     }
 }

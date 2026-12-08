@@ -15,4 +15,5 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     testFixturesImplementation(project(":core:common"))
     testFixturesImplementation(project(":domain:files"))
+    testFixturesImplementation(libs.kotlinx.coroutines.android)
 }
