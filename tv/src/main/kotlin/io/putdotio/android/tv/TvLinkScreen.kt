@@ -41,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -92,7 +91,7 @@ internal fun TvLinkScreen(
             TvWelcomeStage()
             Text(
                 text = stringResource(if (sessionExpired) R.string.tv_link_back_title else R.string.tv_link_title),
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 26.sp, lineHeight = 30.sp),
+                style = PutioTypeScale.tvLinkTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = TITLE_TOP).semantics { heading() },
@@ -184,7 +183,7 @@ private fun LinkStatus(phase: TvLinkPhase, offline: Boolean) {
         if (waiting) TvSpinner(Modifier.size(STATUS_SPINNER))
         Text(
             text = phase.statusText(),
-            style = MaterialTheme.typography.bodySmall.copy(lineHeight = STATUS_LINE).withFullLineBox(),
+            style = PutioTypeScale.tvLinkStatus.withFullLineBox(),
             color = if (waiting) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -196,7 +195,7 @@ private fun LinkStatus(phase: TvLinkPhase, offline: Boolean) {
 private fun ColumnTitle(text: String) {
     Text(
         text = text,
-        style = PutioTypeScale.bodyMd.copy(fontWeight = FontWeight.Medium, lineHeight = COLUMN_TITLE_LINE)
+        style = PutioTypeScale.tvLinkColumnTitle
             .withFullLineBox(),
         color = MaterialTheme.colorScheme.onSurface,
     )
@@ -275,7 +274,7 @@ private fun CodeTiles(
             ) {
                 Text(
                     text = character,
-                    style = PutioTypeScale.tvMono.copy(fontSize = 30.sp, lineHeight = 36.sp),
+                    style = PutioTypeScale.tvLinkCode,
                     color = textColor,
                 )
             }
@@ -336,7 +335,7 @@ private fun OrDivider() {
     ) {
         Text(
             text = stringResource(R.string.tv_link_or),
-            style = MaterialTheme.typography.bodySmall.copy(lineHeight = OR_LINE).withFullLineBox(),
+            style = PutioTypeScale.tvCardMeta.withFullLineBox(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)
@@ -387,11 +386,8 @@ private val DIVIDER_GAP = 40.dp
 private val DIVIDER_WIDTH = 1.dp
 private val QR_SIZE: Dp = 170.dp
 private val QR_PADDING = 12.dp
-private val COLUMN_TITLE_LINE = 22.sp
-private val STATUS_LINE = 17.sp
 private val STATUS_SPINNER = 14.dp
 private val STATUS_SPINNER_GAP = 8.dp
-private val OR_LINE = 18.sp
 private val OR_PADDING = 6.dp
 private val SESSION_EXPIRED_TOP = 198.dp
 private val TILE_WIDTH = 48.dp

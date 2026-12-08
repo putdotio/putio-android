@@ -18,7 +18,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.putdotio.android.R
@@ -36,7 +35,6 @@ private val TvWelcomeSequence: List<Pair<Int, Int>> = listOf(
 )
 
 private val KAOMOJI_LINE = 42.dp
-private val KAOMOJI_SIZE = 41.sp
 private val CAPTION_GAP = 6.dp
 private val CAPTION_LINE = 18.dp
 private val FRAME_HEIGHT = KAOMOJI_LINE + CAPTION_GAP + CAPTION_LINE
@@ -87,19 +85,14 @@ private fun WelcomeFrame(
     ) {
         BasicText(
             text = stringResource(frame.first),
-            style = MaterialTheme.typography.titleLarge.copy(
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = KAOMOJI_SIZE,
-                lineHeight = 42.sp,
-                letterSpacing = 0.sp,
-            ),
+            style = PutioTypeScale.tvKaomoji.copy(color = MaterialTheme.colorScheme.onSurface),
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.height(KAOMOJI_LINE).wrapContentHeight(unbounded = true),
         )
         Text(
             text = stringResource(frame.second),
-            style = PutioTypeScale.tvMono.copy(fontSize = 13.sp, lineHeight = 18.sp).withFullLineBox(),
+            style = PutioTypeScale.mono.withFullLineBox(),
             color = PutioDesignTokens.yellowSolid,
         )
     }

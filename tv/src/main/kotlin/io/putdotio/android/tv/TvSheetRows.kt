@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -64,7 +63,7 @@ internal fun ColumnScope.TvSheetLazyRows(
 internal fun TvSheetLabel(text: String) {
     Text(
         text = text,
-        style = PutioTypeScale.tvLabel.copy(lineHeight = DETAIL_LINE),
+        style = PutioTypeScale.tvSheetLabel,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp),
     )
@@ -130,7 +129,7 @@ internal fun TvSheetOption(
                 if (detail != null) {
                     Text(
                         detail,
-                        style = PutioTypeScale.tvMeta.copy(lineHeight = DETAIL_LINE),
+                        style = PutioTypeScale.tvFootnote,
                         color = if (focused) TvFocus.content else colors.onSurfaceVariant,
                         modifier = Modifier.padding(top = 1.dp),
                     )
@@ -170,6 +169,5 @@ private fun RowScope.TrailingIcon(@DrawableRes icon: Int?, focused: Boolean) {
 }
 
 private val OPTION_MIN_HEIGHT = 40.dp
-private val OPTION_LABEL = PutioTypeScale.tvBody.copy(fontSize = 15.sp, lineHeight = 18.sp)
-private val DETAIL_LINE = 15.sp
+private val OPTION_LABEL = PutioTypeScale.tvSheetOption
 private val LEADING_SLOT = 20.dp

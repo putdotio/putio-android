@@ -47,6 +47,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.putdotio.android.design.PutioDesignTokens
+import io.putdotio.android.design.PutioRadius
 import io.putdotio.android.design.putioMono
 
 @Stable
@@ -162,7 +163,7 @@ internal val MobileSelectedRowTint: Color = PutioDesignTokens.yellowSolid.copy(a
 internal fun MobileSelectionToolbar(modifier: Modifier = Modifier, tiles: @Composable RowScope.() -> Unit) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(TOOLBAR_CORNER),
+        shape = RoundedCornerShape(PutioRadius.extraLarge),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
@@ -207,7 +208,6 @@ internal val MobileSelectionToolbarClearance = MobileSelectionToolbarOffset + 16
 private const val DISABLED_ALPHA = 0.38f
 private val TOOLBAR_PADDING = 6.dp
 private val TOOLBAR_GAP = 4.dp
-private val TOOLBAR_CORNER = 28.dp
 private val TILE_WIDTH = 64.dp
 private val TILE_HEIGHT = 52.dp
 private val TILE_CORNER = 22.dp

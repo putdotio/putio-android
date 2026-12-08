@@ -27,7 +27,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.tv.material3.MaterialTheme
@@ -35,6 +34,7 @@ import androidx.tv.material3.Text
 import io.putdotio.android.R
 import io.putdotio.android.design.PutioDesignTokens
 import io.putdotio.android.design.PutioRadius
+import io.putdotio.android.design.PutioTypeScale
 
 @Composable
 internal fun TvDialog(
@@ -212,8 +212,7 @@ private fun TvDialogFrame(
         ) {
             Text(
                 text = title,
-                style = titleStyle
-                    ?: MaterialTheme.typography.headlineSmall.copy(fontSize = TITLE_SIZE, lineHeight = TITLE_LINE),
+                style = titleStyle ?: PutioTypeScale.tvDialogTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -239,5 +238,3 @@ private val BALANCED = LineBreak.Paragraph.copy(strategy = LineBreak.Strategy.Ba
 private val DIALOG_WIDTH = 380.dp
 private val ACTIONS_GAP = 20.dp
 private val BODY_GAP = 14.dp
-private val TITLE_SIZE = 20.sp
-private val TITLE_LINE = 24.sp

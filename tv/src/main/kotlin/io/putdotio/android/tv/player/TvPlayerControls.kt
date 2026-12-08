@@ -56,7 +56,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -315,7 +314,7 @@ internal fun TvPlayerTimes(elapsed: String, remaining: String?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val color = MaterialTheme.colorScheme.onSurface
-        val style = PutioTypeScale.tvMono.copy(fontSize = TIMES_SIZE)
+        val style = PutioTypeScale.tvPlayerTime
         Text(
             text = elapsed,
             style = style,
@@ -456,7 +455,7 @@ private fun TvPlayerChip(
         Icon(painterResource(icon), contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
         Text(
             text = label,
-            style = if (mono) PutioTypeScale.tvMono else PutioTypeScale.tvBody.copy(fontWeight = FontWeight.Medium),
+            style = if (mono) PutioTypeScale.tvMono else PutioTypeScale.labelMd,
             color = content,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -499,7 +498,6 @@ private val CHIP_HEIGHT = 32.dp
 private val CHIP_PADDING = 13.dp
 private val PLAYER_EDGE_EXTRA = 3.dp
 private val TIMES_HEIGHT = 19.dp
-private val TIMES_SIZE = 13.sp
 private val CHIP_MAX_WIDTH = 240.dp
 private val SEEK_TRACK = 4.dp
 private val SEEK_KNOB = 16.dp

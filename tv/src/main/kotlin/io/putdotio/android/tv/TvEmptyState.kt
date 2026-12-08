@@ -34,12 +34,10 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -78,10 +76,7 @@ internal fun TvEmptyState(
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
         if (glyph != null) {
-            val glyphStyle = PutioTypeScale.mono.copy(
-                fontSize = PutioTypeScale.headlineLg.fontSize,
-                lineHeight = GLYPH_LINE,
-            ).withFullLineBox()
+            val glyphStyle = PutioTypeScale.tvEmptyGlyph.withFullLineBox()
             val glyphText = if (glyphRunPerCharacter) {
                 glyph.text.runPerCharacter(glyphStyle)
             } else {
@@ -94,14 +89,14 @@ internal fun TvEmptyState(
                 maxLines = 1,
                 softWrap = false,
                 modifier = glyphModifier
-                    .height(with(LocalDensity.current) { GLYPH_LINE.toDp() })
+                    .height(with(LocalDensity.current) { PutioTypeScale.tvEmptyGlyph.lineHeight.toDp() })
                     .wrapContentHeight(unbounded = true)
                     .clearAndSetSemantics {},
             )
         }
         Text(
             text = headline,
-            style = MaterialTheme.typography.displaySmall.copy(lineHeight = HEADLINE_LINE).withFullLineBox(),
+            style = PutioTypeScale.tvHeadline.withFullLineBox(),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = HEADLINE_TOP).semantics { heading() },
@@ -151,7 +146,7 @@ private fun TvEmptyStateButton(action: TvEmptyStateAction, modifier: Modifier = 
                 modifier = Modifier.size(TvButtonSize.Regular.icon),
             )
         }
-        Text(action.label, style = PutioTypeScale.bodySm.copy(fontWeight = FontWeight.Medium))
+        Text(action.label, style = PutioTypeScale.tvButton)
     }
 }
 
@@ -192,5 +187,3 @@ private val MESSAGE_WIDTH = 440.dp
 private val ACTION_GAP = 10.dp
 private val ACTIONS_SPACING = 8.dp
 private val HEADLINE_TOP = 4.dp
-private val GLYPH_LINE = 32.sp
-private val HEADLINE_LINE = 22.sp

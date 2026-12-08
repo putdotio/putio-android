@@ -13,9 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -80,8 +78,5 @@ private val NOTICE_GLYPH = 16.dp
 private val NOTICE_GLYPH_TOP = 1.dp
 private val NOTICE_GLYPH_GAP = 10.dp
 private val NOTICE_LINE_GAP = 2.dp
-private val NOTICE_TITLE_LINE = 20.sp
-private val NOTICE_TITLE = PutioTypeScale.tvBody
-    .copy(fontWeight = FontWeight.Medium, lineHeight = NOTICE_TITLE_LINE)
-    .withFullLineBox()
+private val NOTICE_TITLE = PutioTypeScale.tvNoticeTitle.withFullLineBox()
 private val NOTICE_MESSAGE = PutioTypeScale.tvMeta.withFullLineBox()

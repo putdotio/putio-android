@@ -32,7 +32,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -149,16 +148,14 @@ private fun TvUpNextCard(
             Text(
                 text = upNext.folderName?.let { stringResource(PlaybackR.string.playback_up_next_in, it) }
                     ?: stringResource(PlaybackR.string.playback_up_next),
-                style = PutioTypeScale.tvMeta.copy(fontSize = UP_NEXT_HEADER_SIZE, lineHeight = UP_NEXT_HEADER_LINE)
-                    .withFullLineBox(),
+                style = PutioTypeScale.tvMeta.withFullLineBox(),
                 color = secondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = upNext.target.name,
-                style = PutioTypeScale.tvDetailTitle.copy(fontSize = UP_NEXT_NAME_SIZE, lineHeight = UP_NEXT_NAME_LINE)
-                    .withFullLineBox(),
+                style = PutioTypeScale.tvItemName.withFullLineBox(),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -167,7 +164,7 @@ private fun TvUpNextCard(
             val seconds = ceil(remainingMillis / MILLIS_PER_SECOND).toLong().toString()
             Text(
                 text = countdown(stringResource(R.string.tv_player_up_next_countdown, seconds), seconds),
-                style = PutioTypeScale.tvMeta.copy(lineHeight = UP_NEXT_COUNTDOWN_LINE).withFullLineBox(),
+                style = PutioTypeScale.tvUpNextCountdown.withFullLineBox(),
                 color = secondary,
                 modifier = Modifier.padding(top = 3.dp),
             )
@@ -227,8 +224,3 @@ private val UP_NEXT_WIDTH = 280.dp
 private val UP_NEXT_PADDING = 14.dp
 private val UP_NEXT_ABOVE_CONTROLS = 89.dp
 private val UP_NEXT_LINE = 3.dp
-private val UP_NEXT_HEADER_SIZE = 12.sp
-private val UP_NEXT_HEADER_LINE = 16.sp
-private val UP_NEXT_COUNTDOWN_LINE = 17.5.sp
-private val UP_NEXT_NAME_SIZE = 15.sp
-private val UP_NEXT_NAME_LINE = 19.sp

@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -477,13 +476,13 @@ internal fun TvFolderHeading(name: String, crumb: String) {
             Spacer(Modifier.width(3.dp))
             TvMiddleCutText(
                 text = crumb,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         TvMiddleCutText(
             text = name,
-            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 27.sp, lineHeight = 31.sp),
+            style = PutioTypeScale.tvFolderTitle,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(top = 3.dp),
         )

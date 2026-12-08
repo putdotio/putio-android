@@ -68,7 +68,6 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.offset
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
@@ -464,8 +463,8 @@ internal val SECTION_LABEL_GAP = 8.dp
 private val SECTION_PILL_PADDING = 10.dp
 private val SECTION_PILL_ICON_GAP = 5.dp
 private val SECTION_PILL_ICON = 12.dp
-private val SECTION_PILL_LABEL = PutioTypeScale.tvButton.copy(fontSize = 12.sp, lineHeight = 16.sp)
-private val DETAIL_TITLE = PutioTypeScale.tvDetailTitle.copy(lineHeight = 22.sp)
+private val SECTION_PILL_LABEL = PutioTypeScale.tvLabel
+private val DETAIL_TITLE = PutioTypeScale.tvHeadline
 private val DETAIL_META_GAP = 3.dp
 private val DETAIL_BODY_GAP = 14.dp
 private val DETAIL_SCROLL_FADE = 24.dp
@@ -481,7 +480,7 @@ private val DETAIL_SECONDARY_INSET = 12.dp
 private val DETAIL_DIVIDER = 1.dp
 private val DETAIL_DIVIDER_GAP = 6.dp
 private val DETAIL_FACT_SPACING = 5.5.dp
-private val DETAIL_FACT = PutioTypeScale.tvMeta.copy(lineHeight = 17.4.sp).withFullLineBox()
+private val DETAIL_FACT = PutioTypeScale.tvDetailFact.withFullLineBox()
 private val DETAIL_FACT_MONO = DETAIL_FACT.asMonoRun()
 private val DETAIL_FACT_LABEL_WIDTH = 70.dp
 private const val MAX_DETAIL_FACTS = 3

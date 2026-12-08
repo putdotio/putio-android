@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -106,7 +105,7 @@ internal fun TvListRow(
     }
 }
 
-internal val TV_LIST_ROW_META = PutioTypeScale.tvMeta.copy(lineHeight = 14.sp).withFullLineBox()
+internal val TV_LIST_ROW_META = PutioTypeScale.tvRowMeta.withFullLineBox()
 internal val TV_LIST_ROW_META_MONO = TV_LIST_ROW_META.asMonoRun()
 internal val TV_LIST_ROW_META_ICON = 13.dp
 
@@ -115,4 +114,4 @@ private val ROW_GAP = 16.dp
 private val ROW_GLYPH = 20.dp
 private val ROW_CARET = 16.dp
 internal val TV_LIST_ROW_META_GAP = 5.dp
-private val ROW_TITLE = PutioTypeScale.tvBody.copy(lineHeight = 16.sp).withFullLineBox()
+private val ROW_TITLE = PutioTypeScale.tvRowTitle.withFullLineBox()
