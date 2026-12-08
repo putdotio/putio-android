@@ -36,6 +36,7 @@ import io.putdotio.android.auth.MobileAuthState
 import io.putdotio.android.auth.MobileOAuthRuntime
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.playback.SOURCE_MKV
+import io.putdotio.android.playback.renewingDownloadTokens
 import io.putdotio.sdk.account.AccountDownloadToken
 import io.putdotio.sdk.errors.PutioException
 import io.putdotio.sdk.files.FilesApi
@@ -134,7 +135,8 @@ internal class MobileDownloadCache private constructor(context: Context) {
             )
         },
     ): DataSource.Factory =
-        cacheFactory(userId, upstreamFactory).setCacheWriteDataSinkFactory(null)
+        cacheFactory(userId, upstreamFactory.renewingDownloadTokens { downloadToken?.renewedAfter(it) })
+            .setCacheWriteDataSinkFactory(null)
 
     private fun cacheFactory(userId: () -> Long, upstream: DataSource.Factory): CacheDataSource.Factory =
         CacheDataSource.Factory()
