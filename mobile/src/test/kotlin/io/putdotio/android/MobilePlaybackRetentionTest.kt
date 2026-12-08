@@ -10,7 +10,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import io.putdotio.android.playback.PlayerRetentionEvent
 import io.putdotio.android.playback.PlayerRetentionUpdate
 import io.putdotio.android.playback.RetainedPlayback
 import io.putdotio.android.playback.lifecycleAllowsAutoplay
@@ -72,7 +71,6 @@ class MobilePlaybackRetentionTest {
                 RetainedPlayback(positionMillis = 54_321L, resumeAfterLifecyclePause = true),
             ),
             playerRetentionUpdate(
-                event = PlayerRetentionEvent.PlayerError,
                 lifecycleState = Lifecycle.State.RESUMED,
                 positionMillis = 54_321L,
                 playWhenReady = true,
@@ -81,21 +79,9 @@ class MobilePlaybackRetentionTest {
         assertEquals(
             PlayerRetentionUpdate.Position(54_321L),
             playerRetentionUpdate(
-                event = PlayerRetentionEvent.PlayerError,
                 lifecycleState = Lifecycle.State.CREATED,
                 positionMillis = 54_321L,
                 playWhenReady = false,
-            ),
-        )
-        assertEquals(
-            PlayerRetentionUpdate.Playback(
-                RetainedPlayback(positionMillis = 54_321L, resumeAfterLifecyclePause = true),
-            ),
-            playerRetentionUpdate(
-                event = PlayerRetentionEvent.LifecyclePause,
-                lifecycleState = Lifecycle.State.CREATED,
-                positionMillis = 54_321L,
-                playWhenReady = true,
             ),
         )
     }

@@ -107,13 +107,6 @@ internal fun retainPlaybackOnPause(
         resumeAfterLifecyclePause = playWhenReady,
     )
 
-internal enum class PlayerRetentionEvent {
-    LifecyclePause,
-    PlayerError,
-    PlayerDisposed,
-    PlayIntentChanged,
-}
-
 internal sealed interface PlayerRetentionUpdate {
     val positionMillis: Long
 
@@ -125,15 +118,12 @@ internal sealed interface PlayerRetentionUpdate {
 }
 
 internal fun playerRetentionUpdate(
-    event: PlayerRetentionEvent,
     lifecycleState: Lifecycle.State,
     positionMillis: Long,
     playWhenReady: Boolean,
 ): PlayerRetentionUpdate {
     val retained = retainPlaybackOnPause(positionMillis, playWhenReady)
-    return if (event == PlayerRetentionEvent.LifecyclePause ||
-        lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
-    ) {
+    return if (lifecycleState.isAtLeast(Lifecycle.State.RESUMED)) {
         PlayerRetentionUpdate.Playback(retained)
     } else {
         PlayerRetentionUpdate.Position(retained.positionMillis)
