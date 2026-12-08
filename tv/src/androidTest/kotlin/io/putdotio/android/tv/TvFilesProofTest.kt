@@ -232,12 +232,11 @@ class TvFilesProofTest {
         repeat(NOTES_INDEX) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused(NOTES) }
         compose.pressKey(KeyEvent.KEYCODE_MENU)
-        waitForText("Pin to Home")
-        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
-        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitForText("Move to trash")
+        chooseInSheet("Move to trash")
         waitForText("Moved to trash")
-        compose.waitUntil(5_000) { isFocused("Open $BBB") }
-        repeat(BLUE_LIGHTS_INDEX) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
+        compose.waitUntil(5_000) { isFocused("Play $TREE_RINGS") }
+        repeat(NOTES_INDEX - 1 - BLUE_LIGHTS_INDEX) { compose.pressKey(KeyEvent.KEYCODE_DPAD_UP, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused("Play $BLUE_LIGHTS") }
         waitForText("English, English · SDH")
         screenshot("androidtv-st-t3-moved")
@@ -330,7 +329,7 @@ class TvFilesProofTest {
                         .copy(type = PutioFileType.VIDEO, playback = FilesPlaybackProgress(1_122.0, 2_989.0)),
                     file(15, "Northbound.2019.1080p.mkv", 1_100_000_000, "2026-09-09T09:00:00", root)
                         .copy(type = PutioFileType.VIDEO, playback = FilesPlaybackProgress(0.0, 888.0)),
-                    file(16, "FFTT Tree Rings October 23, 2026.mp3", 48_000_000, "2026-10-23T09:00:00", root)
+                    file(16, TREE_RINGS, 48_000_000, "2026-10-23T09:00:00", root)
                         .copy(type = PutioFileType.AUDIO),
                 ),
                 null,
@@ -426,6 +425,7 @@ class TvFilesProofTest {
         const val BLUE_LIGHTS = "Blue.Lights.S04E01.1080p.HDTV.H264-ORGANiC.mkv"
         const val BLUE_LIGHTS_INDEX = 4
         const val BLUE_LIGHTS_ID = 14L
+        const val TREE_RINGS = "FFTT Tree Rings October 23, 2026.mp3"
         const val LONG_NAME = "Blue.Lights.S04E01.The.Longest.Night.In.Belfast.Extended.Directors.Cut." +
             "Remastered.From.The.Original.Negative.With.Commentary.By.The.Cast.And.Crew.Plus.Behind.The." +
             "Scenes.Featurette.1080p.HDTV.DDP5.1.H264-ORGANiC.mkv"
@@ -436,7 +436,7 @@ class TvFilesProofTest {
         const val NOTES_ID = 17L
         const val NOTES = "notes.txt"
         const val NOTES_INDEX = 7
-        const val SHEET_ROWS = 6
+        const val SHEET_ROWS = 12
         const val UNINSTALLED_VLC_URL = "https://example.invalid/file.mp4"
     }
 }
