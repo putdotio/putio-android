@@ -6,11 +6,15 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 
 @UnstableApi
-internal class SpeedAwarePassthroughSink(sink: AudioSink) : ForwardingAudioSink(sink) {
+internal class SpeedAwarePassthroughSink(
+    sink: AudioSink,
+    private val processors: PassthroughAwareProcessorChain? = null,
+) : ForwardingAudioSink(sink) {
     private var listener: AudioSink.Listener? = null
     private var requested: PlaybackParameters = PlaybackParameters.DEFAULT
     private var passthroughConfigured = false
@@ -33,6 +37,7 @@ internal class SpeedAwarePassthroughSink(sink: AudioSink) : ForwardingAudioSink(
     override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
         super.configure(audioSinkConfig)
         passthroughConfigured = audioSinkConfig.format.isEncodedAudio()
+        processors?.passthrough = passthroughConfigured
         super.setPlaybackParameters(requested)
     }
 
@@ -48,8 +53,34 @@ internal class SpeedAwarePassthroughSink(sink: AudioSink) : ForwardingAudioSink(
 
     override fun reset() {
         passthroughConfigured = false
+        processors?.passthrough = false
         super.reset()
     }
+}
+
+@UnstableApi
+internal class PassthroughAwareProcessorChain(
+    private val chain: DefaultAudioSink.AudioProcessorChain = DefaultAudioSink.DefaultAudioProcessorChain(),
+) : DefaultAudioSink.AudioProcessorChain by chain {
+    var passthrough = false
+
+    override fun getMediaDuration(playoutDuration: Long): Long =
+        if (passthrough) playoutDuration else chain.getMediaDuration(playoutDuration)
+}
+
+@UnstableApi
+internal fun speedAwareAudioSink(
+    context: Context,
+    enableFloatOutput: Boolean,
+    enableAudioOutputPlaybackParams: Boolean,
+): AudioSink {
+    val processors = PassthroughAwareProcessorChain()
+    val sink = DefaultAudioSink.Builder(context)
+        .setEnableFloatOutput(enableFloatOutput)
+        .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+        .setAudioProcessorChain(processors)
+        .build()
+    return SpeedAwarePassthroughSink(sink, processors)
 }
 
 @UnstableApi

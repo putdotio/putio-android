@@ -44,8 +44,7 @@ internal class PlaybackRenderersFactory(context: Context) : DefaultRenderersFact
         context: Context,
         enableFloatOutput: Boolean,
         enableAudioOutputPlaybackParams: Boolean,
-    ): AudioSink? = super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
-        ?.let(::SpeedAwarePassthroughSink)
+    ): AudioSink = speedAwareAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
 
     override fun buildAudioRenderers(
         context: Context,

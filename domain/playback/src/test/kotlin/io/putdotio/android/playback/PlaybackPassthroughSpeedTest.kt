@@ -4,8 +4,10 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -83,6 +85,26 @@ class PlaybackPassthroughSpeedTest {
         sink.configure(AudioSink.AudioSinkConfig.Builder(pcm).build())
         assertEquals(1.25f, fake.parameters.speed)
         assertEquals(1.25f, sink.playbackParameters.speed)
+    }
+
+    @Test
+    fun passthroughPositionIgnoresASpeedLeftOverFromPcm() {
+        val processors = PassthroughAwareProcessorChain(SpedUpChain())
+        val sink = SpeedAwarePassthroughSink(PassthroughSink().proxy, processors)
+
+        sink.configure(AudioSink.AudioSinkConfig.Builder(pcm).build())
+        assertEquals(1_250L, processors.getMediaDuration(1_000L))
+
+        sink.configure(AudioSink.AudioSinkConfig.Builder(ac3).build())
+        assertEquals(1_000L, processors.getMediaDuration(1_000L))
+    }
+
+    private class SpedUpChain : DefaultAudioSink.AudioProcessorChain {
+        override fun getAudioProcessors(): Array<AudioProcessor> = emptyArray()
+        override fun applyPlaybackParameters(playbackParameters: PlaybackParameters) = playbackParameters
+        override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean) = skipSilenceEnabled
+        override fun getMediaDuration(playoutDuration: Long) = playoutDuration * 5 / 4
+        override fun getSkippedOutputFrameCount() = 0L
     }
 
     private class PassthroughSink {
