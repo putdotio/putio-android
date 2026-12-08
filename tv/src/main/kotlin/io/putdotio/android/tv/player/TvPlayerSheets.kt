@@ -364,7 +364,7 @@ private fun TvSpeedSheet(speed: Float, focus: FocusRequester, onSpeed: (Float) -
     val value = stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(speed))
     TvStepper(
         value = value,
-        valueStyle = PutioTypeScale.tvSpeedValue,
+        valueStyle = PutioTypeScale.tvMono.copy(fontSize = SPEED_VALUE_SIZE, lineHeight = SPEED_VALUE_LINE),
         buttons = TvStepButtons(SPEED_STEP_LABEL, SPEED_STEP_BUTTON_WIDTH, SPEED_STEPPER_HEIGHT),
         less = "−",
         lessDescription = stringResource(
@@ -458,7 +458,7 @@ private fun ColumnScope.TvSizeAndTimingSheet(
     TvSheetLabel(stringResource(PlaybackR.string.playback_subtitle_timing))
     TvStepper(
         value = formatSubtitleOffset(offsetMillis),
-        valueStyle = PutioTypeScale.tvOffsetValue,
+        valueStyle = PutioTypeScale.tvMono.copy(fontSize = OFFSET_VALUE_SIZE, lineHeight = OFFSET_VALUE_LINE),
         buttons = TvStepButtons(OFFSET_STEP_LABEL, width = null, height = null),
         less = "−0.1",
         lessDescription = stringResource(PlaybackR.string.playback_subtitle_earlier),
@@ -604,12 +604,16 @@ private fun TvSheetChip(
 }
 
 private val SPEED_STEP_BUTTON_WIDTH = 44.dp
-private val SPEED_STEP_LABEL = PutioTypeScale.tvSpeedStep
+private val SPEED_STEP_LABEL = PutioTypeScale.tvBody.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium)
 private val OFFSET_STEP_LABEL = PutioTypeScale.tvMono.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium)
 private val QUICK_CHIP_HEIGHT = 28.dp
 private val CHIP_CHECK = 12.dp
 private val CHIP_CHECK_GAP = 4.dp
 private val SIZE_CHIP_HEIGHT = 32.dp
 private val STEP_BUTTON_WIDTH = 56.dp
+private val SPEED_VALUE_SIZE = 32.sp
+private val SPEED_VALUE_LINE = 40.sp
 private val SPEED_STEPPER_HEIGHT = 47.dp
 private val SPEED_RANGE_HEIGHT = 16.dp
+private val OFFSET_VALUE_SIZE = 22.sp
+private val OFFSET_VALUE_LINE = 28.sp

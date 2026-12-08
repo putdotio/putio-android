@@ -39,6 +39,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -468,6 +469,6 @@ private const val RETENTION_DAYS = "14"
 private val HEADER_HEIGHT = 76.dp
 private val HEADER_BUTTON_GAP = 8.dp
 private val HEADER_BUTTON_LIFT = 1.dp
-private val HEADER_BUTTON_LABEL = PutioTypeScale.tvHeaderButton
+private val HEADER_BUTTON_LABEL = PutioTypeScale.tvButton.copy(fontSize = 12.sp)
 private val INFO_LABEL = PutioTypeScale.tvLabel.withFullLineBox()
 private val STATE_BOTTOM_GAP = 3.dp

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -76,7 +77,10 @@ internal fun TvEmptyState(
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
         if (glyph != null) {
-            val glyphStyle = PutioTypeScale.tvEmptyGlyph.withFullLineBox()
+            val glyphStyle = PutioTypeScale.mono.copy(
+                fontSize = PutioTypeScale.headlineLg.fontSize,
+                lineHeight = GLYPH_LINE,
+            ).withFullLineBox()
             val glyphText = if (glyphRunPerCharacter) {
                 glyph.text.runPerCharacter(glyphStyle)
             } else {
@@ -89,7 +93,7 @@ internal fun TvEmptyState(
                 maxLines = 1,
                 softWrap = false,
                 modifier = glyphModifier
-                    .height(with(LocalDensity.current) { PutioTypeScale.tvEmptyGlyph.lineHeight.toDp() })
+                    .height(with(LocalDensity.current) { GLYPH_LINE.toDp() })
                     .wrapContentHeight(unbounded = true)
                     .clearAndSetSemantics {},
             )
@@ -187,3 +191,4 @@ private val MESSAGE_WIDTH = 440.dp
 private val ACTION_GAP = 10.dp
 private val ACTIONS_SPACING = 8.dp
 private val HEADLINE_TOP = 4.dp
+private val GLYPH_LINE = 32.sp

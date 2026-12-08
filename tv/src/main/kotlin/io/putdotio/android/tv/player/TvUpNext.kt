@@ -32,6 +32,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -164,7 +165,7 @@ private fun TvUpNextCard(
             val seconds = ceil(remainingMillis / MILLIS_PER_SECOND).toLong().toString()
             Text(
                 text = countdown(stringResource(R.string.tv_player_up_next_countdown, seconds), seconds),
-                style = PutioTypeScale.tvUpNextCountdown.withFullLineBox(),
+                style = PutioTypeScale.tvMeta.copy(lineHeight = UP_NEXT_COUNTDOWN_LINE).withFullLineBox(),
                 color = secondary,
                 modifier = Modifier.padding(top = 3.dp),
             )
@@ -224,3 +225,4 @@ private val UP_NEXT_WIDTH = 280.dp
 private val UP_NEXT_PADDING = 14.dp
 private val UP_NEXT_ABOVE_CONTROLS = 89.dp
 private val UP_NEXT_LINE = 3.dp
+private val UP_NEXT_COUNTDOWN_LINE = 17.5.sp

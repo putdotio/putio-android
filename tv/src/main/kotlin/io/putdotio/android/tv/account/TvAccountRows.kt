@@ -33,12 +33,14 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -332,7 +334,7 @@ internal fun TvAccountNotice(
 }
 
 internal object TvAccountType {
-    val groupLabel: TextStyle = PutioTypeScale.tvAccountGroup
+    val groupLabel: TextStyle = PutioTypeScale.tvLabel.copy(fontSize = 13.sp, lineHeight = 19.sp)
     val row: TextStyle = PutioTypeScale.tvBody.boardLines()
     val rowValue: TextStyle = PutioTypeScale.tvMeta.boardLines()
     val rowTitle: TextStyle = PutioTypeScale.tvBody.boardLines(BOARD_LEADING)
@@ -340,7 +342,8 @@ internal object TvAccountType {
     val footnote: TextStyle = PutioTypeScale.tvFootnote.boardLines()
     val name: TextStyle = PutioTypeScale.tvItemName.boardLines(BOARD_LEADING)
     val email: TextStyle = PutioTypeScale.tvMeta.boardLines(BOARD_LEADING)
-    val initial: TextStyle = PutioTypeScale.tvAvatarInitial
+    val initial: TextStyle =
+        PutioTypeScale.tvBody.copy(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
     val storageTitle: TextStyle = PutioTypeScale.bodySm.boardLines(BOARD_LEADING)
     val storageValue: TextStyle = PutioTypeScale.tvMeta.boardLines(BOARD_LEADING)
     val mono: TextStyle = PutioTypeScale.tvMono.copy(

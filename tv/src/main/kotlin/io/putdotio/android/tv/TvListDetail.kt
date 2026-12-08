@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.offset
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
@@ -480,7 +481,7 @@ private val DETAIL_SECONDARY_INSET = 12.dp
 private val DETAIL_DIVIDER = 1.dp
 private val DETAIL_DIVIDER_GAP = 6.dp
 private val DETAIL_FACT_SPACING = 5.5.dp
-private val DETAIL_FACT = PutioTypeScale.tvDetailFact.withFullLineBox()
+private val DETAIL_FACT = PutioTypeScale.tvMeta.copy(lineHeight = 17.4.sp).withFullLineBox()
 private val DETAIL_FACT_MONO = DETAIL_FACT.asMonoRun()
 private val DETAIL_FACT_LABEL_WIDTH = 70.dp
 private const val MAX_DETAIL_FACTS = 3
