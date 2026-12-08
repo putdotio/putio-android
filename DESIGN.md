@@ -382,6 +382,11 @@ tabs and the nav indicator.
   sheets for actions, long-press to select, an extended FAB, and the system
   back gesture.
 - Don't let colour carry a state alone; a word or glyph goes with it.
+- Do word one message the same on phone and TV: headlines without a closing
+  period, "trash" lowercase in running text, "…" on in-progress labels, and
+  file names in curly quotes.
+- Don't write "Please", uncontracted negatives, "request", "first page" or
+  "authentication"; `checkCopyStyle` fails on them.
 
 ## Motion
 

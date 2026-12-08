@@ -345,7 +345,7 @@ class TvShellFocusTest {
         compose.onNodeWithContentDescription("Open Northbound.mp4").assertIsFocused()
 
         compose.runOnIdle { history = historyState(HistoryContent.Empty) }
-        compose.onNodeWithText("No activity yet.").assertIsDisplayed()
+        compose.onNodeWithText("No history yet").assertIsDisplayed()
         compose.onNodeWithText("Completed transfers and shared files will appear here.").assertIsDisplayed()
         compose.onTab("History").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionDown)

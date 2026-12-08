@@ -85,7 +85,7 @@ class TvTrashScreenTest {
         var state by mutableStateOf(TrashState(content = loaded))
         show { state }
 
-        compose.onNodeWithText("Items stay in Trash for 14 days.").assertIsDisplayed()
+        compose.onNodeWithText("Items stay in trash for 14 days.").assertIsDisplayed()
         compose.awaitText("1 day left")
         compose.onNodeWithText("12 days left").assertIsDisplayed()
         compose.onNodeWithText("1 day left").assertIsDisplayed()
@@ -98,7 +98,7 @@ class TvTrashScreenTest {
         compose.runOnIdle {
             state = state.copy(restoreOutcome = TrashRestoreOutcome(item, TrashRestoreSubmission.ACKNOWLEDGED))
         }
-        compose.onNodeWithText("Restore started for smoke-two.txt.").assertIsDisplayed()
+        compose.onNodeWithText("Restore started for “smoke-two.txt”.").assertIsDisplayed()
         compose.onAllNodes(isDialog()).assertCountEquals(0)
         compose.onNode(row).assertIsFocused()
     }
@@ -193,7 +193,8 @@ class TvTrashScreenTest {
 
         compose.runOnIdle { state = state.copy(actionConfirmation = TrashAction.Empty, actionConfirmationId = 5L) }
         compose.onNodeWithText("Empty trash?").assertIsDisplayed()
-        compose.onNodeWithText("2 items are deleted permanently. This can’t be undone.").assertIsDisplayed()
+        compose.onNodeWithText("2 items will be removed from trash right away. This can’t be undone.")
+            .assertIsDisplayed()
         compose.onNode(focusedInDialog("Cancel")).performKeyInput { pressCenter() }
         assertEquals(TrashEvent.CancelAction, events.last())
         compose.runOnIdle { state = state.copy(actionConfirmation = null, actionConfirmationId = null) }
@@ -304,7 +305,7 @@ class TvTrashScreenTest {
         )
         show { state }
 
-        compose.onNodeWithText("smoke-two.txt is not in Files yet. Check again in a moment.").assertIsDisplayed()
+        compose.onNodeWithText("“smoke-two.txt” isn’t in Files yet. Check again in a moment.").assertIsDisplayed()
         compose.onNode(row).assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
         compose.onNodeWithText("Check status").assertIsFocused().performKeyInput { pressCenter() }
         assertEquals(listOf<TrashEvent>(TrashEvent.CheckRestore), events)
@@ -322,7 +323,7 @@ class TvTrashScreenTest {
         }
         compose.onNodeWithText("Trash is empty.").assertIsDisplayed()
         compose.onNodeWithText("Your trash is empty").assertIsDisplayed()
-        compose.onNodeWithText("When you send files to trash, we keep them here for 14 days.").assertIsDisplayed()
+        compose.onNodeWithText("Files you move to trash stay here for 14 days.").assertIsDisplayed()
         compose.onAllNodes(hasText("Restore all") and hasClickAction()).assertCountEquals(0)
         compose.onAllNodes(hasText("Empty trash") and hasClickAction()).assertCountEquals(0)
         compose.onNode(hasText("Refresh") and hasClickAction()).assertIsFocused().performKeyInput {

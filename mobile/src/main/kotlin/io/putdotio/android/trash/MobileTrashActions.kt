@@ -270,7 +270,7 @@ private fun TrashAction.startedMessage(): String = when (this) {
         pluralStringResource(R.plurals.mobile_trash_delete_selected_started, items.size, items.size)
     is TrashAction.RestoreSelected ->
         pluralStringResource(R.plurals.mobile_trash_restore_selected_started, items.size, items.size)
-    is TrashAction.DeleteItem -> stringResource(R.string.mobile_trash_delete_started)
+    is TrashAction.DeleteItem -> stringResource(R.string.mobile_trash_delete_started, item.name)
     TrashAction.RestoreAll -> stringResource(R.string.mobile_trash_restore_all_started)
     TrashAction.Empty -> stringResource(R.string.mobile_trash_empty_started)
 }

@@ -269,7 +269,7 @@ class TvHistoryScreenTest {
         compose.onNodeWithContentDescription("Loading").assertIsFocused()
 
         compose.runOnIdle { state = historyState(HistoryContent.Empty) }
-        compose.onNodeWithText("No activity yet.").assertIsDisplayed()
+        compose.onNodeWithText("No history yet").assertIsDisplayed()
     }
 
     @Test

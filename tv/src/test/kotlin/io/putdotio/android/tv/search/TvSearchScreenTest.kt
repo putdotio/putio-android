@@ -173,14 +173,14 @@ class TvSearchScreenTest {
         compose.onNodeWithContentDescription("Loading").assertIsDisplayed()
 
         state = searchState(SearchContent.Empty(SearchTerm("x"), SearchPaging.Complete), query = "x")
-        compose.onNodeWithText("Nothing matches.").assertIsDisplayed()
+        compose.onNodeWithText("Nothing matches").assertIsDisplayed()
         compose.onNodeWithText("No files or folders named “x”. Try fewer words.").assertIsDisplayed()
 
         state = searchState(
             SearchContent.Failed(SearchTerm("x"), PutioFailure.Misconfigured(PutioConfigurationException("boom"))),
             query = "x",
         )
-        compose.onNodeWithText("Couldn’t search.").assertIsDisplayed()
+        compose.onNodeWithText("Couldn’t search").assertIsDisplayed()
         compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).requestFocus()
         compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).performKeyInput {
             pressKey(Key.DirectionDown)

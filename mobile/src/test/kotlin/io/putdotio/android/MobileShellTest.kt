@@ -496,7 +496,7 @@ class MobileShellTest {
         val open = FilesExternalOpen(resolved, FilesOpenOrigin.SEARCH)
         compose.runOnIdle { assertTrue(deliveries.trySend(open).isSuccess) }
         compose.waitUntil { events.any { it is FilesBrowserEvent.OpenExternalItem } }
-        compose.onNodeWithText("This item cannot be opened right now. Check Files, then try again.").assertIsDisplayed()
+        compose.onNodeWithText("This item can’t be opened right now. Check Files, then try again.").assertIsDisplayed()
         compose.onNodeWithText("OK").performClick()
         compose.onNodeWithTag(MOBILE_SEARCH_FIELD_TAG).assertIsDisplayed()
         compose.onNode(hasText("Files") and hasAnyAncestor(hasTestTag(MOBILE_NAV_BAR_TAG))).assertIsSelected()
@@ -684,7 +684,7 @@ class MobileShellTest {
 
         compose.onNode(historyTab).assertIsSelected()
         compose.onNodeWithText("Couldn’t load history").assertIsDisplayed()
-        compose.onNodeWithText("Loading history").assertDoesNotExist()
+        compose.onNodeWithText("Loading history…").assertDoesNotExist()
         compose.onNodeWithText("Try again").performClick()
         compose.runOnIdle { assertEquals(listOf<AccountSettingsEvent>(AccountSettingsEvent.RetryLoad), events) }
 
@@ -696,7 +696,7 @@ class MobileShellTest {
             )
         }
         compose.onNode(historyTab).assertIsSelected()
-        compose.onNodeWithText("Loading history").assertIsDisplayed()
+        compose.onNodeWithText("Loading history…").assertIsDisplayed()
 
         compose.runOnIdle {
             settings = readyAccountSettingsState(DefaultAccountSettingsPreferences.copy(historyEnabled = false))

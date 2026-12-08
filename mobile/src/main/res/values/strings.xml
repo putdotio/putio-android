@@ -2,7 +2,7 @@
     <string name="mobile_playback_speed">Playback speed</string>
     <string name="mobile_playback_speed_value">%1$s×</string>
     <string name="mobile_playback_audio_track">Audio track</string>
-    <string name="mobile_navigation_blocked">This item cannot be opened right now. Check Files, then try again.</string>
+    <string name="mobile_navigation_blocked">This item can’t be opened right now. Check Files, then try again.</string>
     <string name="mobile_files_move">Move</string>
     <string name="mobile_files_move_loading">Loading folders…</string>
     <string name="mobile_files_move_empty">No folders here.</string>
@@ -16,7 +16,7 @@
     <string name="mobile_files_move_unknown">Couldn’t confirm the move. Check the item’s location before trying again.</string>
     <string name="mobile_files_move_reload_error">Item location checked, but couldn’t reload files.</string>
     <string name="mobile_files_move_moved">“%1$s” is in the selected folder.</string>
-    <string name="mobile_files_move_still_present">“%1$s” is not in the selected folder. You can choose a destination again.</string>
+    <string name="mobile_files_move_still_present">“%1$s” isn’t in the selected folder. You can choose a destination again.</string>
     <string name="mobile_files_move_rejected">Couldn’t move “%1$s”. Choose another folder and try again.</string>
     <string name="mobile_files_move_collision">A file or folder named “%1$s” already exists there. Choose another folder.</string>
     <string name="mobile_files_move_into_itself">A folder can’t be moved into itself or a folder inside it.</string>
@@ -31,19 +31,20 @@
     <string name="mobile_files_delete">Delete</string>
     <string name="mobile_files_trash_done">Moved to trash</string>
     <string name="mobile_files_delete_settings_unknown">Waiting for confirmed trash settings.</string>
-    <string name="mobile_files_deleting">Sending request…</string>
-    <string name="mobile_files_delete_checking">Checking item status…</string>
+    <string name="mobile_files_deleting">Moving to trash…</string>
+    <string name="mobile_files_deleting_permanently">Deleting…</string>
+    <string name="mobile_files_delete_checking">Checking the item…</string>
     <string name="mobile_files_delete_reloading">Refreshing files…</string>
-    <string name="mobile_files_delete_unknown">Couldn’t confirm the result. Check the item’s status before trying again.</string>
-    <string name="mobile_files_delete_reload_error">Item status checked, but couldn’t reload files.</string>
+    <string name="mobile_files_delete_unknown">Couldn’t confirm the result. Check the item before trying again.</string>
+    <string name="mobile_files_delete_reload_error">Item checked, but couldn’t reload files.</string>
     <string name="mobile_files_check_status">Check status</string>
-    <string name="mobile_files_delete_unavailable">“%1$s” is no longer available in Files.</string>
+    <string name="mobile_files_delete_unavailable">“%1$s” is no longer in Files.</string>
     <string name="mobile_files_delete_still_present">“%1$s” is still in Files. Open its actions to try again.</string>
     <string name="mobile_files_trash_limit_title">We couldn’t send these files to trash</string>
     <string name="mobile_files_trash_limit_message">This folder contains too many files. Delete it permanently?</string>
     <string name="mobile_files_trash_limit_delete">Delete permanently</string>
     <string name="mobile_files_trash_limit_message_many">At least one of these folders contains too many files. Delete all of these items permanently?</string>
-    <string name="mobile_files_delete_skipped">The request was incomplete. “%1$s” was not confirmed removed.</string>
+    <string name="mobile_files_delete_skipped">Couldn’t confirm “%1$s” was deleted. Check Files before trying again.</string>
     <string name="mobile_files_actions">Actions for %1$s</string>
     <string name="mobile_files_rename">Rename</string>
     <string name="mobile_files_name">Name</string>
@@ -61,9 +62,9 @@
     <string name="mobile_state_loading">Loading</string>
     <string name="mobile_state_error_title">Couldn’t load this</string>
     <string name="mobile_state_error_message">Check your connection and try again.</string>
-    <string name="mobile_state_error_session">Your session has expired. Sign in again.</string>
+    <string name="mobile_state_error_session">Your session expired. Sign in again.</string>
     <string name="mobile_state_error_forbidden">You don’t have access to this folder.</string>
-    <string name="mobile_state_error_rate_limited">put.io is receiving too many requests. Try again shortly.</string>
+    <string name="mobile_state_error_rate_limited">Too many requests. Try again in a moment.</string>
     <string name="mobile_state_error_unavailable">put.io is temporarily unavailable. Try again.</string>
     <string name="mobile_state_error_with_id">%1$s Error id: %2$s</string>
     <string name="mobile_state_error_not_found">It may have been moved or deleted.</string>
@@ -148,7 +149,7 @@
     <string name="mobile_playback_play_in_vlc">Play in VLC now</string>
     <string name="mobile_playback_conversion_completed">Conversion finished. Check again to play.</string>
     <string name="mobile_playback_conversion_failed">Conversion failed. Try again later.</string>
-    <string name="mobile_playback_conversion_unavailable">This video cannot be converted.</string>
+    <string name="mobile_playback_conversion_unavailable">This video can’t be converted.</string>
     <string name="mobile_playback_conversion_unknown">Conversion status is unavailable.</string>
     <string name="mobile_playback_conversion_queued">Waiting to convert…</string>
     <string name="mobile_playback_conversion_status_failed">Can’t check conversion status. Check your internet connection.</string>
@@ -159,8 +160,8 @@
     <string name="mobile_playback_unsupported_video_message">This device can’t play the original file, and it has no converted version.</string>
     <string name="mobile_playback_error_title">Couldn’t play this video</string>
     <string name="mobile_playback_error_title_audio">Couldn’t play this audio</string>
-    <string name="mobile_playback_error_player">The video could not be played. Try again.</string>
-    <string name="mobile_playback_conversion_start_failed">Could not convert video</string>
+    <string name="mobile_playback_error_player">Couldn’t play the video. Try again.</string>
+    <string name="mobile_playback_conversion_start_failed">Couldn’t convert video</string>
     <string name="mobile_playback_subtitles_failed">Couldn’t load subtitles</string>
     <string name="mobile_playback_audio_failed">Couldn’t switch audio track</string>
     <string name="mobile_playback_error_connection_lost">Connection lost</string>
@@ -205,7 +206,7 @@
     <string name="mobile_files_refresh_error">Couldn’t refresh files.</string>
     <string name="mobile_files_reload_error">Couldn’t reload files.</string>
     <string name="mobile_files_sort">Sort files</string>
-    <string name="mobile_files_sorting">Updating file order</string>
+    <string name="mobile_files_sorting">Updating file order…</string>
     <string name="mobile_files_sort_error">Couldn’t change sorting.</string>
     <string name="mobile_files_sort_name_ascending">Name, A to Z</string>
     <string name="mobile_files_sort_name_descending">Name, Z to A</string>
@@ -345,7 +346,7 @@
     <string name="mobile_welcome_title">Welcome!</string>
     <string name="mobile_welcome_back_title">Welcome back!</string>
     <string name="mobile_welcome_lede">Your put.io files, streaming and offline on this device.</string>
-    <string name="mobile_welcome_expired">Your session expired. Sign in again to continue.</string>
+    <string name="mobile_welcome_expired">Your session expired. Sign in again.</string>
     <string name="mobile_welcome_failed_title">Sign-in didn’t finish</string>
     <string name="mobile_welcome_failed">Nothing was saved, so you can try again.</string>
     <string name="mobile_welcome_browser_title">Almost there</string>
@@ -390,9 +391,9 @@
     <string name="mobile_search_remove_named">Remove %1$s from recent searches</string>
     <string name="mobile_search_recent_error_title">Couldn’t update recent searches</string>
     <string name="mobile_search_no_results_title">Nothing matches</string>
-    <string name="mobile_search_no_results_message">No files or folders named %1$s. Try fewer words.</string>
+    <string name="mobile_search_no_results_message">No files or folders named “%1$s”. Try fewer words.</string>
     <string name="mobile_search_open_result">Open %1$s</string>
-    <string name="mobile_history_loading">Loading history</string>
+    <string name="mobile_history_loading">Loading history…</string>
     <string name="mobile_history_loading_more">Loading more history</string>
     <string name="mobile_history_load_more">Load more</string>
     <string name="mobile_history_paging_error">Couldn’t load more history.</string>
@@ -462,7 +463,7 @@
     <string name="mobile_transfers_retry_named">Retry transfer %1$s</string>
     <string name="mobile_transfers_open_unavailable_title">File isn’t ready</string>
     <string name="mobile_transfers_file_preparing">This transfer finished, but the file is still being prepared. Try again shortly.</string>
-    <string name="mobile_transfers_file_unavailable">This transfer does not have an available file yet.</string>
+    <string name="mobile_transfers_file_unavailable">This transfer doesn’t have a file yet.</string>
     <string name="mobile_transfers_clean">Clear completed</string>
     <string name="mobile_transfers_cancel_title">Stop transfer?</string>
     <string name="mobile_transfers_cancel_message">Stop fetching “%1$s”?</string>
@@ -544,8 +545,8 @@
     <string name="mobile_product_analytics_prompt_deny">Don’t allow</string>
     <string name="mobile_product_analytics_prompt_allow">Allow</string>
     <string name="mobile_share_preparing">Preparing %1$s</string>
-    <string name="mobile_share_ready">%1$s is ready to share</string>
-    <string name="mobile_share_failed">Couldn’t prepare %1$s. Try again.</string>
+    <string name="mobile_share_ready">“%1$s” is ready to share</string>
+    <string name="mobile_share_failed">Couldn’t prepare “%1$s”. Try again.</string>
     <string name="mobile_share_channel_name">Sharing</string>
     <plurals name="mobile_transfers_added">
         <item quantity="one">%1$d transfer added</item>
@@ -670,8 +671,8 @@
     <string name="mobile_trash_folder_available">Folder available again: %1$s</string>
     <string name="mobile_trash_submitting">Starting restore…</string>
     <string name="mobile_trash_started">Restore started.</string>
-    <string name="mobile_trash_uncertain">We could not confirm the restore request. Check status before taking another action.</string>
-    <string name="mobile_trash_rejected">Restore could not start.</string>
+    <string name="mobile_trash_uncertain">Couldn’t confirm the restore. Check Files before trying again.</string>
+    <string name="mobile_trash_rejected">Couldn’t start the restore.</string>
     <string name="mobile_trash_incomplete">This item is still moving to trash. You can try restoring it later.</string>
     <string name="mobile_trash_checking">Checking availability…</string>
     <string name="mobile_trash_not_available">Not available in Files yet. Check status again in a moment.</string>
@@ -680,22 +681,22 @@
     <string name="mobile_trash_actions_named">Actions for %1$s</string>
     <string name="mobile_trash_delete">Delete permanently</string>
     <string name="mobile_trash_delete_title">Delete permanently?</string>
-    <string name="mobile_trash_delete_message">“%1$s” will be removed from trash right away. This cannot be undone.</string>
+    <string name="mobile_trash_delete_message">“%1$s” will be removed from trash right away. This can’t be undone.</string>
     <string name="mobile_trash_restore_all">Restore all</string>
     <string name="mobile_trash_empty_action">Empty trash</string>
     <string name="mobile_trash_empty_confirm_title">Empty trash?</string>
-    <string name="mobile_trash_empty_confirm_message">Every item in trash will be removed right away. This cannot be undone.</string>
-    <string name="mobile_trash_action_submitting">Sending request…</string>
-    <string name="mobile_trash_delete_started">Deletion requested.</string>
+    <string name="mobile_trash_empty_confirm_message">Every item in trash will be removed right away. This can’t be undone.</string>
+    <string name="mobile_trash_action_submitting">Starting…</string>
+    <string name="mobile_trash_delete_started">Deleting “%1$s”…</string>
     <string name="mobile_trash_restore_all_started">Restore started for everything in trash.</string>
-    <string name="mobile_trash_empty_started">Emptying trash.</string>
-    <string name="mobile_trash_action_uncertain">We could not confirm the request. Check trash before taking another action.</string>
-    <string name="mobile_trash_action_rejected">The request could not start.</string>
+    <string name="mobile_trash_empty_started">Emptying trash…</string>
+    <string name="mobile_trash_action_uncertain">Couldn’t confirm that worked. Check trash before trying again.</string>
+    <string name="mobile_trash_action_rejected">Couldn’t start that.</string>
     <string name="mobile_trash_action_checking">Checking trash…</string>
     <string name="mobile_trash_delete_verified">“%1$s” is no longer in trash.</string>
     <string name="mobile_trash_restore_all_verified">Restored items are back in Files.</string>
     <string name="mobile_trash_empty_verified">Trash is empty.</string>
-    <string name="mobile_trash_delete_inconclusive">“%1$s” was not in the first page. Check trash again in a moment.</string>
+    <string name="mobile_trash_delete_inconclusive">Couldn’t confirm “%1$s” left trash yet. Check again in a moment.</string>
     <string name="mobile_trash_restore_all_inconclusive">Items are still leaving trash. Check again in a moment.</string>
     <string name="mobile_trash_delete_still_present">“%1$s” is still in trash.</string>
     <string name="mobile_trash_empty_still_present">Trash still has items. Refresh in a moment and try again.</string>
@@ -710,22 +711,22 @@
         <item quantity="other">Delete %1$d items permanently?</item>
     </plurals>
     <plurals name="mobile_trash_delete_selected_message">
-        <item quantity="one">It will be removed from trash right away. This cannot be undone.</item>
-        <item quantity="other">They will be removed from trash right away. This cannot be undone.</item>
+        <item quantity="one">It will be removed from trash right away. This can’t be undone.</item>
+        <item quantity="other">They will be removed from trash right away. This can’t be undone.</item>
     </plurals>
     <plurals name="mobile_trash_restore_selected_started">
         <item quantity="one">Restore started for %1$d item.</item>
         <item quantity="other">Restore started for %1$d items.</item>
     </plurals>
     <plurals name="mobile_trash_delete_selected_started">
-        <item quantity="one">Deletion of %1$d item requested.</item>
-        <item quantity="other">Deletion of %1$d items requested.</item>
+        <item quantity="one">Deleting %1$d item…</item>
+        <item quantity="other">Deleting %1$d items…</item>
     </plurals>
     <plurals name="mobile_trash_delete_selected_verified">
         <item quantity="one">%1$d item is no longer in trash.</item>
         <item quantity="other">%1$d items are no longer in trash.</item>
     </plurals>
-    <string name="mobile_trash_delete_selected_inconclusive">Some items were not in the first page. Check trash again in a moment.</string>
+    <string name="mobile_trash_delete_selected_inconclusive">Couldn’t confirm every item left trash yet. Check again in a moment.</string>
     <string name="mobile_trash_delete_selected_some_failed">Couldn’t delete some items.</string>
     <plurals name="mobile_trash_delete_selected_failed">
         <item quantity="one">Couldn’t delete %1$d item.</item>
@@ -847,8 +848,8 @@
         <item quantity="other">Couldn’t mark %1$d items as unplayed. %2$s</item>
     </plurals>
     <plurals name="mobile_files_delete_unavailable_many">
-        <item quantity="one">%1$d item is no longer available in Files.</item>
-        <item quantity="other">%1$d items are no longer available in Files.</item>
+        <item quantity="one">%1$d item is no longer in Files.</item>
+        <item quantity="other">%1$d items are no longer in Files.</item>
     </plurals>
     <plurals name="mobile_files_delete_still_present_many">
         <item quantity="one">%1$d item is still in Files. Select it to try again.</item>
@@ -859,20 +860,20 @@
         <item quantity="other">%1$d items are still in Files.</item>
     </plurals>
     <plurals name="mobile_files_delete_skipped_many">
-        <item quantity="one">The request was incomplete. %1$d item was not confirmed removed.</item>
-        <item quantity="other">The request was incomplete. %1$d items were not confirmed removed.</item>
+        <item quantity="one">Couldn’t confirm %1$d item was deleted. Check Files before trying again.</item>
+        <item quantity="other">Couldn’t confirm %1$d items were deleted. Check Files before trying again.</item>
     </plurals>
     <plurals name="mobile_files_move_moved_many">
         <item quantity="one">%1$d item is in the selected folder.</item>
         <item quantity="other">%1$d items are in the selected folder.</item>
     </plurals>
     <plurals name="mobile_files_move_still_present_many">
-        <item quantity="one">%1$d item is not in the selected folder. You can choose a destination again.</item>
-        <item quantity="other">%1$d items are not in the selected folder. You can choose a destination again.</item>
+        <item quantity="one">%1$d item isn’t in the selected folder. You can choose a destination again.</item>
+        <item quantity="other">%1$d items aren’t in the selected folder. You can choose a destination again.</item>
     </plurals>
     <plurals name="mobile_files_move_still_present_retry_many">
-        <item quantity="one">%1$d item is not in the selected folder.</item>
-        <item quantity="other">%1$d items are not in the selected folder.</item>
+        <item quantity="one">%1$d item isn’t in the selected folder.</item>
+        <item quantity="other">%1$d items aren’t in the selected folder.</item>
     </plurals>
     <plurals name="mobile_files_move_rejected_many">
         <item quantity="one">Couldn’t move %1$d item. Choose another folder and try again.</item>

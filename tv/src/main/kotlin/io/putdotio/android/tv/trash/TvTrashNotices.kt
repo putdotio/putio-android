@@ -108,7 +108,7 @@ private fun TvTrashRestoreOutcome(
         outcome.check == TrashRestoreCheck.UNAVAILABLE -> stringResource(R.string.tv_trash_restore_not_available, name)
         outcome.check == TrashRestoreCheck.FAILED && checkFailure != null -> checkFailure.tvMessageText()
         else -> when (outcome.submission) {
-            TrashRestoreSubmission.SUBMITTING -> stringResource(R.string.tv_trash_submitting)
+            TrashRestoreSubmission.SUBMITTING -> stringResource(R.string.tv_trash_restore_submitting)
             TrashRestoreSubmission.ACKNOWLEDGED -> stringResource(R.string.tv_trash_restore_started, name)
             TrashRestoreSubmission.UNCERTAIN -> stringResource(R.string.tv_trash_restore_uncertain, name)
             TrashRestoreSubmission.REJECTED -> stringResource(R.string.tv_trash_restore_rejected, name) +
@@ -150,7 +150,7 @@ private fun TvTrashActionOutcome(
 
 @Composable
 private fun TrashActionOutcome.tvText(): String = when (check) {
-    TrashActionCheck.CHECKING -> stringResource(R.string.tv_trash_checking)
+    TrashActionCheck.CHECKING -> stringResource(R.string.tv_trash_action_checking)
     TrashActionCheck.VERIFIED -> action.verifiedText()
     TrashActionCheck.INCONCLUSIVE -> action.inconclusiveText()
     TrashActionCheck.FAILED -> checkFailure?.tvMessageText() ?: action.stillPresentText(failedCount)

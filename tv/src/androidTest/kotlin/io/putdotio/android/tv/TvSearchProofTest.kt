@@ -76,7 +76,7 @@ class TvSearchProofTest {
     fun noResults() {
         mount(emptyList())
         type("tears of stel")
-        waitForText("Nothing matches.")
+        waitForText("Nothing matches")
         compose.onNodeWithContentDescription(FIELD).assertIsFocused()
         screenshot("androidtv-st-s4-no-results")
     }

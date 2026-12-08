@@ -85,7 +85,7 @@ class TvHomeProofTest {
     @Test
     fun homeWithNothingPinned() {
         mount(entries = CONTINUE_WATCHING, pins = emptyList())
-        compose.waitUntil(5_000) { hasText("Nothing pinned yet.") }
+        compose.waitUntil(5_000) { hasText("Nothing pinned yet") }
         compose.runOnUiThread { focusSink.requestFocus() }
         screenshot("androidtv-rde2-03-home-empty")
     }

@@ -78,7 +78,7 @@ class MobileTrashActionsScreenTest {
             state = state.copy(actionConfirmation = TrashAction.DeleteItem(item), actionConfirmationId = 3)
         }
         compose.onNodeWithText("Delete permanently?").assertIsDisplayed()
-        compose.onNodeWithText("“${item.name}” will be removed from trash right away. This cannot be undone.")
+        compose.onNodeWithText("“${item.name}” will be removed from trash right away. This can’t be undone.")
             .assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithTag(MOBILE_TRASH_ACTION_CONFIRM_TAG).performClick()
@@ -134,13 +134,13 @@ class MobileTrashActionsScreenTest {
             TrashAction.DeleteItem(item), TrashActionSubmission.UNCERTAIN, TrashActionCheck.INCONCLUSIVE)))
         compose.setBuiltContent { PutioTheme { TrashWithOverflow(state) { events += it; true } } }
         compose.onNodeWithTag(MOBILE_TRASH_LIST_TAG).performScrollToNode(hasTestTag(MOBILE_TRASH_ACTION_OUTCOME_TAG))
-        compose.onNodeWithText("“${item.name}” was not in the first page. Check trash again in a moment.")
+        compose.onNodeWithText("Couldn’t confirm “${item.name}” left trash yet. Check again in a moment.")
             .assertIsDisplayed()
         compose.onNodeWithTag(MOBILE_TRASH_ACTION_CHECK_TAG).performClick()
         compose.runOnIdle {
             state = state.copy(actionOutcome = state.actionOutcome?.copy(check = TrashActionCheck.NOT_CHECKED))
         }
-        compose.onNodeWithText("We could not confirm the request. Check trash before taking another action.")
+        compose.onNodeWithText("Couldn’t confirm that worked. Check trash before trying again.")
             .assertIsDisplayed()
         compose.trashMenuItem(MOBILE_TRASH_RESTORE_ALL_TAG).assertIsNotEnabled()
         compose.trashMenuItem(MOBILE_TRASH_EMPTY_TAG).assertIsNotEnabled()

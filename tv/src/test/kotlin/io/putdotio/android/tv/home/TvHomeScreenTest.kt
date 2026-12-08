@@ -62,11 +62,11 @@ class TvHomeScreenTest {
         compose.setTvContent {
             TvHomeScreen(emptyList(), pinned, actions, remember { FocusRequester() }, onShown = {})
         }
-        compose.onAllNodesWithText("Nothing here yet.").assertCountEquals(0)
+        compose.onAllNodesWithText("Nothing here yet").assertCountEquals(0)
 
         pinned = PinnedRow.Ready(emptyList())
 
-        compose.onNodeWithText("Nothing here yet.").assertIsDisplayed()
+        compose.onNodeWithText("Nothing here yet").assertIsDisplayed()
         compose.onNodeWithText("Add files at put.io").assertIsDisplayed()
         compose.onNodeWithContentDescription("QR code that opens put.io").assertIsDisplayed()
         compose.onNodeWithText("Browse your files").performSemanticsAction(SemanticsActions.OnClick)
@@ -88,9 +88,9 @@ class TvHomeScreenTest {
         compose.onNodeWithText("Continue playing").assertIsDisplayed()
         compose.onNodeWithContentDescription("Resume Northbound.2019.1080p.mkv, 8:55 left").assertIsDisplayed()
             .performSemanticsAction(SemanticsActions.OnClick)
-        compose.onNodeWithText("Nothing pinned yet.").assertIsDisplayed()
+        compose.onNodeWithText("Nothing pinned yet").assertIsDisplayed()
         compose.onNodeWithText("Pin a folder or file from its actions to keep it here.").assertIsDisplayed()
-        compose.onAllNodesWithText("Nothing here yet.").assertCountEquals(0)
+        compose.onAllNodesWithText("Nothing here yet").assertCountEquals(0)
         assertEquals(listOf("resume Northbound.2019.1080p.mkv"), opened)
     }
 
@@ -106,7 +106,7 @@ class TvHomeScreenTest {
             )
         }
 
-        compose.onNodeWithText("Couldn’t load your pins.").assertIsDisplayed()
+        compose.onNodeWithText("Couldn’t load your pins").assertIsDisplayed()
         compose.onNodeWithText("Try again").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(1, retried)
     }

@@ -982,9 +982,9 @@ class MobileFilesListTest {
             )
         }
         compose.onNodeWithText("visible.txt").assertIsDisplayed()
-        compose.onAllNodesWithText("Updating file order").assertCountEquals(1)
-        compose.onNodeWithText("Updating file order").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Updating file order").assertDoesNotExist()
+        compose.onAllNodesWithText("Updating file order…").assertCountEquals(1)
+        compose.onNodeWithText("Updating file order…").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Updating file order…").assertDoesNotExist()
         val activeRefreshConfig = compose.onNodeWithTag(MOBILE_FILES_REFRESH_TAG)
             .fetchSemanticsNode().config
         assertTrue(SemanticsActions.CustomActions !in activeRefreshConfig)

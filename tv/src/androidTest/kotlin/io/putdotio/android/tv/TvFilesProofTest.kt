@@ -239,7 +239,7 @@ class TvFilesProofTest {
         waitForText("Pin to Home")
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         press(KeyEvent.KEYCODE_DPAD_CENTER)
-        waitForText("Moved to Trash")
+        waitForText("Moved to trash")
         compose.waitUntil(5_000) { isFocused("Open $BBB") }
         repeat(BLUE_LIGHTS_INDEX) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
         compose.waitUntil(5_000) { isFocused("Play $BLUE_LIGHTS") }

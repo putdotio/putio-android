@@ -37,8 +37,6 @@ internal class TvDeviceLinking(
 
     private fun launchAttempt(sessionExpired: Boolean) {
         val attemptGeneration = ++generation
-        // The SDK reports its own failures as Failed states; anything else escaping the
-        // flow would otherwise strand the screen on "Getting a code" with no action.
         @Suppress("TooGenericExceptionCaught")
         attempt = scope.launch {
             try {

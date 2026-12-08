@@ -255,8 +255,8 @@ class TvFilesRowActionsTest {
             )
         }
 
-        compose.onNodeWithText("Moved to Trash").assertIsDisplayed()
-        compose.onAllNodesWithText("old.mp4 is no longer in Files.").assertCountEquals(0)
+        compose.onNodeWithText("Moved to trash").assertIsDisplayed()
+        compose.onAllNodesWithText("“old.mp4” is no longer in Files.").assertCountEquals(0)
         compose.runOnIdle {
             assertEquals(listOf<FilesBrowserEvent>(FilesBrowserEvent.DeleteOutcomeAnnounced(outcome)), events)
         }
@@ -265,7 +265,7 @@ class TvFilesRowActionsTest {
         }
         compose.onNode(hasText("Undo") and hasClickAction()).assertIsFocused().performKeyInput { pressCenter() }
         compose.runOnIdle { assertEquals(listOf(outcome), undone) }
-        compose.onAllNodesWithText("Moved to Trash").assertCountEquals(0)
+        compose.onAllNodesWithText("Moved to trash").assertCountEquals(0)
         compose.onNodeWithContentDescription("notes.txt").assertIsFocused()
     }
 
@@ -310,14 +310,14 @@ class TvFilesRowActionsTest {
             }
         }
 
-        compose.onNodeWithText("Moved to Trash").assertIsDisplayed()
+        compose.onNodeWithText("Moved to trash").assertIsDisplayed()
         compose.runOnIdle { shown = false }
         compose.mainClock.advanceTimeBy(SNACKBAR_MILLIS / 2)
         compose.runOnIdle { shown = true }
-        compose.onNodeWithText("Moved to Trash").assertIsDisplayed()
+        compose.onNodeWithText("Moved to trash").assertIsDisplayed()
         compose.onNode(hasText("Undo") and hasClickAction()).assertIsDisplayed()
         compose.mainClock.advanceTimeBy(SNACKBAR_MILLIS / 2 + 500)
-        compose.onAllNodesWithText("Moved to Trash").assertCountEquals(0)
+        compose.onAllNodesWithText("Moved to trash").assertCountEquals(0)
     }
 
     @Test
@@ -359,14 +359,14 @@ class TvFilesRowActionsTest {
                 brief = brief,
             )
         }
-        compose.onNodeWithText("Moved to Trash").assertIsDisplayed()
+        compose.onNodeWithText("Moved to trash").assertIsDisplayed()
 
         compose.runOnIdle { brief = TvBrief("Couldn’t update your pins. No connection.") { brief = null } }
 
         compose.onNode(hasText("Undo") and hasClickAction()).assertIsDisplayed()
         compose.onAllNodesWithText("Couldn’t update your pins.", substring = true).assertCountEquals(0)
         compose.mainClock.advanceTimeBy(SNACKBAR_MILLIS + 500)
-        compose.onAllNodesWithText("Moved to Trash").assertCountEquals(0)
+        compose.onAllNodesWithText("Moved to trash").assertCountEquals(0)
         compose.onNodeWithText("Couldn’t update your pins.", substring = true).assertIsDisplayed()
     }
 
@@ -564,7 +564,7 @@ class TvFilesRowActionsTest {
         )
         compose.showFiles(state = { state }, onEvent = { events += it; true })
 
-        compose.onNodeWithText("Moving to trash").assertIsDisplayed()
+        compose.onNodeWithText("Moving to trash…").assertIsDisplayed()
         compose.runOnIdle {
             state = state(
                 FilesContent.Ready(listOf(item(2, "clip.mp4", PutioFileType.VIDEO)), FilesPaging.Complete),
@@ -593,10 +593,10 @@ class TvFilesRowActionsTest {
             ready(listed).let { it.copyForTest(stack = listOf(it.current.copy(deleteOutcome = outcome))) }
         var state by mutableStateOf(withOutcome(folder))
         setConfirmedTrashScreen({ state }, events)
-        val message = "Sample folder contains too many files. Delete it permanently?"
+        val message = "“Sample folder” contains too many files. Delete it permanently?"
 
         compose.onNodeWithText("We couldn’t send these files to trash").assertIsDisplayed()
-        compose.onAllNodesWithText("Sample folder is still in Files. Open its actions to try again.")
+        compose.onAllNodesWithText("“Sample folder” is still in Files. Open its actions to try again.")
             .assertCountEquals(0)
         compose.onNodeWithContentDescription("Open Sample folder").assertIsFocused().performKeyInput {
             pressKey(Key.DirectionUp)
@@ -628,7 +628,7 @@ class TvFilesRowActionsTest {
             assertIsFocused()
             performKeyInput { pressCenter() }
         }
-        compose.onNodeWithText("Renamed folder contains too many files. Delete it permanently?").assertIsDisplayed()
+        compose.onNodeWithText("“Renamed folder” contains too many files. Delete it permanently?").assertIsDisplayed()
         compose.onAllNodesWithText("Sample folder").assertCountEquals(0)
     }
 

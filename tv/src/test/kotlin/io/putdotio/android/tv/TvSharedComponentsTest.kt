@@ -197,14 +197,14 @@ class TvSharedComponentsTest {
                 TvSnackbarHost(state)
             }
         }
-        compose.runOnIdle { state.show(TvSnackbarMessage("Moved to Trash", actionLabel = "Undo")) }
-        compose.onNodeWithText("Moved to Trash").assertExists()
+        compose.runOnIdle { state.show(TvSnackbarMessage("Moved to trash", actionLabel = "Undo")) }
+        compose.onNodeWithText("Moved to trash").assertExists()
         compose.onNodeWithText("Row").assertIsFocused()
 
         compose.mainClock.autoAdvance = false
 
         compose.mainClock.advanceTimeBy(SNACKBAR_MILLIS + FRAME_MILLIS)
-        compose.onNodeWithText("Moved to Trash").assertDoesNotExist()
+        compose.onNodeWithText("Moved to trash").assertDoesNotExist()
     }
 
     @Test

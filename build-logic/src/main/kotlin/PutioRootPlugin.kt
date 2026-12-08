@@ -12,6 +12,9 @@ import org.gradle.kotlin.dsl.register
 internal const val OKHTTP_CLIENT_PATTERN: String =
     """\bOkHttpClient\s*(?:\(|\.\s*Builder\b)|\bokhttp3\.OkHttpClient\.Builder\b|::\s*OkHttpClient\b|\bOkHttpClient\s*::\s*Builder\b|\bimport\s+okhttp3\.OkHttpClient(?:\.\*|\s+as\b)"""
 
+internal const val COPY_STYLE_PATTERN: String =
+    """>[^<]*\b(?:[Pp]lease|[Cc]annot|(?:[Cc]ould|[Dd]o|[Dd]oes|[Dd]id|[Ii]s|[Aa]re|[Ww]as|[Ww]ere|[Ww]ill|[Ww]ould|[Ss]hould|[Hh]as|[Hh]ave) not|first page|[Rr]equest(?:ed)?|[Aa]uthentication)\b[^<]*</(?:string|item)>"""
+
 internal val REPOSITORY_SCAN_EXCLUDES: List<String> =
     listOf("**/build/**", ".git/**", ".gradle/**", ".claude/**", ".evidence/**", "node_modules/**", "**/node_modules/**")
 
@@ -198,6 +201,20 @@ class PutioRootPlugin : Plugin<Project> {
                 stamp.set(layout.buildDirectory.file("verification/checkMiddleCut.stamp"))
             }
 
+            val checkCopyStyle = tasks.register<CheckForbiddenSourceTask>("checkCopyStyle") {
+                group = "verification"
+                description = "Forbid copy the apps agreed to drop: Please, uncontracted negatives, and request or page jargon"
+                sources.from(
+                    subprojects.map { project ->
+                        fileTree(project.projectDir.resolve("src")) { include("*/res/values*/strings*.xml") }
+                    },
+                )
+                pattern.set(COPY_STYLE_PATTERN)
+                reason.set("Write copy with contractions, without Please, and in words the user sees (DESIGN.md, Do's and Don'ts).")
+                repositoryRoot.set(layout.projectDirectory)
+                stamp.set(layout.buildDirectory.file("verification/checkCopyStyle.stamp"))
+            }
+
             val checkOkHttpClient = tasks.register<CheckForbiddenSourceTask>("checkOkHttpClient") {
                 group = "verification"
                 description = "Forbid direct OkHttpClient construction outside core/common"
@@ -276,6 +293,7 @@ class PutioRootPlugin : Plugin<Project> {
                 ":baselineprofile:mobile:check",
                 ":mobile:assembleProductionDebugAndroidTest",
                 checkMiddleCut,
+                checkCopyStyle,
                 checkOkHttpClient,
             )
 
@@ -286,6 +304,7 @@ class PutioRootPlugin : Plugin<Project> {
                 ":baselineprofile:tv:check",
                 ":tv:assembleProductionDebugAndroidTest",
                 checkMiddleCut,
+                checkCopyStyle,
                 checkOkHttpClient,
             )
 

@@ -327,7 +327,7 @@ class TvExternalOpenProofTest {
         const val DOCUMENT = "notes.zip"
         const val FIRST_SCAN = "Scan 1.jpg"
         const val SEARCH_FIELD = "Search files"
-        const val NO_HISTORY = "No activity yet."
+        const val NO_HISTORY = "No history yet"
         const val HISTORY = "History"
         const val ACCOUNT_ENTRY = "Library"
         const val SAVED_SECONDS = 45.0

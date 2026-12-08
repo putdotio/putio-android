@@ -935,7 +935,7 @@ private fun MobileFilesOperationFailure(operation: FilesFolderOperation, autoRet
 
 @StringRes
 private fun FilesFolderOperation.Loading.progressMessage(): Int? =
-    when (intent) {
+    when (val intent = intent) {
         FilesFolderOperationIntent.Refresh -> null
         is FilesFolderOperationIntent.Sort -> R.string.mobile_files_sorting
         is FilesFolderOperationIntent.Rename ->
@@ -945,7 +945,12 @@ private fun FilesFolderOperation.Loading.progressMessage(): Int? =
                 R.string.mobile_files_rename_reloading
             }
         is FilesFolderOperationIntent.Delete -> when (phase) {
-            FilesFolderOperationPhase.DELETING -> R.string.mobile_files_deleting
+            FilesFolderOperationPhase.DELETING ->
+                if (intent.mode == FilesDeleteMode.TRASH) {
+                    R.string.mobile_files_deleting
+                } else {
+                    R.string.mobile_files_deleting_permanently
+                }
             FilesFolderOperationPhase.CHECKING_DELETE -> R.string.mobile_files_delete_checking
             else -> R.string.mobile_files_delete_reloading
         }
