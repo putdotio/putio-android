@@ -9,6 +9,12 @@ public enum class StreamingMethod(
     File("file"),
 }
 
+public fun StreamingMethod.other(): StreamingMethod =
+    when (this) {
+        StreamingMethod.Hls -> StreamingMethod.File
+        StreamingMethod.File -> StreamingMethod.Hls
+    }
+
 public data class AndroidAppConfigPreferences(
     val streamingMethod: StreamingMethod = StreamingMethod.Hls,
     val autoplayNextVideo: Boolean = false,

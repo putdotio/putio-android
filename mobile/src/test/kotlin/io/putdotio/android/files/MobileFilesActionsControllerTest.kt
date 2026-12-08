@@ -7,6 +7,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.PutioResult
 import io.putdotio.android.R
+import io.putdotio.android.playback.VLC_PACKAGE
+import io.putdotio.android.playback.vlcIntent
 import io.putdotio.android.putioErrorBody
 import io.putdotio.android.putioRefusal
 import io.putdotio.android.toPutioFailure
@@ -252,7 +254,7 @@ class MobileFilesActionsControllerTest {
     @Test
     fun vlcGetsTheStreamByPackageAndNothingElse() {
         val url = STREAM
-        val intent = vlcIntent(url, "Blue.Lights.S04E01.mkv")
+        val intent = vlcIntent(url, "Blue.Lights.S04E01.mkv", audio = false)
         assertEquals(Intent.ACTION_VIEW, intent.action)
         assertEquals(VLC_PACKAGE, intent.`package`)
         assertEquals(url, intent.dataString)

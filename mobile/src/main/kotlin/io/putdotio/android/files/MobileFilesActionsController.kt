@@ -3,13 +3,11 @@ package io.putdotio.android.files
 import androidx.annotation.StringRes
 import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.putdotio.android.PutioFailure
@@ -19,6 +17,8 @@ import io.putdotio.android.auth.openStoreListing
 import io.putdotio.android.apiReason
 import io.putdotio.android.isFeatureDisabled
 import io.putdotio.android.mobileUnknownMessage
+import io.putdotio.android.playback.VLC_PACKAGE
+import io.putdotio.android.playback.vlcIntent
 import io.putdotio.android.trash.TrashRepository
 import io.putdotio.android.trash.undoTrashMove
 import io.putdotio.sdk.files.PutioFileType
@@ -229,17 +229,10 @@ internal interface MobileVlcHandoff {
     fun install()
 }
 
-internal fun vlcIntent(streamUrl: String, name: String): Intent =
-    Intent(Intent.ACTION_VIEW)
-        .setDataAndType(streamUrl.toUri(), "video/*")
-        .setPackage(VLC_PACKAGE)
-        .putExtra("title", name)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
 internal class MobileVlcIntentHandoff(private val context: Context) : MobileVlcHandoff {
     override fun open(streamUrl: String, name: String): Boolean =
         try {
-            context.startActivity(vlcIntent(streamUrl, name))
+            context.startActivity(vlcIntent(streamUrl, name, audio = false))
             true
         } catch (_: ActivityNotFoundException) {
             false
@@ -252,8 +245,6 @@ internal class MobileVlcIntentHandoff(private val context: Context) : MobileVlcH
 
 internal val FilesItem.opensInVlc: Boolean
     get() = type == PutioFileType.VIDEO && id.value > 0L
-
-internal const val VLC_PACKAGE = "org.videolan.vlc"
 
 internal fun Context.hasVlc(): Boolean = packageManager.getLaunchIntentForPackage(VLC_PACKAGE) != null
 
