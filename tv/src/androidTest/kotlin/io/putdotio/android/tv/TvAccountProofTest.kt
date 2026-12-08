@@ -1,7 +1,5 @@
 package io.putdotio.android.tv
 
-import android.content.Context
-import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -22,7 +20,6 @@ import io.putdotio.android.settings.TunnelRouteOption
 import io.putdotio.android.trash.TrashItem
 import io.putdotio.android.tv.auth.TvAccount
 import io.putdotio.sdk.files.PutioFileType
-import java.io.File
 import java.time.LocalDate
 import java.util.UUID
 import org.junit.Assume.assumeTrue
@@ -37,7 +34,6 @@ import org.junit.runners.model.Statement
 @RunWith(AndroidJUnit4::class)
 class TvAccountProofTest {
     private val arguments = InstrumentationRegistry.getArguments()
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val compose = createAndroidComposeRule<TvProofActivity>()
     private val optIn = TestRule { base, _ ->
         object : Statement() {
@@ -61,8 +57,8 @@ class TvAccountProofTest {
     @Test
     fun playbackGroup() {
         mount()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused(RESUME) }
         screenshot("androidtv-rde2-12-account")
     }
@@ -70,7 +66,7 @@ class TvAccountProofTest {
     @Test
     fun libraryGroup() {
         mount()
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused(MANAGE_TRASH) }
         screenshot("androidtv-st-a1-library")
     }
@@ -78,8 +74,8 @@ class TvAccountProofTest {
     @Test
     fun privacyGroup() {
         mount()
-        repeat(3) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        repeat(3) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused(DIAGNOSTICS) }
         screenshot("androidtv-st-a2-privacy")
     }
@@ -87,8 +83,8 @@ class TvAccountProofTest {
     @Test
     fun aboutGroup() {
         mount()
-        repeat(4) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        repeat(4) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused(VERSION) }
         screenshot("androidtv-st-a3-about")
     }
@@ -96,13 +92,13 @@ class TvAccountProofTest {
     @Test
     fun openSourceNotices() {
         mount()
-        repeat(4) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        repeat(4) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused(VERSION) }
-        repeat(MAX_ABOUT_ROWS) { if (!isFocused(FFMPEG)) press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(MAX_ABOUT_ROWS) { if (!isFocused(FFMPEG)) compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused(FFMPEG) }
         screenshot("androidtv-about-licenses")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(FFMPEG_SOURCE).fetchSemanticsNodes().isNotEmpty() }
         screenshot("androidtv-about-license-qr")
     }
@@ -110,11 +106,11 @@ class TvAccountProofTest {
     @Test
     fun proxySheet() {
         mount()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        repeat(3) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT, STEP_MILLIS)
+        repeat(3) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused(PROXY) }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { isFocused(CDN77) }
         screenshot("androidtv-st-d2-proxy")
     }
@@ -122,13 +118,13 @@ class TvAccountProofTest {
     @Test
     fun resumeOffConfirm() {
         mount()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused(RESUME) }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { isFocused(CANCEL) }
         screenshot("androidtv-resume-off-confirm")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { isFocused(RESUME) }
         compose.onNodeWithText(RESUME).assertIsOn()
         screenshot("androidtv-resume-off-cancelled")
@@ -137,28 +133,28 @@ class TvAccountProofTest {
     @Test
     fun resetSortsConfirm() {
         mount()
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused(MANAGE_TRASH) }
-        repeat(RESET_SORTS_ROW) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(RESET_SORTS_ROW) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused(RESET_SORTS) }
         screenshot("androidtv-reset-sorts-row")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { isFocused(CANCEL) }
         screenshot("androidtv-reset-sorts-confirm")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { isFocused(RESET_SORTS) }
     }
 
     @Test
     fun signOutConfirm() {
         mount()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused(RESUME) }
-        press(KeyEvent.KEYCODE_DPAD_LEFT)
-        repeat(4) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_LEFT, STEP_MILLIS)
+        repeat(4) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused(SIGN_OUT) }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(SIGN_OUT_TITLE).fetchSemanticsNodes().isNotEmpty() }
         screenshot("androidtv-st-d3-sign-out")
     }
@@ -166,13 +162,15 @@ class TvAccountProofTest {
     @Test
     fun manageAccountQr() {
         mount()
-        repeat(4) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        repeat(4) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused(VERSION) }
-        repeat(MAX_ABOUT_ROWS) { if (!isFocused(MANAGE_ACCOUNT)) press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(MAX_ABOUT_ROWS) {
+            if (!isFocused(MANAGE_ACCOUNT)) compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
+        }
         compose.waitUntil(5_000) { isFocused(MANAGE_ACCOUNT) }
         screenshot("androidtv-manage-account")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(ACCOUNT_URL).fetchSemanticsNodes().isNotEmpty() }
         screenshot("androidtv-manage-account-qr")
     }
@@ -195,11 +193,11 @@ class TvAccountProofTest {
     fun emptyTrashConfirm() {
         mount()
         openTrash()
-        press(KeyEvent.KEYCODE_DPAD_UP)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_UP)
         compose.waitUntil(5_000) { isFocused(REFRESH) }
-        press(KeyEvent.KEYCODE_DPAD_UP)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_UP)
         compose.waitUntil(5_000) { isFocused(EMPTY_TRASH) }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(EMPTY_TRASH_TITLE).fetchSemanticsNodes().isNotEmpty() }
         compose.waitUntil(5_000) { isFocused("Cancel") }
         screenshot("androidtv-st-t2-empty-trash")
@@ -210,19 +208,19 @@ class TvAccountProofTest {
         mount(trashFailingLoads = setOf(2))
         openTrash()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(TRY_AGAIN).fetchSemanticsNodes().isNotEmpty() }
-        press(KeyEvent.KEYCODE_DPAD_UP)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_UP)
         compose.waitUntil(5_000) { isFocused(TRY_AGAIN) }
         screenshot("trash-refresh-error")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(TRY_AGAIN).fetchSemanticsNodes().isEmpty() }
         compose.waitUntil(5_000) { isFocused(TRASHED_VIDEO) }
         screenshot("trash-refresh-retried")
     }
 
     private fun openTrash() {
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused(MANAGE_TRASH) }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { isFocused(TRASHED_VIDEO) }
     }
 
@@ -278,28 +276,8 @@ class TvAccountProofTest {
     private fun isFocused(label: String) = compose.onAllNodesWithText(label).fetchSemanticsNodes()
         .any { it.config.getOrNull(SemanticsProperties.Focused) == true }
 
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
-        Thread.sleep(STEP_MILLIS)
-    }
-
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        Thread.sleep(STEP_MILLIS)
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-account-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-account-proof-${runId()}"), label, STEP_MILLIS)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.account.runId")))
 

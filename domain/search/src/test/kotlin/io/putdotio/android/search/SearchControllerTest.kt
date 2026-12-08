@@ -12,7 +12,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -446,40 +445,6 @@ class SearchControllerTest {
             sizeBytes = 1L,
             createdAt = "2026-08-30T00:00:00Z",
         )
-
-    private class FakeRecentSearchStore(
-        initial: List<SearchTerm> = emptyList(),
-        enabled: Boolean? = true,
-        private val onRecord: (SearchTerm) -> Unit = {},
-    ) : RecentSearchStore {
-        override val terms = MutableStateFlow(initial)
-        override val enabled = MutableStateFlow(enabled)
-        val recorded = mutableListOf<SearchTerm>()
-        val removed = mutableListOf<SearchTerm>()
-        val enabledChanges = mutableListOf<Boolean>()
-        var clearCount = 0
-
-        override fun record(term: SearchTerm) {
-            recorded += term
-            onRecord(term)
-            terms.value = listOf(term) + terms.value.filterNot { it == term }
-        }
-
-        override fun remove(term: SearchTerm) {
-            removed += term
-            terms.value = terms.value.filterNot { it == term }
-        }
-
-        override fun clear() {
-            clearCount += 1
-            terms.value = emptyList()
-        }
-
-        override fun setEnabled(enabled: Boolean) {
-            enabledChanges += enabled
-            this.enabled.value = enabled
-        }
-    }
 
     private companion object {
         const val TIMEOUT = 10_000L

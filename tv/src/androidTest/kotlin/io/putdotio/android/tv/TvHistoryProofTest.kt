@@ -1,7 +1,5 @@
 package io.putdotio.android.tv
 
-import android.content.Context
-import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,7 +31,6 @@ import io.putdotio.android.settings.AccountSettingsRepositoryResult
 import io.putdotio.android.settings.TunnelRouteOption
 import io.putdotio.android.tv.auth.TvAccount
 import io.putdotio.sdk.files.PutioFileType
-import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -106,16 +103,16 @@ class TvHistoryProofTest {
         compose.openTvTab("History")
         waitFor(hasContentDescription("Open $SERVER_ISO") and isFocused())
 
-        press(KeyEvent.KEYCODE_DPAD_UP)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_UP)
         waitFor(hasText("Clear history") and hasClickAction() and isFocused())
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         waitFor(hasText("Clear history?"))
         waitFor(hasText("Cancel") and isFocused())
         screenshot("tv-history-clear-confirm")
 
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         waitFor(hasText("Clear history") and hasClickAction() and isFocused())
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         waitFor(hasText("No history yet"))
         assertEquals(1, history.clears)
         screenshot("tv-history-cleared")
@@ -126,13 +123,13 @@ class TvHistoryProofTest {
         mount(FakeHistory(events()))
         compose.openTvTab("History")
         waitFor(hasText("Your files"))
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         waitFor(hasText("Open") and isFocused())
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         waitFor(hasText("Go to folder") and isFocused())
         screenshot("tv-history-open-folder-focused")
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         waitFor(hasContentDescription(SERVER_ISO) and isFocused())
         screenshot("tv-history-opened-in-files")
     }
@@ -205,32 +202,11 @@ class TvHistoryProofTest {
         compose.waitUntil(5_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
-        Thread.sleep(STEP_MILLIS)
-    }
-
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        Thread.sleep(STEP_MILLIS)
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-history-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-history-proof-${runId()}"), label, STEP_MILLIS)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.history.runId")))
     private val arguments get() = InstrumentationRegistry.getArguments()
-    private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     private class FakeHistory(private var events: List<HistoryItem>) : HistoryRepository {
         var clears = 0

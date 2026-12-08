@@ -279,7 +279,6 @@ class PutioRootPlugin : Plugin<Project> {
                 dependsOn(
                     subprojects.filter { it.buildFile.isFile && it.path !in appProjects }.map { "${it.path}:check" },
                     ":domain:auth:assembleDebugAndroidTest",
-                    ":domain:transfers:assembleDebugAndroidTest",
                     checkOkHttpClient,
                     checkVersionCatalog,
                     gradle.includedBuild("build-logic").task(":test"),

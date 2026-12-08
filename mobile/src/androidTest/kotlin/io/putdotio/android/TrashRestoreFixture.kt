@@ -1,9 +1,5 @@
 package io.putdotio.android
 
-import android.util.JsonReader
-import android.util.JsonToken
-import java.io.StringReader
-import java.util.Base64
 import java.util.UUID
 
 internal data class TrashRestoreFixture(
@@ -16,45 +12,24 @@ internal data class TrashRestoreFixture(
     val fileSize: Long,
 ) {
     companion object {
-        @Suppress("SwallowedException") // Parser exceptions can carry the supplied fixture; report only their type.
         fun parse(encoded: String?, expectedRunId: String?): TrashRestoreFixture {
-            try {
-                require(encoded != null && encoded.length <= 32_768)
-                require(expectedRunId != null && UUID.fromString(expectedRunId).toString() == expectedRunId)
-                val decoded = Base64.getDecoder().decode(encoded).decodeToString(throwOnInvalidSequence = true)
-                val numbers = mutableMapOf<String, Long>()
-                val strings = mutableMapOf<String, String>()
-                val keys = mutableSetOf<String>()
-                val roles = listOf("container", "file", "cancel", "sentinel")
-                val numberKeys = roles.flatMap { listOf("${it}Id", "${it}ParentId") } +
-                    listOf("expectedAccountId", "fileSize")
-                val stringKeys = roles.flatMap { listOf("${it}Name", "${it}FileType") } + "runId"
-                JsonReader(StringReader(decoded)).use { reader ->
-                    reader.isLenient = false
-                    reader.beginObject()
-                    while (reader.hasNext()) {
-                        val key = reader.nextName()
-                        require(keys.add(key))
-                        when (key) {
-                            in numberKeys -> {
-                                require(reader.peek() == JsonToken.NUMBER)
-                                val raw = reader.nextString()
-                                require(raw.matches(Regex("0|[1-9][0-9]*")))
-                                numbers[key] = requireNotNull(raw.toLongOrNull())
-                            }
-                            in stringKeys -> {
-                                require(reader.peek() == JsonToken.STRING)
-                                strings[key] = reader.nextString().also {
-                                    require(it.isNotBlank() && it.length <= 255 && it.none(Char::isISOControl))
-                                    require(it.toByteArray(Charsets.UTF_8).decodeToString() == it)
-                                }
-                            }
-                            else -> error("Unknown fixture field")
-                        }
+            val numbers = mutableMapOf<String, Long>()
+            val strings = mutableMapOf<String, String>()
+            val roles = listOf("container", "file", "cancel", "sentinel")
+            val numberKeys = roles.flatMap { listOf("${it}Id", "${it}ParentId") } +
+                listOf("expectedAccountId", "fileSize")
+            val stringKeys = roles.flatMap { listOf("${it}Name", "${it}FileType") } + "runId"
+            return parseProofFixture("trash.restore", encoded, readField = { key ->
+                when (key) {
+                    in numberKeys -> numbers[key] = nextProofFixtureLong(Regex("0|[1-9][0-9]*"))
+                    in stringKeys -> strings[key] = nextProofFixtureString().also {
+                        require(it.isNotBlank() && it.length <= 255 && it.none(Char::isISOControl))
+                        require(it.toByteArray(Charsets.UTF_8).decodeToString() == it)
                     }
-                    reader.endObject()
-                    require(reader.peek() == JsonToken.END_DOCUMENT)
+                    else -> error("Unknown fixture field")
                 }
+            }) { keys ->
+                require(expectedRunId != null && UUID.fromString(expectedRunId).toString() == expectedRunId)
                 require(keys == (numberKeys + stringKeys).toSet())
                 require(strings.getValue("runId") == expectedRunId)
                 require(numbers.getValue("expectedAccountId") > 0)
@@ -73,13 +48,11 @@ internal data class TrashRestoreFixture(
                 }
                 require(items.values.map { it.id }.toSet().size == 4)
                 require(items.values.map { it.name }.toSet().size == 4)
-                return TrashRestoreFixture(
+                TrashRestoreFixture(
                     expectedRunId, numbers.getValue("expectedAccountId"), items.getValue("container"),
                     items.getValue("file"), items.getValue("cancel"), items.getValue("sentinel"),
                     numbers.getValue("fileSize"),
                 )
-            } catch (error: Exception) {
-                throw AssertionError("Invalid putio.trash.restore.fixture (${error.javaClass.simpleName})")
             }
         }
     }

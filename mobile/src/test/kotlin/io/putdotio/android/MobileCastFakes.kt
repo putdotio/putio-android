@@ -28,6 +28,8 @@ import io.putdotio.sdk.files.PlaybackSource
 import io.putdotio.sdk.files.PlaybackSourceKind
 import io.putdotio.sdk.files.PlaybackSubtitles
 import io.putdotio.sdk.files.PutioCredentialUrl
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.robolectric.Shadows.shadowOf
@@ -53,6 +55,18 @@ internal object CastFixtures {
 }
 
 internal fun idleMain() = shadowOf(Looper.getMainLooper()).idle()
+
+private const val AWAIT_MAIN_POLL_MILLIS = 10L
+
+internal fun awaitMain(timeout: Duration = 5.seconds, condition: () -> Boolean) {
+    val deadline = System.nanoTime() + timeout.inWholeNanoseconds
+    while (true) {
+        idleMain()
+        if (condition()) return
+        if (System.nanoTime() >= deadline) throw AssertionError("Condition not met within $timeout")
+        Thread.sleep(AWAIT_MAIN_POLL_MILLIS)
+    }
+}
 
 internal data class Load(val fileId: Long, val startMillis: Long, val autoplay: Boolean, val speed: Float)
 

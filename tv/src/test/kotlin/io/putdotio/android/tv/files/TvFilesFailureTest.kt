@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.putdotio.android.PutioFailure
+import io.putdotio.android.RecordingDiagnostics
 import io.putdotio.android.files.FilesBrowserEvent
 import io.putdotio.android.files.FilesContent
 import io.putdotio.android.files.FilesCursor
@@ -31,9 +32,7 @@ import io.putdotio.android.files.FilesPaging
 import io.putdotio.android.files.FilesRequestId
 import io.putdotio.android.putioErrorBody
 import io.putdotio.android.putioRefusal
-import io.putdotio.android.telemetry.PutioDiagnostics
 import io.putdotio.android.telemetry.PutioFailureReports
-import io.putdotio.android.telemetry.TelemetryFailure
 import io.putdotio.android.toPutioFailure
 import io.putdotio.android.tv.pressCenter
 import io.putdotio.sdk.errors.PutioConfigurationException
@@ -46,8 +45,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.annotation.Implementation
-import org.robolectric.annotation.Implements
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -56,7 +53,7 @@ import org.robolectric.annotation.Implements
     sdk = [35],
     qualifiers = "en-rUS-w960dp-h540dp-television",
     instrumentedPackages = ["io.putdotio.android.telemetry"],
-    shadows = [TvFilesFailureTest.RecordingDiagnostics::class],
+    shadows = [RecordingDiagnostics::class],
 )
 class TvFilesFailureTest {
     @get:Rule
@@ -221,28 +218,6 @@ class TvFilesFailureTest {
         compose.runOnIdle { failure = invalid }
         compose.onNodeWithText("Error id: $secondId").assertIsDisplayed()
         assertEquals(listOf("unexpected", "invalid_response"), RecordingDiagnostics.captured.map { it.code })
-    }
-
-    @Implements(PutioDiagnostics::class)
-    class RecordingDiagnostics {
-        @Suppress("UnusedParameter")
-        @Implementation
-        fun capture(failure: TelemetryFailure): String? {
-            captured += failure
-            return if (nextIds.isNotEmpty()) nextIds.removeFirst() else nextId
-        }
-
-        companion object {
-            val captured = mutableListOf<TelemetryFailure>()
-            val nextIds = ArrayDeque<String?>()
-            var nextId: String? = null
-
-            fun reset() {
-                captured.clear()
-                nextIds.clear()
-                nextId = null
-            }
-        }
     }
 
     private companion object {

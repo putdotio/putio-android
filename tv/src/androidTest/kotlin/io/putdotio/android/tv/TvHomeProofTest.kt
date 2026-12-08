@@ -1,7 +1,5 @@
 package io.putdotio.android.tv
 
-import android.content.Context
-import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -34,7 +32,6 @@ import io.putdotio.android.tv.auth.TvAccount
 import io.putdotio.android.tv.home.TvShowHomeStore
 import io.putdotio.sdk.files.PutioFileType
 import io.putdotio.sdk.files.PutioFolderType
-import java.io.File
 import java.io.IOException
 import java.util.UUID
 import org.junit.Assume.assumeTrue
@@ -49,7 +46,6 @@ import org.junit.runners.model.Statement
 @RunWith(AndroidJUnit4::class)
 class TvHomeProofTest {
     private val arguments = InstrumentationRegistry.getArguments()
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val compose = createAndroidComposeRule<TvProofActivity>()
     private val optIn = TestRule { base, _ ->
         object : Statement() {
@@ -75,9 +71,9 @@ class TvHomeProofTest {
     fun home() {
         mount(entries = CONTINUE_WATCHING, pins = PINNED.map { it.id })
         compose.waitUntil(5_000) { hasText("Low Tide") }
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused("Low Tide") }
         screenshot("androidtv-rde2-02-home")
     }
@@ -94,8 +90,8 @@ class TvHomeProofTest {
     fun homeWithPinsThatFailed() {
         mount(entries = CONTINUE_WATCHING, pins = null)
         compose.waitUntil(5_000) { hasText("Try again") }
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.waitUntil(5_000) { isFocused("Try again") }
         screenshot("home-pinned-error")
     }
@@ -104,10 +100,10 @@ class TvHomeProofTest {
     fun aPinnedRetryReturnsFocusToThePinnedRow() {
         mount(entries = CONTINUE_WATCHING, pins = null)
         compose.waitUntil(5_000) { hasText("Try again") }
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.waitUntil(5_000) { isFocused("Try again") }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER, STEP_MILLIS)
         compose.runOnUiThread {
             val fake = checkNotNull(pinnedFiles)
             fake.failure.value = null
@@ -128,8 +124,8 @@ class TvHomeProofTest {
     fun showHomeSwitch() {
         mount(entries = CONTINUE_WATCHING, pins = emptyList(), tab = "Account")
         compose.waitUntil(5_000) { isFocused("Library") }
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        repeat(SHOW_HOME_ROW) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT, STEP_MILLIS)
+        repeat(SHOW_HOME_ROW) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused("Show Home") }
         screenshot("account-library-show-home")
     }
@@ -199,28 +195,8 @@ class TvHomeProofTest {
             compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes())
             .any { it.config.getOrNull(SemanticsProperties.Focused) == true }
 
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
-        Thread.sleep(STEP_MILLIS)
-    }
-
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        Thread.sleep(STEP_MILLIS)
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-home-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-home-proof-${runId()}"), label, STEP_MILLIS)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.home.runId")))
 

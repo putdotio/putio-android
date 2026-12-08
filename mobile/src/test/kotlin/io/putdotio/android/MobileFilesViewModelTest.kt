@@ -20,7 +20,6 @@ import io.putdotio.android.files.FilesPaging
 import io.putdotio.android.files.StubFilesRepository
 import io.putdotio.android.files.FilesViewportPosition
 import io.putdotio.sdk.files.PutioFileType
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -90,12 +89,7 @@ class MobileFilesViewModelTest {
         }
 
         viewModel.prepareContinueWatching(USER_ID, SessionOne) { store }
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L)
-        while (viewModel.preparedContinueWatching.value != MobileSessionKey(USER_ID, SessionOne)) {
-            shadowOf(Looper.getMainLooper()).idle()
-            check(System.nanoTime() < deadline) { "Timed out waiting for ContinueWatching" }
-            Thread.sleep(10L)
-        }
+        awaitMain { viewModel.preparedContinueWatching.value == MobileSessionKey(USER_ID, SessionOne) }
 
         assertFalse(readOnMain)
         assertEquals(listOf(expected), viewModel.continueWatchingIfPrepared(USER_ID, SessionOne)?.entries?.value)

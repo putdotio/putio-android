@@ -8,8 +8,6 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 die() { log "ERROR: $*"; exit 1; }
 
-# SDK root resolution order: ANDROID_HOME, ANDROID_SDK_ROOT, local.properties
-# sdk.dir, then known install locations.
 resolve_sdk_root() {
   if [[ -n "${ANDROID_HOME:-}" && -d "${ANDROID_HOME}" ]]; then
     echo "${ANDROID_HOME}"
@@ -29,8 +27,6 @@ resolve_sdk_root() {
     fi
   fi
   local candidate brew_prefix=""
-  # The Homebrew cask lands under the active prefix: /opt/homebrew on Apple
-  # Silicon, /usr/local on Intel macOS, /home/linuxbrew/.linuxbrew on Linux.
   if command -v brew >/dev/null 2>&1; then
     brew_prefix="$(brew --prefix 2>/dev/null || true)"
   fi
@@ -58,9 +54,6 @@ require_sdk_root() {
   [[ -x "${ADB}" ]] || die "adb missing at ${ADB}; run scripts/bootstrap.sh"
 }
 
-# Reusable AVD names and images. The phone uses API 37 because its Google Play
-# image includes a Chrome build with AndroidX Auth Tab support. Android TV
-# system images are not published for API 37 yet, so TV remains on API 36.
 PHONE_AVD="putio-phone"
 TV_AVD="putio-tv"
 GOOGLE_TV_AVD="putio-google-tv"
@@ -79,10 +72,8 @@ sdk_arch() {
 
 phone_image() { echo "system-images;android-37.0;google_apis_playstore;$(sdk_arch)"; }
 tv_image() { echo "system-images;android-36;android-tv;$(sdk_arch)"; }
-# Opt-in: only `scripts/bootstrap.sh --google-tv` installs and provisions it.
 google_tv_image() { echo "system-images;android-36;google-tv;$(sdk_arch)"; }
 
-# profile -> AVD name / image / avdmanager device id
 avd_name_for() {
   case "$1" in
     phone) echo "${PHONE_AVD}" ;;
@@ -107,7 +98,6 @@ bootstrap_command_for() {
   esac
 }
 
-# The emulator.sh command line that runs <verb> against an AVD of <profile>.
 avd_command() {
   local verb="$1" profile="$2" name="$3" command
   command="scripts/emulator.sh ${verb} ${profile}"
@@ -130,8 +120,6 @@ device_for() {
   esac
 }
 
-# A refused profile keeps its recovery message and fails the run, but must not
-# stop the other profiles from being provisioned.
 provision_avds() {
   local profile failed=() profiles=("$@")
   [[ $# -gt 0 ]] || profiles=(phone tv)
@@ -188,7 +176,6 @@ avd_image_for_name() {
   sed -E 's#/$##; s#/#;#g' <<<"${image}"
 }
 
-# Serial of a running emulator whose AVD name matches $1, empty if none.
 serial_for_avd() {
   local wanted="$1" serial avd
   while read -r serial; do
@@ -201,7 +188,6 @@ serial_for_avd() {
   return 1
 }
 
-# First free even console port in the emulator range.
 free_emulator_port() {
   local port
   command -v lsof >/dev/null 2>&1 || die "lsof is required to find a free emulator console port"
@@ -214,19 +200,14 @@ free_emulator_port() {
   die "no free emulator console port between 5554 and 5584"
 }
 
-# Print a script's leading comment header as usage text (skips the shebang,
-# stops at the first non-comment line).
 print_usage() {
   awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$1"
 }
 
-# Idempotent prep for every serial the harness touches, on boot AND reuse.
-# Cold headless boots regularly ANR com.android.systemui and the dialog then
-# sits over every capture; app ANRs are detected from logcat instead.
 prepare_device() {
   local serial="$1" profile="$2" avd_name="${3:-$(avd_name_for "$2")}" delete_command recreate_command recovery
   "${ADB}" -s "${serial}" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || \
-    log "WARNING: could not set hide_error_dialogs on ${serial}"
+    log "WARNING: could not set hide_error_dialogs on ${serial}; systemui ANR dialogs may cover captures"
 
   [[ "${profile}" == "phone" ]] || return 0
 
@@ -235,8 +216,7 @@ prepare_device() {
   recovery="explicitly run scripts/emulator.sh stop ${serial}, then ${delete_command}, then ${recreate_command}"
   local api_level role_holders auth_tab_services chrome_version
   local api_deadline="${4:-$(date +%s)}" remaining
-  # adb can briefly go offline after boot_completed and pm readiness. Reuse
-  # the caller's boot budget; a returned API mismatch is never retried.
+  # SAFETY: retry only an unreadable API level, within the caller's boot budget; never retry a mismatch.
   until api_level="$("${ADB}" -s "${serial}" shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')"; do
     remaining=$(( api_deadline - $(date +%s) ))
     (( remaining > 0 )) || die "could not read the API level from ${serial} before the boot deadline; ${recovery}"
@@ -245,7 +225,7 @@ prepare_device() {
     (( $(date +%s) < api_deadline )) || die "could not read the API level from ${serial} before the boot deadline; ${recovery}"
   done
   [[ "${api_level}" == "${PHONE_API_LEVEL}" ]] || \
-    die "phone emulator ${serial} is API ${api_level:-unknown}; expected API ${PHONE_API_LEVEL}; ${recovery}"
+    die "phone emulator ${serial} is API ${api_level:-unknown}; expected API ${PHONE_API_LEVEL} (Chrome with AndroidX Auth Tab); ${recovery}"
 
   "${ADB}" -s "${serial}" shell pm path --user 0 "${CHROME_PACKAGE}" >/dev/null 2>&1 || \
     die "Chrome (${CHROME_PACKAGE}) is missing on ${serial}; ${recovery}"
@@ -274,8 +254,7 @@ prepare_device() {
 wait_serial_gone() {
   local serial="$1" deadline=$(( $(date +%s) + ${2:-30} )) devices
   while (( $(date +%s) < deadline )); do
-    # A failed adb query is not proof the serial is gone; retry instead of
-    # letting pipefail turn the error into "confirmed gone".
+    # SAFETY: a failed adb query never counts as the serial being gone.
     if devices="$("${ADB}" devices 2>/dev/null)"; then
       if ! grep -qx "${serial}" <<<"$(awk '{print $1}' <<<"${devices}")"; then
         return 0

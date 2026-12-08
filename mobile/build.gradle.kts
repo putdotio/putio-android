@@ -229,6 +229,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(testFixtures(project(":core:common")))
+    testImplementation(testFixtures(project(":core:telemetry")))
     testImplementation(testFixtures(project(":domain:account")))
     testImplementation(testFixtures(project(":domain:auth")))
     testImplementation(testFixtures(project(":domain:files")))

@@ -90,9 +90,7 @@ do_boot() {
   local existing
   if existing="$(serial_for_avd "${NAME}")"; then
     log "reusing running emulator ${existing} (AVD ${NAME}, not owned by this invocation)"
-    # adb reports 'device' before boot completes; a reused emulator that is
-    # still booting must pass the same readiness bar as a fresh one — waited
-    # on, never claimed or stopped.
+    # SAFETY: adb says 'device' before boot completes; wait on a reused emulator, never stop it.
     local reuse_deadline=$(( $(date +%s) + BOOT_TIMEOUT_SECONDS ))
     until [[ "$("${ADB}" -s "${existing}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; do
       (( $(date +%s) < reuse_deadline )) || die "reused emulator ${existing} did not finish booting within ${BOOT_TIMEOUT_SECONDS}s"
@@ -115,17 +113,14 @@ do_boot() {
 
   local flags=(-avd "${NAME}" -port "${port}" -no-snapshot -no-boot-anim -no-audio)
   if [[ "${HEADLESS}" == "1" ]]; then
-    # swiftshader_indirect is slower than auto-no-window but renders
-    # deterministically; auto-no-window intermittently composites the app
-    # window black under host load, which fails prove.sh's pixel gate.
+    # SAFETY: auto-no-window can composite the app black under load and fail prove.sh's pixel gate.
     flags+=(-no-window -gpu swiftshader_indirect)
   fi
 
   log "booting ${NAME} on ${serial} (headless=${HEADLESS}, log: ${logfile})"
   "${EMULATOR_BIN}" "${flags[@]}" >"${logfile}" 2>&1 &
   pid=$!
-  # Callers (prove.sh) can learn the spawned serial before boot completes, so
-  # their cleanup can stop it even if this process dies mid-handoff.
+  # SAFETY: write the state file before boot completes so caller cleanup can stop this pid.
   if [[ -n "${PUTIO_BOOT_STATE_FILE:-}" ]]; then
     echo "${serial} ${pid}" > "${PUTIO_BOOT_STATE_FILE}"
   fi
@@ -136,10 +131,7 @@ do_boot() {
     if [[ -n "${BOOT_SIGNAL_CODE}" ]]; then code="${BOOT_SIGNAL_CODE}"; fi
     trap - EXIT INT TERM
     log "boot did not complete (exit ${code}); stopping owned emulator pid ${pid} (${serial})"
-    # Port selection can race a concurrent boot. A live pid proves we bound
-    # the console port (the emulator exits immediately when the port is
-    # taken), so the serial is ours to kill; a dead pid means anything on
-    # that serial belongs to another invocation and must be left alone.
+    # SAFETY: only a live pid proves we bound the port; a dead pid leaves the serial alone.
     if kill -0 "${pid}" 2>/dev/null; then
       "${ADB}" -s "${serial}" emu kill >/dev/null 2>&1 || true
       kill "${pid}" >/dev/null 2>&1 || true
@@ -150,8 +142,6 @@ do_boot() {
       log "owned emulator ${serial} confirmed gone"
     else
       log "owned emulator process ${pid} already exited; ${serial} not ours to stop"
-      # Our corpse must still clear from adb; a live 'device' entry belongs
-      # to whoever won the port and is left alone.
       if ! wait_serial_gone "${serial}" 15; then
         local state
         state="$("${ADB}" devices 2>/dev/null | awk -v s="${serial}" '$1 == s {print $2}')"
@@ -175,8 +165,6 @@ do_boot() {
     sleep 2
   done
 
-  # sys.boot_completed can flip before the package manager accepts installs;
-  # wait until pm answers so callers can install immediately.
   until "${ADB}" -s "${serial}" shell pm path android >/dev/null 2>&1; do
     kill -0 "${pid}" 2>/dev/null || { log "emulator process exited early; see ${logfile}"; exit 1; }
     (( $(date +%s) < deadline )) || { log "package manager not ready after ${BOOT_TIMEOUT_SECONDS}s"; exit 1; }

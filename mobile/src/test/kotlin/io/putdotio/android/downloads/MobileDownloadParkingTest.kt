@@ -2,7 +2,6 @@ package io.putdotio.android.downloads
 
 import android.app.Application
 import android.net.Uri
-import android.os.Looper
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex
@@ -15,16 +14,16 @@ import androidx.media3.exoplayer.scheduler.Requirements
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.putdotio.android.auth.MediaDownloadToken
+import io.putdotio.android.awaitMain
 import io.putdotio.sdk.account.AccountDownloadToken
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
@@ -59,11 +58,11 @@ class MobileDownloadParkingTest {
         val manager = manager(index)
         downloads.downloadManagerForParking = manager
         manager.resumeDownloads()
-        awaitMain { manager.stateOf("$ALICE:10") == Download.STATE_DOWNLOADING }
+        awaitMain(10.seconds) { manager.stateOf("$ALICE:10") == Download.STATE_DOWNLOADING }
 
         downloads.downloadToken = null
 
-        awaitMain { manager.stateOf("$ALICE:10") == Download.STATE_STOPPED }
+        awaitMain(10.seconds) { manager.stateOf("$ALICE:10") == Download.STATE_STOPPED }
         assertEquals(MobileDownloadEngine.STOP_REASON_OTHER_USER, manager.stopReasonOf("$ALICE:10"))
         assertEquals(Download.STATE_STOPPED, manager.stateOf("$ALICE:11"))
         assertEquals(MobileDownloadEngine.STOP_REASON_PAUSED, manager.stopReasonOf("$ALICE:11"))
@@ -78,7 +77,7 @@ class MobileDownloadParkingTest {
         downloads.downloadManagerForParking = manager
         downloads.downloadToken = null
 
-        awaitMain {
+        awaitMain(10.seconds) {
             manager.isInitialized && manager.stateOf("$ALICE:10") == Download.STATE_STOPPED
         }
         assertEquals(MobileDownloadEngine.STOP_REASON_OTHER_USER, manager.stopReasonOf("$ALICE:10"))
@@ -91,7 +90,9 @@ class MobileDownloadParkingTest {
         downloads.downloadToken = MediaDownloadToken { AccountDownloadToken("fresh") }
         secondManager.resumeDownloads()
 
-        awaitMain { secondManager.isInitialized && secondManager.stateOf("$ALICE:12") == Download.STATE_DOWNLOADING }
+        awaitMain(10.seconds) {
+            secondManager.isInitialized && secondManager.stateOf("$ALICE:12") == Download.STATE_DOWNLOADING
+        }
         assertEquals(Download.STOP_REASON_NONE, secondManager.stopReasonOf("$ALICE:12"))
     }
 
@@ -118,21 +119,9 @@ class MobileDownloadParkingTest {
     private fun DownloadManager.stateOf(id: String): Int? =
         currentDownloads.firstOrNull { it.request.id == id }?.state
 
-    private fun awaitMain(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(AWAIT_SECONDS)
-        while (true) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return
-            check(System.nanoTime() < deadline) { "Condition not met within $AWAIT_SECONDS s" }
-            Thread.sleep(POLL_MILLIS)
-        }
-    }
-
     private companion object {
         const val ALICE = 1L
         const val TOTAL_BYTES = 1_000L
-        const val AWAIT_SECONDS = 10L
-        const val POLL_MILLIS = 10L
     }
 }
 

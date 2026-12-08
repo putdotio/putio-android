@@ -1,7 +1,5 @@
 package io.putdotio.android.tv
 
-import android.content.Context
-import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -25,7 +23,6 @@ import io.putdotio.android.search.RecentSearchConfig
 import io.putdotio.android.search.SEARCH_HISTORY_ENABLED_KEY
 import io.putdotio.android.search.SEARCH_HISTORY_KEY
 import io.putdotio.sdk.files.PutioFileType
-import java.io.File
 import java.util.Collections
 import java.util.UUID
 import org.junit.Assert.assertEquals
@@ -75,9 +72,9 @@ class TvSearchHistoryProofTest {
 
         typeSlowly("map")
         focus("Open $FOLDER")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { hasContentDescription(INSIDE) }
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(5_000) { isFocused("Open $FOLDER") }
         screenshot("03-opened-result")
         focus("Search files")
@@ -88,12 +85,12 @@ class TvSearchHistoryProofTest {
         assertIdleChips("harbor", "map", "earlier")
         screenshot("04-submitted-kept")
 
-        press(KeyEvent.KEYCODE_MENU)
+        compose.pressKey(KeyEvent.KEYCODE_MENU, STEP_MILLIS)
         button("Show search history").assertIsFocused()
         screenshot("05-settings")
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
         button("Clear search history").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { !hasContentDescription("Search again for harbor") }
         assertChips()
         field().assertIsFocused()
@@ -102,23 +99,23 @@ class TvSearchHistoryProofTest {
         submit("river")
         compose.waitUntil(5_000) { hasContentDescription("Open $FOLDER") }
         assertIdleChips("river")
-        press(KeyEvent.KEYCODE_MENU)
+        compose.pressKey(KeyEvent.KEYCODE_MENU, STEP_MILLIS)
         button("Show search history").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { !hasContentDescription("Search again for river") }
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK, STEP_MILLIS)
         field().assertIsFocused()
 
         submit("meadow")
         compose.waitUntil(5_000) { hasContentDescription("Open $FOLDER") }
         assertIdleChips()
         screenshot("07-off-nothing-kept")
-        press(KeyEvent.KEYCODE_MENU)
+        compose.pressKey(KeyEvent.KEYCODE_MENU, STEP_MILLIS)
         button("Show search history").assertIsFocused()
         assertEquals(0, compose.onAllNodesWithText("Clear search history").fetchSemanticsNodes().size)
         screenshot("08-settings-off")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER, STEP_MILLIS)
+        compose.pressKey(KeyEvent.KEYCODE_BACK, STEP_MILLIS)
 
         submit("lantern")
         compose.waitUntil(5_000) { hasContentDescription("Open $FOLDER") }
@@ -201,36 +198,16 @@ class TvSearchHistoryProofTest {
         .any { it.config.getOrNull(SemanticsProperties.Focused) == true }
 
     private fun focus(label: String) {
-        repeat(MAX_STEPS) { if (!isFocused(label)) press(KeyEvent.KEYCODE_DPAD_DOWN) }
-        repeat(MAX_STEPS) { if (!isFocused(label)) press(KeyEvent.KEYCODE_DPAD_UP) }
+        repeat(MAX_STEPS) { if (!isFocused(label)) compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
+        repeat(MAX_STEPS) { if (!isFocused(label)) compose.pressKey(KeyEvent.KEYCODE_DPAD_UP, STEP_MILLIS) }
         compose.onNodeWithContentDescription(label).assertIsFocused()
     }
 
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
-        Thread.sleep(STEP_MILLIS)
-    }
-
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-search-history-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-search-history-proof-${runId()}"), label)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.searchHistory.runId")))
     private val arguments get() = InstrumentationRegistry.getArguments()
-    private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     private companion object {
         const val HOME_FOLDER_ID = 43L

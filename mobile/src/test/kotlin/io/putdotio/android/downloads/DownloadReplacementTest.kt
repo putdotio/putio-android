@@ -3,7 +3,6 @@ package io.putdotio.android.downloads
 import android.app.Application
 import android.content.Context
 import android.net.Uri
-import android.os.Looper
 import androidx.core.content.IntentCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
@@ -21,6 +20,7 @@ import androidx.media3.exoplayer.offline.DownloaderFactory
 import androidx.media3.exoplayer.scheduler.Requirements
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.putdotio.android.awaitMain
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.sdk.files.PutioFileType
 import kotlinx.coroutines.CoroutineScope
@@ -101,13 +101,8 @@ class DownloadReplacementTest {
         val engine = engine(MobileDownloadCache.get(context).downloaderFactory)
 
         val start = scope.launch { engine.start(paused.copy(subtitles = listOf(FRENCH))) }
-        val deadline = System.currentTimeMillis() + WAIT_MILLIS
-        while (!start.isCompleted && System.currentTimeMillis() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(POLL_MILLIS)
-        }
+        awaitMain { start.isCompleted }
 
-        assertTrue(start.isCompleted)
         assertEquals(listOf(false, false), held.map(::cached))
         assertEquals(paused.fileId, store.find(paused.fileId)?.fileId)
         assertEquals(
@@ -218,8 +213,6 @@ class DownloadReplacementTest {
         const val USER = 7L
         const val TOTAL = 1_000L
         const val CACHED_BYTES = 4
-        const val WAIT_MILLIS = 5_000L
-        const val POLL_MILLIS = 10L
         val KEYS = UserScopedCacheKeys(USER)
         val NO_BYTES = DownloadStatus.Failed(DownloadFailureReason.NETWORK, 0L)
         val ENGLISH = DownloadSubtitle(

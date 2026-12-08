@@ -17,9 +17,8 @@ APK="${REPO_ROOT}/tv/build/outputs/apk/production/debug/tv-production-debug.apk"
 fail() { log "LIFECYCLE FAIL: $*"; exit 1; }
 
 assert_serial_gone() {
-  # Fail closed: a failed adb query is not proof of absence.
   local devices
-  devices="$("${ADB}" devices)" || fail "$2: adb devices query failed"
+  devices="$("${ADB}" devices)" || fail "$2: adb devices query failed (not proof of absence)"
   grep -qx "$1" <<<"$(awk '{print $1}' <<<"${devices}")" && fail "$2: serial $1 still present" || true
 }
 assert_serial_present() {
@@ -42,7 +41,6 @@ tv_avd_image="$(avd_image_for_name "${TV_AVD}")" || \
 [[ "${tv_avd_image}" == "$(tv_image)" ]] || \
   fail "precondition: ${TV_AVD} uses ${tv_avd_image}; run scripts/bootstrap.sh"
 
-# No emulator may be running at the start; the assertions depend on it.
 if "${ADB}" devices | awk '$1 ~ /^emulator-/ {found=1} END {exit !found}'; then
   fail "precondition: emulators already running; stop them first (scripts/emulator.sh status)"
 fi
@@ -53,8 +51,7 @@ PRE_SERIAL=""
 cleanup_suite() {
   local exit_code="${1:-$?}"
   trap - EXIT INT TERM
-  # The suite must honor the contract it proves: stop the case-4 emulator it
-  # booted even when an assertion fails mid-case.
+  # SAFETY: stop the case-4 emulator this suite booted, even when an assertion fails mid-case.
   if [[ -n "${PRE_SERIAL}" ]] && "${ADB}" devices | awk '{print $1}' | grep -qx "${PRE_SERIAL}"; then
     "${EMU}" stop "${PRE_SERIAL}" || true
   fi
@@ -68,7 +65,6 @@ trap cleanup_suite EXIT
 trap 'cleanup_suite 130; exit 130' INT
 trap 'cleanup_suite 143; exit 143' TERM
 
-# --- case 0: normal completion stops the owned emulator, keeps the AVD
 log "case 0: successful proof tears down its own emulator"
 out="${tmpdir}/case0.log"
 "${PROVE}" tv --skip-build >"${out}" 2>&1 || fail "case 0: prove.sh failed ($(tail -5 "${out}"))"
@@ -79,7 +75,6 @@ assert_serial_gone "${serial}" "case 0"
 assert_avd_exists "${TV_AVD}" "case 0"
 log "case 0 passed (owned ${serial} stopped after success, ${TV_AVD} preserved)"
 
-# --- case 1: forced failure stops the owned emulator, keeps the reusable AVD
 log "case 1: forced failure after boot"
 out="${tmpdir}/case1.log"
 if PUTIO_PROVE_FAIL_AT=after-boot "${PROVE}" tv --skip-build >"${out}" 2>&1; then
@@ -93,12 +88,10 @@ assert_serial_gone "${serial}" "case 1"
 assert_avd_exists "${TV_AVD}" "case 1"
 log "case 1 passed (owned ${serial} stopped, ${TV_AVD} preserved)"
 
-# --- cases 2 and 3: SIGINT / SIGTERM after boot
 for sig in INT TERM; do
   log "case ${sig}: SIG${sig} after boot"
   out="${tmpdir}/case-${sig}.log"
-  # Without job control, background jobs inherit SIGINT=ignore and prove.sh
-  # could never trap it; -m gives the child default signal dispositions.
+  # SAFETY: job control keeps the background prove.sh from inheriting SIGINT=ignore.
   set -m
   "${PROVE}" tv --skip-build >"${out}" 2>&1 &
   pid=$!
@@ -124,8 +117,6 @@ for sig in INT TERM; do
   log "case ${sig} passed (owned ${serial} stopped on SIG${sig})"
 done
 
-# --- case 4: preexisting emulator is reused and never stopped; an ephemeral
-# --- run alongside it stops only its own emulator and deletes only its AVD
 log "case 4: preexisting emulator preserved across reuse-failure and ephemeral runs"
 PRE_SERIAL="$("${EMU}" boot tv --headless | tail -1)"
 [[ "${PRE_SERIAL}" == emulator-* ]] || fail "case 4: could not boot preexisting emulator"

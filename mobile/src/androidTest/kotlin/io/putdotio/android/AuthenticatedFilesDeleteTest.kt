@@ -29,8 +29,6 @@ import io.putdotio.sdk.files.FilesSearchQuery
 import io.putdotio.sdk.files.PutioFileType
 import io.putdotio.sdk.trash.TrashContinueQuery
 import io.putdotio.sdk.trash.TrashListQuery
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -69,7 +67,7 @@ class AuthenticatedFilesDeleteTest {
         val session = runtime.authController.state.value as? MobileAuthState.SignedIn
             ?: throw AssertionError("Proof requires an existing signed-in session")
         check(session.account.userId == fixture.expectedAccountId)
-        apiCheck("fixture preflight") {
+        proofApiCheck("fixture preflight") {
             check(runtime.putioClient.account.getInfo().userId == fixture.expectedAccountId)
             check(runtime.putioClient.account.getSettings().trashEnabled == fixture.expectedTrashEnabled)
             val container = runtime.putioClient.files.get(fixture.containerId)
@@ -102,7 +100,7 @@ class AuthenticatedFilesDeleteTest {
         row(MOBILE_FILES_LIST_TAG, fixture.actionName)
         sortDescending(fixture, runtime)
         confirmOrCancel(fixture, fixture.cancelName, cancel = true)
-        apiCheck("cancel readback") {
+        proofApiCheck("cancel readback") {
             val item = runtime.putioClient.files.get(fixture.cancelItemId)
             check(
                 item.id == fixture.cancelItemId &&
@@ -125,7 +123,7 @@ class AuthenticatedFilesDeleteTest {
         check(compose.onAllNodes(hasText(fixture.actionName) and hasAnyAncestor(hasTestTag(MOBILE_FILES_LIST_TAG)))
             .fetchSemanticsNodes().isEmpty())
         deleteProofScreenshot("result")
-        apiCheck("delete readback") {
+        proofApiCheck("delete readback") {
             try {
                 runtime.putioClient.files.get(fixture.actionItemId)
                 error("Selected item remains readable")
@@ -167,7 +165,7 @@ class AuthenticatedFilesDeleteTest {
         val action = compose.onNode(row(MOBILE_FILES_LIST_TAG, fixture.actionName)).fetchSemanticsNode()
         val cancel = compose.onNode(row(MOBILE_FILES_LIST_TAG, fixture.cancelName)).fetchSemanticsNode()
         check(cancel.boundsInRoot.top < action.boundsInRoot.top) { "Descending order was not rendered" }
-        apiCheck("sort readback") {
+        proofApiCheck("sort readback") {
             val container = runtime.putioClient.files.get(fixture.containerId)
             check(container.id == fixture.containerId && container.sortBy == "NAME_DESC")
         }
@@ -237,12 +235,6 @@ class AuthenticatedFilesDeleteTest {
                 current.sessionId == session.sessionId &&
                 current.account.userId == session.account.userId,
         )
-    }
-
-    @Suppress("SwallowedException") // SDK exceptions can carry response details; report only the failed stage and type.
-    private fun apiCheck(stage: String, block: suspend () -> Unit) {
-        try { runBlocking { withTimeout(TIMEOUT) { block() } } }
-        catch (error: Exception) { throw AssertionError("$stage failed (${error.javaClass.simpleName})") }
     }
 
     private companion object { const val TIMEOUT = 30_000L }

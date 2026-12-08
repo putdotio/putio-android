@@ -41,11 +41,7 @@ import io.putdotio.android.files.MOBILE_NEW_FOLDER_CREATE_TAG
 import io.putdotio.android.files.MOBILE_NEW_FOLDER_FIELD_TAG
 import io.putdotio.android.files.MobileFilesScreen
 import io.putdotio.android.files.copyForTest
-import io.putdotio.android.playback.PlaybackNextResult
-import io.putdotio.android.playback.PlaybackRepository
-import io.putdotio.android.playback.PlaybackRepositoryResult
-import io.putdotio.android.playback.PlaybackResolution
-import io.putdotio.android.playback.PlaybackTarget
+import io.putdotio.android.playback.NoPlayback
 import io.putdotio.android.settings.readyAccountSettingsState
 import io.putdotio.android.settings.readyAndroidAppConfigState
 import io.putdotio.sdk.files.PutioFileType
@@ -264,13 +260,4 @@ class MobileFilesMoveBannerAndNewFolderTest {
         type: PutioFileType,
         parentId: FilesItemId = FilesFolder.Root.id,
     ) = FilesItem(FilesItemId(id), parentId, name, type, 1L, "2026-09-06")
-
-    private object NoPlayback : PlaybackRepository {
-        override suspend fun resolve(
-            target: PlaybackTarget,
-            convertedOnly: Boolean,
-        ): PlaybackRepositoryResult<PlaybackResolution> = error("Unexpected playback")
-
-        override suspend fun findNextVideo(target: PlaybackTarget): PlaybackNextResult = PlaybackNextResult.Ended
-    }
 }

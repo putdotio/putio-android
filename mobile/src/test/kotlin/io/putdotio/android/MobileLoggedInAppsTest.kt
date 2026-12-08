@@ -32,11 +32,7 @@ import io.putdotio.android.files.FilesBrowserEvent
 import io.putdotio.android.files.FilesBrowserReducer
 import io.putdotio.android.files.FilesBrowserState
 import io.putdotio.android.files.FilesPage
-import io.putdotio.android.playback.PlaybackNextResult
-import io.putdotio.android.playback.PlaybackRepository
-import io.putdotio.android.playback.PlaybackRepositoryResult
-import io.putdotio.android.playback.PlaybackResolution
-import io.putdotio.android.playback.PlaybackTarget
+import io.putdotio.android.playback.NoPlayback
 import io.putdotio.android.settings.readyAccountSettingsState
 import io.putdotio.android.settings.readyAndroidAppConfigState
 import java.time.Instant
@@ -178,14 +174,5 @@ class MobileLoggedInAppsTest {
             initial.state,
             FilesBrowserEvent.LoadSucceeded(checkNotNull(initial.effect).requestId, FilesPage(emptyList(), null)),
         ).state
-    }
-
-    private object NoPlayback : PlaybackRepository {
-        override suspend fun resolve(
-            target: PlaybackTarget,
-            convertedOnly: Boolean,
-        ): PlaybackRepositoryResult<PlaybackResolution> = error("Unexpected playback")
-
-        override suspend fun findNextVideo(target: PlaybackTarget): PlaybackNextResult = PlaybackNextResult.Ended
     }
 }

@@ -67,8 +67,6 @@ else
 fi
 [[ "${status}" -eq 2 ]] || { echo "expected short-idle status 2, got ${status}" >&2; exit 1; }
 
-# An early interior freeze is not leading idle: motion on either side must be
-# preserved, even when the pause starts within the first three seconds.
 ffmpeg -hide_banner -loglevel error \
   -f lavfi -i 'testsrc2=s=320x240:r=30:d=2' \
   -f lavfi -i 'color=c=gray:s=320x240:r=30:d=4' \
@@ -76,26 +74,22 @@ ffmpeg -hide_banner -loglevel error \
   -filter_complex '[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]' -map '[v]' \
   -c:v libx264 -pix_fmt yuv420p "${tmpdir}/interior-freeze.mp4"
 normalize_recording "${tmpdir}/interior-freeze.mp4" "${tmpdir}/interior-freeze-normalized.mp4"
-assert_duration "${tmpdir}/interior-freeze-normalized.mp4" 7.9 8.1 "expected interior freeze clip to preserve all 8s"
+assert_duration "${tmpdir}/interior-freeze-normalized.mp4" 7.9 8.1 "expected an early interior freeze to keep motion on both sides and all 8s"
 
-# A short visible action is still action. The caller's minimum-duration
-# integrity policy may reject it, but normalization must not call it idle.
 ffmpeg -hide_banner -loglevel error \
   -f lavfi -i 'color=c=gray:s=320x240:r=30:d=4' \
   -f lavfi -i 'testsrc2=s=320x240:r=30:d=0.5' \
   -filter_complex '[0:v][1:v]concat=n=2:v=1:a=0[v]' -map '[v]' \
   -c:v libx264 -pix_fmt yuv420p "${tmpdir}/short-action.mp4"
 
-# Motion before an open freeze, even in the first 250ms, is evidence.
 ffmpeg -hide_banner -loglevel error \
   -f lavfi -i 'testsrc2=s=320x240:r=30:d=0.2' \
   -f lavfi -i 'color=c=gray:s=320x240:r=30:d=4' \
   -filter_complex '[0:v][1:v]concat=n=2:v=1:a=0[v]' -map '[v]' \
   -c:v libx264 -pix_fmt yuv420p "${tmpdir}/early-open-action.mp4"
 normalize_recording "${tmpdir}/early-open-action.mp4" "${tmpdir}/early-open-action-normalized.mp4"
-assert_duration "${tmpdir}/early-open-action-normalized.mp4" 1.6 1.8 "expected early action before open freeze to survive"
+assert_duration "${tmpdir}/early-open-action-normalized.mp4" 1.6 1.8 "expected action in the first 250ms before an open freeze to survive"
 
-# Motion before a closed freeze must not be cropped when later motion exists.
 ffmpeg -hide_banner -loglevel error \
   -f lavfi -i 'testsrc2=s=320x240:r=30:d=0.2' \
   -f lavfi -i 'color=c=gray:s=320x240:r=30:d=4' \
@@ -105,14 +99,12 @@ ffmpeg -hide_banner -loglevel error \
 normalize_recording "${tmpdir}/early-closed-action.mp4" "${tmpdir}/early-closed-action-normalized.mp4"
 assert_duration "${tmpdir}/early-closed-action-normalized.mp4" 4.6 4.8 "expected action around closed freeze to preserve all 4.7s"
 
-# A small Android-sized control change (48x48 in a 1920x1080 frame) must
-# break a global freeze.
 ffmpeg -hide_banner -loglevel error -f lavfi \
   -i 'color=c=black:s=1920x1080:r=10:d=4' \
   -vf "drawbox=x=100:y=100:w=48:h=48:color=white:t=fill:enable='between(t,1,1.2)'" \
   -c:v libx264 -pix_fmt yuv420p "${tmpdir}/localized-action.mp4"
 normalize_recording "${tmpdir}/localized-action.mp4" "${tmpdir}/localized-action-normalized.mp4"
-assert_duration "${tmpdir}/localized-action-normalized.mp4" 3.9 4.1 "expected localized action to preserve the 4s clip"
+assert_duration "${tmpdir}/localized-action-normalized.mp4" 3.9 4.1 "expected a 48x48 change in a 1080p frame to break the freeze and keep 4s"
 
 ffmpeg -hide_banner -loglevel error -f lavfi \
   -i 'testsrc2=s=320x240:r=30:d=5' -c:v libx264 -pix_fmt yuv420p \
@@ -120,8 +112,6 @@ ffmpeg -hide_banner -loglevel error -f lavfi \
 normalize_recording "${tmpdir}/active.mp4" "${tmpdir}/active-normalized.mp4"
 assert_duration "${tmpdir}/active-normalized.mp4" 4.9 5.1 "expected active clip to remain 5s"
 
-# Exercise evidence.sh's publication boundary with adb stubbed at the SDK
-# boundary. The real ffmpeg pipeline still classifies and validates fixtures.
 fake_sdk="${tmpdir}/android-sdk"
 mkdir -p "${fake_sdk}/platform-tools"
 cat > "${fake_sdk}/platform-tools/adb" <<'EOF'
@@ -184,14 +174,12 @@ pending_count="$(find "${normalized_gate_dir}" -maxdepth 1 -type f \( -name '*.p
   exit 1
 }
 
-# The duration gate judges the capture window, not the trimmed clip: a valid
-# capture whose visible action is brief must still publish, just trimmed.
 short_gate_dir="${tmpdir}/short-gate"
 mkdir "${short_gate_dir}"
 short_path="$(ANDROID_HOME="${fake_sdk}" EVIDENCE_DIR="${short_gate_dir}" ADB_FIXTURE="${tmpdir}/short-action.mp4" \
   "${BASH_SOURCE[0]%/*}/evidence.sh" record --serial test --seconds 4 2>/dev/null)"
 [[ -f "${short_path}" ]] || {
-  echo "expected a short visible action to publish after trimming" >&2
+  echo "expected a short action in a valid capture window to publish after trimming" >&2
   exit 1
 }
 assert_duration "${short_path}" 1.2 1.4 "expected published short action to be 1.2-1.4s"
@@ -232,7 +220,6 @@ awk -v value="${kept_duration}" 'BEGIN { exit !(value < 1) }' || {
   exit 1
 }
 
-# Imported captures use the same gates without querying or mutating a device.
 validation_sdk="${tmpdir}/validation-sdk"
 mkdir -p "${validation_sdk}/platform-tools"
 cat > "${validation_sdk}/platform-tools/adb" <<'EOF'
@@ -260,7 +247,6 @@ fi
   exit 1
 }
 
-# A raw input must never alias the output/staging inode, including links.
 alias_bin="${tmpdir}/alias-bin"
 alias_dir="${tmpdir}/alias-gate"
 mkdir "${alias_bin}" "${alias_dir}"

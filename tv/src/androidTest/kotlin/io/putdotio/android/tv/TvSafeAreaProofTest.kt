@@ -1,6 +1,5 @@
 package io.putdotio.android.tv
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -25,7 +24,6 @@ import io.putdotio.android.account.InactiveAccountNotice
 import io.putdotio.android.design.PutioDesignTokens
 import io.putdotio.android.design.PutioTvTheme
 import io.putdotio.android.tv.auth.TvAccount
-import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
@@ -141,16 +139,9 @@ class TvSafeAreaProofTest {
 
     private fun screenshot(label: String) {
         val runId = UUID.fromString(arguments.getString("putio.tv.safearea.runId"))
-        val context = instrumentation.targetContext
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-safearea-proof-$runId")
-        check(directory.mkdirs() || directory.isDirectory)
+        val directory = proofDirectory("tv-safearea-proof-$runId")
         instrumentation.uiAutomation.waitForIdle(100, 3_000)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally { bitmap.recycle() }
+        saveProofScreenshot(directory, label)
     }
 
     private companion object {

@@ -1,7 +1,6 @@
 package io.putdotio.android.tv
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.text.format.Formatter
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -24,7 +23,6 @@ import io.putdotio.android.history.HistoryTransferId
 import io.putdotio.android.trash.TrashItem
 import io.putdotio.android.tv.auth.TvAccount
 import io.putdotio.sdk.files.PutioFileType
-import java.io.File
 import java.util.UUID
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -66,9 +64,9 @@ class TvCopyProofTest {
         compose.waitUntil(5_000) { hasText("${size(USED)} of ${size(SIZE)} used") }
         screenshot("02-tv-quota-used")
 
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT, STEP_MILLIS)
         focusText(MANAGE_TRASH)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { hasText(TRASH_INFO) }
         screenshot("03-tv-trash-retention")
     }
@@ -130,7 +128,7 @@ class TvCopyProofTest {
             val focused = compose.onAllNodesWithText(label).fetchSemanticsNodes()
                 .any { it.config.getOrNull(SemanticsProperties.Focused) == true }
             if (focused) return
-            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
         }
         error("$label never took focus")
     }
@@ -142,27 +140,8 @@ class TvCopyProofTest {
 
     private fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
 
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
-        Thread.sleep(STEP_MILLIS)
-    }
-
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-copy-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-copy-proof-${runId()}"), label)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.copy.runId")))
     private val arguments get() = InstrumentationRegistry.getArguments()

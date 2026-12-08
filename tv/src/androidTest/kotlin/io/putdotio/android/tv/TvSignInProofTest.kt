@@ -1,7 +1,5 @@
 package io.putdotio.android.tv
 
-import android.content.Context
-import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -10,7 +8,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.putdotio.android.design.PutioTvTheme
 import io.putdotio.android.tv.auth.TvLinkPhase
 import io.putdotio.android.tv.auth.TvLinkStop
-import java.io.File
 import java.util.UUID
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -24,7 +21,6 @@ import org.junit.runners.model.Statement
 @RunWith(AndroidJUnit4::class)
 class TvSignInProofTest {
     private val arguments = InstrumentationRegistry.getArguments()
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val compose = createAndroidComposeRule<TvProofActivity>()
     private val optIn = TestRule { base, _ ->
         object : Statement() {
@@ -107,20 +103,7 @@ class TvSignInProofTest {
     private fun capture(label: String, waitFor: String, content: @Composable () -> Unit) {
         compose.setContent { PutioTvTheme { content() } }
         compose.waitUntil(5_000) { compose.onAllNodesWithText(waitFor).fetchSemanticsNodes().isNotEmpty() }
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        Thread.sleep(STEP_MILLIS)
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-signin-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
+        compose.captureProof(proofDirectory("tv-signin-proof-${runId()}"), label, STEP_MILLIS)
     }
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.signin.runId")))

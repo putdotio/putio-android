@@ -80,13 +80,13 @@ class AuthenticatedTrashRestoreTest {
         val fixture = TrashRestoreFixture.parse(args.getString("putio.trash.restore.fixture"),
             args.getString("putio.trash.restore.runId"))
         val runtime = MobileOAuthRuntime.get(context)
-        trashRestoreApiCheck("restore existing session") { runtime.authController.restoreSession() }
+        proofApiCheck("restore existing session") { runtime.authController.restoreSession() }
         val session = runtime.authController.state.value as? MobileAuthState.SignedIn
             ?: throw AssertionError("Proof requires the existing signed-in session")
         assertTrue("fixture account", session.account.userId == fixture.expectedAccountId)
         val repository = TrashRestoreCountingRepository(SdkTrashRepository(runtime.putioClient), fixture.file.id)
         val settings = settings(runtime)
-        val config = trashRestoreApiCheck("read app config") {
+        val config = proofApiCheck("read app config") {
             (SdkAndroidAppConfigRepository(runtime.putioClient).load() as? PutioResult.Success)
                 ?.value ?: throw AssertionError("App config read failed")
         }
@@ -130,7 +130,7 @@ class AuthenticatedTrashRestoreTest {
             compose.onNodeWithText(context.getString(R.string.mobile_trash_file_available, restored.name))
                 .assertIsDisplayed()
             trashRestoreScreenshot("restore-result")
-            trashRestoreApiCheck("final Trash and sentinel readback") {
+            proofApiCheck("final Trash and sentinel readback") {
                 val trash = boundedTrash(repository)
                 assertTrue(
                     "restored target absent after complete bounded traversal",
@@ -214,13 +214,13 @@ class AuthenticatedTrashRestoreTest {
 
     private fun settings(
         runtime: MobileOAuthRuntime,
-    ): AccountSettingsPreferences = trashRestoreApiCheck("read account settings") {
+    ): AccountSettingsPreferences = proofApiCheck("read account settings") {
         (SdkAccountSettingsRepository(runtime.putioClient).load() as? AccountSettingsRepositoryResult.Success)?.value
             ?: throw AssertionError("Account settings read failed")
     }
 
     private fun preflight(f: TrashRestoreFixture, runtime: MobileOAuthRuntime, repository: TrashRepository) {
-        trashRestoreApiCheck("owned Trash fixture preflight") {
+        proofApiCheck("owned Trash fixture preflight") {
             assertTrue(
                 "preflight account identity",
                 runtime.putioClient.account.getInfo().userId == f.expectedAccountId,

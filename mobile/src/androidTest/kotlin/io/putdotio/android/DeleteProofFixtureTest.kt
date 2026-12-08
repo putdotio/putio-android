@@ -21,7 +21,7 @@ class DeleteProofFixtureTest {
             fixture().put("expectedTrashEnabled", "true").toString(),
             fixture().put("extra", true).toString(),
             fixture().put("actionName", "").toString(),
-            fixture().toString().dropLast(1) + ",\"actionItemId\":15}",
+            fixture().apply { remove("cancelName") }.toString(),
         )
         for (raw in invalid) assertThrows(AssertionError::class.java) { DeleteProofFixture.parse(encode(raw)) }
     }

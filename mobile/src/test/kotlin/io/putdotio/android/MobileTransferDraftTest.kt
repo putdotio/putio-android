@@ -323,11 +323,7 @@ class MobileTransferDraftTest {
             repeat(10) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(10) }
             assertEquals(1, mostRunning.get())
             release.countDown()
-            val deadline = System.nanoTime() + 5_000_000_000L
-            while (draft.state.value.torrent == null && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(10)
-            }
+            awaitMain { draft.state.value.torrent != null }
             assertSame(other, draft.state.value.torrent)
             assertEquals(1, mostRunning.get())
         } finally {
@@ -357,17 +353,9 @@ class MobileTransferDraftTest {
             draft.receiveLater(read = { MobileSharedTransfer(torrent = TORRENT) }, onDone = { done += "second" })
             shadowOf(Looper.getMainLooper()).idle()
             draft.receiveLater(read = { MobileSharedTransfer(torrent = other) }, onDone = { done += "third" })
-            val deadline = System.nanoTime() + 5_000_000_000L
-            while ("second" !in done && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(10)
-            }
-            assertTrue("A drop's grant goes even when its read never ran", "second" in done)
+            awaitMain { "second" in done }
             release.countDown()
-            while (draft.state.value.torrent == null && System.nanoTime() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(10)
-            }
+            awaitMain { draft.state.value.torrent != null }
             assertSame(other, draft.state.value.torrent)
             assertEquals(setOf("first", "second", "third"), done.toSet())
         } finally {

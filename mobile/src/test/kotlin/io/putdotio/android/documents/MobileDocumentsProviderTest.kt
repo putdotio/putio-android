@@ -40,6 +40,8 @@ import io.putdotio.sdk.errors.PutioRequestData
 import io.putdotio.sdk.files.PutioFileType
 import java.io.FileNotFoundException
 import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -369,14 +371,18 @@ class MobileDocumentsProviderTest {
         fixture.auth.value = signedIn(ALICE, session = 1)
         fixture.files.resolveHangs = true
         val signal = CancellationSignal()
-        Thread {
-            Thread.sleep(200L)
+        var resolveReached = false
+        val canceller = Thread {
+            resolveReached = fixture.files.resolveEntered.await(5L, TimeUnit.SECONDS)
             signal.cancel()
-        }.start()
+        }
+        canceller.start()
         val started = System.nanoTime()
 
         assertThrows(OperationCanceledException::class.java) { fixture.provider.openDocument("$ALICE:10", "r", signal) }
 
+        canceller.join()
+        assertTrue("openDocument never reached resolveItem", resolveReached)
         assertTrue(System.nanoTime() - started < 5_000_000_000L)
         assertEquals(1, fixture.files.resolvesCancelled)
     }
@@ -614,8 +620,10 @@ class MobileDocumentsProviderTest {
 
         var resolveHangs = false
         var resolvesCancelled = 0
+        val resolveEntered = CountDownLatch(1)
 
         override suspend fun resolveItem(itemId: FilesItemId): PutioResult<FilesItem> {
+            resolveEntered.countDown()
             if (resolveHangs) {
                 try {
                     awaitCancellation()

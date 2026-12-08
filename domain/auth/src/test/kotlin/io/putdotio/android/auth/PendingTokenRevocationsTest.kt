@@ -7,6 +7,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PendingTokenRevocationsTest {
@@ -26,6 +30,63 @@ class PendingTokenRevocationsTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(2 * DEFAULT_REVOCATION_RETRY_DELAYS.size, revoker.attempts.size)
+    }
+
+    @Test
+    fun `a failed revocation retries on the backoff schedule and clears the record once put io confirms it`() =
+        runTest {
+            val store = InMemoryAuthTokenStore()
+            val revoker = ScriptedTokenRevoker(
+                TokenRevocationResult.UNAVAILABLE,
+                TokenRevocationResult.UNAVAILABLE,
+                TokenRevocationResult.REVOKED,
+            )
+            val revocations = PendingTokenRevocations(listOf(store), InMemoryAuthTokenStore(), revoker, this)
+            fun assertNextAttemptAfter(retryDelay: Duration) {
+                val attempts = revoker.attempts.size
+                testScheduler.advanceTimeBy(retryDelay - 1.milliseconds)
+                testScheduler.runCurrent()
+                assertEquals(attempts, revoker.attempts.size)
+                testScheduler.advanceTimeBy(1.milliseconds)
+                testScheduler.runCurrent()
+                assertEquals(attempts + 1, revoker.attempts.size)
+            }
+
+            assertEquals(
+                listOf(Duration.ZERO, 15.seconds, 1.minutes, 5.minutes, 15.minutes),
+                DEFAULT_REVOCATION_RETRY_DELAYS,
+            )
+
+            revocations.revoke(TOKEN)
+            assertTrue(revoker.attempts.isEmpty())
+            testScheduler.runCurrent()
+            assertEquals(1, revoker.attempts.size)
+            assertEquals(TOKEN.reveal(), store.token?.reveal())
+
+            assertNextAttemptAfter(15.seconds)
+            assertEquals(TOKEN.reveal(), store.token?.reveal())
+            assertNextAttemptAfter(1.minutes)
+            assertNull(store.token)
+
+            testScheduler.advanceUntilIdle()
+            assertEquals(listOf(TOKEN.reveal(), TOKEN.reveal(), TOKEN.reveal()), revoker.attempts)
+        }
+
+    @Test
+    fun `a revocation put io rejects drops the record after one attempt`() = runTest {
+        val store = InMemoryAuthTokenStore()
+        val revoker = ScriptedTokenRevoker(TokenRevocationResult.REJECTED)
+        val revocations = PendingTokenRevocations(listOf(store), InMemoryAuthTokenStore(), revoker, this)
+
+        revocations.revoke(TOKEN)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf(TOKEN.reveal()), revoker.attempts)
+        assertNull(store.token)
+
+        revocations.resume()
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf(TOKEN.reveal()), revoker.attempts)
     }
 
     @Test
