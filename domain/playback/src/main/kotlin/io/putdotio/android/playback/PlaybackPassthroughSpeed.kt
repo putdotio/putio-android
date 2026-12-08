@@ -95,5 +95,6 @@ internal fun playbackTrackSelector(context: Context): DefaultTrackSelector =
 
 internal fun PlaybackParameters.allowsPassthrough(): Boolean = speed == 1f
 
+@UnstableApi
 private fun Format.isEncodedAudio(): Boolean =
     MimeTypes.isAudio(sampleMimeType) && sampleMimeType != MimeTypes.AUDIO_RAW
