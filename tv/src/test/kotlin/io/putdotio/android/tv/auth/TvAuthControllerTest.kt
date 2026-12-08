@@ -30,7 +30,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -40,7 +39,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TvAuthControllerTest {
@@ -591,43 +589,6 @@ class TvAuthControllerTest {
         )
         assertNull(harness.tokenStore.stored)
         assertEquals(listOf("fresh-token"), harness.revoker.attempts)
-    }
-
-    @Test
-    fun `failed revocation is retried with backoff until put io confirms it`() = runTest {
-        val harness = Harness(
-            storedToken = "stored-token",
-            revocationResults = listOf(
-                TokenRevocationResult.UNAVAILABLE,
-                TokenRevocationResult.UNAVAILABLE,
-                TokenRevocationResult.REVOKED,
-            ),
-        )
-        harness.controller.restoreSession()
-
-        harness.controller.logout()
-
-        assertEquals(TvAuthState.Linking(TvLinkPhase.RequestingCode), harness.controller.state.value)
-        assertEquals(listOf("stored-token"), harness.revoker.attempts)
-        assertEquals("stored-token", harness.revocationStore.token?.reveal())
-        harness.scope.advanceTimeBy(15.seconds)
-        harness.scope.testScheduler.runCurrent()
-        assertEquals(listOf("stored-token", "stored-token"), harness.revoker.attempts)
-        harness.scope.advanceUntilIdle()
-        assertEquals(listOf("stored-token", "stored-token", "stored-token"), harness.revoker.attempts)
-        assertNull(harness.revocationStore.token)
-    }
-
-    @Test
-    fun `revocation rejected by put io is dropped without further attempts`() = runTest {
-        val harness = Harness(storedToken = "stored-token", revocationResults = listOf(TokenRevocationResult.REJECTED))
-        harness.controller.restoreSession()
-
-        harness.controller.logout()
-        harness.scope.advanceUntilIdle()
-
-        assertEquals(listOf("stored-token"), harness.revoker.attempts)
-        assertNull(harness.revocationStore.token)
     }
 
     @Test

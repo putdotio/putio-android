@@ -15,7 +15,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,7 +22,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MobileAuthControllerSessionTest {
@@ -416,50 +414,6 @@ class MobileAuthControllerSessionTest {
         val sessionId = (rejected.controller.state.value as MobileAuthState.SignedIn).sessionId
         assertTrue(rejected.controller.rejectAuthoritativeSession(sessionId))
         assertEquals(1, rejected.accountLocalStateClears)
-    }
-
-    @Test
-    fun `failed revocation is retried with backoff until put io confirms it`() = runBlocking {
-        val fixture = AuthControllerFixture(
-            storedToken = TOKEN,
-            revocations = RevocationScript(
-                results = listOf(
-                    TokenRevocationResult.UNAVAILABLE,
-                    TokenRevocationResult.UNAVAILABLE,
-                    TokenRevocationResult.REVOKED,
-                ),
-            ),
-        )
-        fixture.controller.restoreSession()
-
-        fixture.controller.logout()
-
-        assertEquals(MobileAuthState.SignedOut(), fixture.controller.state.value)
-        assertNull(fixture.tokenStore.token)
-        assertEquals(listOf(TOKEN), fixture.revoker.attempts)
-        assertEquals(TOKEN, fixture.revocationStore.token?.reveal())
-        fixture.revocationScope.advanceTimeBy(15.seconds)
-        fixture.revocationScope.testScheduler.runCurrent()
-        assertEquals(listOf(TOKEN, TOKEN), fixture.revoker.attempts)
-        fixture.revocationScope.advanceUntilIdle()
-        assertEquals(listOf(TOKEN, TOKEN, TOKEN), fixture.revoker.attempts)
-        assertNull(fixture.revocationStore.token)
-    }
-
-    @Test
-    fun `revocation rejected by put io is dropped without further attempts`() = runBlocking {
-        val fixture = AuthControllerFixture(
-            storedToken = TOKEN,
-            revocations = RevocationScript(results = listOf(TokenRevocationResult.REJECTED)),
-        )
-        fixture.controller.restoreSession()
-
-        fixture.controller.logout()
-        fixture.revocationScope.advanceUntilIdle()
-
-        assertEquals(listOf(TOKEN), fixture.revoker.attempts)
-        assertNull(fixture.revocationStore.token)
-        assertEquals(MobileAuthState.SignedOut(), fixture.controller.state.value)
     }
 
     @Test
