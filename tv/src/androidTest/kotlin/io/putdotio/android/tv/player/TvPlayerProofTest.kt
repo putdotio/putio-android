@@ -3,7 +3,6 @@ package io.putdotio.android.tv.player
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import android.content.Context
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -73,7 +72,10 @@ import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.playback.PlaybackUpNext
 import io.putdotio.android.playback.PlaybackUpNextLookup
 import io.putdotio.android.tv.TvShell
+import io.putdotio.android.tv.captureProof
 import io.putdotio.android.tv.openTvTab
+import io.putdotio.android.tv.pressKey
+import io.putdotio.android.tv.proofDirectory
 import io.putdotio.android.tv.auth.TvAccount
 import io.putdotio.android.tv.files.TvFilesScreen
 import io.putdotio.sdk.errors.PutioConfigurationException
@@ -127,12 +129,12 @@ class TvPlayerProofTest {
         val factory = mountFilesWithPlayer()
         compose.onNodeWithContentDescription("Open Documents").assertIsFocused()
         pause()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithContentDescription("Play $FIXTURE_TITLE").assertIsFocused()
         screenshot("01-files-row-focused")
         pause()
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) {
             it.playbackState == Player.STATE_READY && it.isPlaying && factory.renderedFrame &&
                 it.currentPosition > 1_000L && it.videoSize.width > 0
@@ -143,20 +145,20 @@ class TvPlayerProofTest {
         compose.onNodeWithTag(TV_PLAYER_CONTROLS_TAG).assertDoesNotExist()
         screenshot("03-playing-clean")
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { !it.playWhenReady }
         compose.onNodeWithContentDescription("Play").assertExists()
         screenshot("04-paused")
         pause()
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.isPlaying }
         pause()
 
         val player = factory.current()
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.onNodeWithTag(TV_PLAYER_CONTROLS_TAG).assertDoesNotExist()
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(10_000) { compose.runOnIdle { playing == null } }
         compose.onNodeWithContentDescription("Play $FIXTURE_TITLE").assertIsFocused()
         compose.runOnIdle {
@@ -171,8 +173,8 @@ class TvPlayerProofTest {
     fun dpadSkippingAndBackWalkTheOverlayStack() {
         val factory = mountFilesWithPlayer()
         compose.onNodeWithContentDescription("Open Documents").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) {
             it.playbackState == Player.STATE_READY && it.isPlaying && factory.renderedFrame &&
                 it.currentPosition > 1_000L
@@ -182,8 +184,8 @@ class TvPlayerProofTest {
         screenshot("10-playing-clean")
 
         val before = compose.runOnIdle { factory.current().currentPosition }
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.onNodeWithTag(TV_PLAYER_CONTROLS_TAG).assertExists()
         val skipped = compose.runOnIdle { factory.current().currentPosition }
         assertTrue("Two taps skip 20 s from ${before / 1_000L} s", skipped >= before + 20_000L - 1_000L)
@@ -192,7 +194,7 @@ class TvPlayerProofTest {
         pause()
 
         val beforeRewind = compose.runOnIdle { factory.current().currentPosition }
-        press(KeyEvent.KEYCODE_MEDIA_REWIND)
+        compose.pressKey(KeyEvent.KEYCODE_MEDIA_REWIND)
         val rewound = compose.runOnIdle { factory.current().currentPosition }
         assertTrue("Rewind skips back 10 s", rewound <= beforeRewind - 10_000L + 1_000L)
         awaitPlayer(factory) { it.isPlaying }
@@ -208,7 +210,7 @@ class TvPlayerProofTest {
         screenshot("13-held-forward")
         pause()
 
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.onNodeWithTag(TV_PLAYER_CONTROLS_TAG).assertDoesNotExist()
         compose.onNodeWithTag(TV_PLAYER_TAG).assertIsFocused()
         awaitPlayer(factory) { it.isPlaying }
@@ -216,12 +218,12 @@ class TvPlayerProofTest {
         screenshot("15-controls-dismissed")
         pause()
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { !it.playWhenReady }
         compose.onNodeWithContentDescription("Play").assertExists()
         screenshot("16-paused-controls")
         pause()
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.onNodeWithTag(TV_PLAYER_CONTROLS_TAG).assertDoesNotExist()
         elapse(STEP_PAUSE_MILLIS)
         compose.runOnIdle {
@@ -231,7 +233,7 @@ class TvPlayerProofTest {
         screenshot("17-paused-clean")
 
         val player = factory.current()
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(10_000) { compose.runOnIdle { playing == null } }
         compose.onNodeWithContentDescription("Play $FIXTURE_TITLE").assertIsFocused()
         compose.runOnIdle { assertTrue(factory.released(player)) }
@@ -244,9 +246,9 @@ class TvPlayerProofTest {
         val server = ProofPositionServer(startFromSeconds = SAVED_SECONDS)
         val factory = mountFilesWithResume(server)
         compose.onNodeWithContentDescription("Open Documents").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.isPlaying && factory.renderedFrame && it.currentPosition >= SAVED_SECONDS * 1_000L }
         compose.onAllNodesWithText(RESUME_PREFIX, substring = true).assertCountEquals(0)
         compose.onNodeWithTag(TV_PLAYER_TAG).assertIsFocused()
@@ -263,7 +265,7 @@ class TvPlayerProofTest {
         screenshot("21-back-on-files-row")
         pause()
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.isPlaying && it.currentPosition >= (exit * 1_000L).toLong() - 1_000L }
         compose.onAllNodesWithText(RESUME_PREFIX, substring = true).assertCountEquals(0)
         screenshot("22-resumed-from-the-exit-write")
@@ -277,8 +279,8 @@ class TvPlayerProofTest {
         val server = ProofPositionServer(startFromSeconds = NEAR_END_SAVED_SECONDS)
         val factory = mountFilesWithResume(server)
         compose.onNodeWithContentDescription("Open Documents").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.isPlaying && factory.renderedFrame }
         compose.onAllNodesWithText(RESUME_PREFIX, substring = true).assertCountEquals(0)
         compose.runOnIdle {
@@ -294,7 +296,7 @@ class TvPlayerProofTest {
         screenshot("92-finished-back-on-the-row")
         pause()
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.isPlaying && factory.renderedFrame }
         compose.onAllNodesWithText(RESUME_PREFIX, substring = true).assertCountEquals(0)
         compose.runOnIdle { assertTrue("Plays from the start", factory.current().currentPosition < 10_000L) }
@@ -310,8 +312,8 @@ class TvPlayerProofTest {
         val server = ProofPositionServer(startFromSeconds = SAVED_SECONDS)
         val factory = mountFilesWithResume(server, localSource(checkNotNull(fixture)), PlaybackMediaType.AUDIO)
         compose.onNodeWithContentDescription("Open Documents").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.isPlaying && it.currentPosition >= SAVED_SECONDS * 1_000L }
         compose.onAllNodesWithText(RESUME_PREFIX, substring = true).assertCountEquals(0)
         compose.runOnIdle {
@@ -365,27 +367,27 @@ class TvPlayerProofTest {
                 it.currentTracks.playbackSubtitleTracks().size == 3
         }
         elapse(BOARD_PLAY_MILLIS)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { !it.playWhenReady }
 
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.onNodeWithContentDescription(SUBTITLES, substring = true).assertIsSelected()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("In this file").fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasText("English") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         awaitPlayer(factory) { selectedSubtitleLanguage(it) == "en" }
         elapse(DIALOG_EXIT_MILLIS)
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("In this file").fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasText("Size and timing") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Text size").fetchSemanticsNodes().isNotEmpty() }
         elapse(DIALOG_EXIT_MILLIS)
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        repeat(BOARD_OFFSET_STEPS) { press(KeyEvent.KEYCODE_DPAD_CENTER) }
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+        repeat(BOARD_OFFSET_STEPS) { compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER) }
         compose.onNodeWithText("+0.5 s").assertExists()
         compose.onNodeWithContentDescription("Later by 0.1 seconds").assertIsFocused()
         compose.runOnIdle { factory.current().play() }
@@ -397,62 +399,62 @@ class TvPlayerProofTest {
         compose.onNodeWithContentDescription("Later by 0.1 seconds").assertIsFocused()
         screenshot("androidtv-st-p7-timing")
 
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Medium · +0.5 s").fetchSemanticsNodes().isNotEmpty() }
         elapse(DIALOG_EXIT_MILLIS)
         compose.onNode(hasText("Size and timing") and hasClickAction()).assertIsFocused()
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("In this file").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithContentDescription(SUBTITLES, substring = true).assertIsSelected()
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Medium · +0.5 s").fetchSemanticsNodes().isNotEmpty() }
         elapse(DIALOG_EXIT_MILLIS)
         compose.onNode(hasText("English") and hasClickAction()).assertIsFocused()
         screenshot("androidtv-rde2-09-subtitles")
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("In this file").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithContentDescription(SUBTITLES, substring = true).assertIsSelected()
 
-        press(KeyEvent.KEYCODE_DPAD_LEFT)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("AAC · stereo").fetchSemanticsNodes().isNotEmpty() }
         elapse(DIALOG_EXIT_MILLIS)
         screenshot("androidtv-st-p5-audio")
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { selectedAudioLanguage(it) == "tr" }
         elapse(DIALOG_EXIT_MILLIS)
         compose.onNodeWithContentDescription("Audio: Turkish").assertIsSelected()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("AAC · stereo").fetchSemanticsNodes().isNotEmpty() }
-        press(KeyEvent.KEYCODE_DPAD_UP)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_UP)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { selectedAudioLanguage(it) == "en" }
         elapse(DIALOG_EXIT_MILLIS)
 
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.onNodeWithContentDescription(SPEED, substring = true).assertIsSelected()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Speed").fetchSemanticsNodes().isNotEmpty() }
         elapse(DIALOG_EXIT_MILLIS)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.playbackParameters.speed == 1.25f }
         compose.onNodeWithContentDescription("Faster, 1.5×").assertIsFocused()
         screenshot("androidtv-st-p6-speed")
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Speed").fetchSemanticsNodes().isEmpty() }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Speed").fetchSemanticsNodes().isNotEmpty() }
-        press(KeyEvent.KEYCODE_DPAD_LEFT)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.playbackParameters.speed == 1f }
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Speed").fetchSemanticsNodes().isEmpty() }
 
-        press(KeyEvent.KEYCODE_DPAD_UP)
-        press(KeyEvent.KEYCODE_DPAD_UP)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_UP)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_UP)
         compose.onNodeWithContentDescription("Play").assertIsSelected()
         elapse(TV_PLAYER_CONTROLS_HIDE_DELAY_MILLIS + DIALOG_EXIT_MILLIS)
         compose.onNodeWithTag(TV_PLAYER_CONTROLS_TAG).assertExists()
@@ -573,7 +575,7 @@ class TvPlayerProofTest {
             }
         }
         captureFocused("Connection lost", "Try again", "failure-01-connection-lost")
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.onNodeWithText("Go back").assertIsFocused()
         screenshot("failure-02-connection-lost-go-back")
 
@@ -625,46 +627,46 @@ class TvPlayerProofTest {
     fun audioSubtitlesAndSpeedSheetsJoinTheBackStack() {
         val factory = mountFilesWithPlayer(SubtitleStartupPolicy(showSubtitles = true, autoSelectSubtitles = true))
         compose.onNodeWithContentDescription("Open Documents").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) {
             it.isPlaying && factory.renderedFrame && it.currentPosition > 1_000L &&
                 it.currentTracks.playbackAudioTracks().size == 2 && selectedSubtitle(it) != null
         }
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(SUBTITLE_CUES_TAG).fetchSemanticsNodes().isNotEmpty() }
         screenshot("30-subtitles-automatic")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { !it.playWhenReady }
 
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithContentDescription(AUDIO, substring = true).assertIsSelected()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty() }
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         screenshot("32-audio-sheet")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { selectedAudioLanguage(it) == "de" }
         compose.waitUntil(10_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithContentDescription(AUDIO, substring = true).assertIsSelected()
 
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.onNodeWithContentDescription(SUBTITLES, substring = true).assertIsSelected()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Off").fetchSemanticsNodes().isNotEmpty() }
-        press(KeyEvent.KEYCODE_DPAD_UP)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_UP)
         screenshot("34-subtitles-sheet")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { C.TRACK_TYPE_TEXT in it.trackSelectionParameters.disabledTrackTypes }
         compose.waitUntil(10_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag(SUBTITLE_CUES_TAG).assertDoesNotExist()
         compose.onNodeWithContentDescription("$SUBTITLES Off").assertIsSelected()
 
-        press(KeyEvent.KEYCODE_DPAD_UP)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_UP)
         awaitPlayer(factory) { !it.playWhenReady }
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.runOnIdle { assertFalse("A skip keeps the pause", factory.current().playWhenReady) }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.isPlaying }
         elapse(STEP_PAUSE_MILLIS)
         compose.runOnIdle {
@@ -673,33 +675,33 @@ class TvPlayerProofTest {
             assertEquals("de", selectedAudioLanguage(factory.current()))
         }
         compose.onNodeWithTag(SUBTITLE_CUES_TAG).assertDoesNotExist()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { !it.playWhenReady }
 
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.onNodeWithContentDescription(SPEED, substring = true).assertIsSelected()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty() }
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(10_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag(TV_PLAYER_CONTROLS_TAG).assertExists()
         compose.onNodeWithContentDescription(SPEED, substring = true).assertIsSelected()
         compose.runOnIdle { assertNotNull("Still in playback", playing) }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty() }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.playbackParameters.speed == 1.25f }
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(10_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithContentDescription("$SPEED 1.25×").assertIsSelected()
 
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.onNodeWithTag(TV_PLAYER_CONTROLS_TAG).assertDoesNotExist()
         compose.runOnIdle { assertNotNull(playing) }
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(10_000) { compose.runOnIdle { playing == null } }
         compose.onNodeWithContentDescription("Play $FIXTURE_TITLE").assertIsFocused()
     }
@@ -740,7 +742,7 @@ class TvPlayerProofTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText(NO_CAPTIONS).fetchSemanticsNodes().isNotEmpty() }
         elapse(DIALOG_EXIT_MILLIS)
         screenshot("androidtv-650-no-captions")
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
 
         compose.runOnIdle { content = PlaybackContent.Ready(missingSidecar) }
         awaitPlayer(factory) {
@@ -798,17 +800,17 @@ class TvPlayerProofTest {
             it.isPlaying && factory.renderedFrame && it.currentTracks.playbackAudioTracks().size == 2 &&
                 selectedAudioLanguage(it) == "en"
         }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { !it.playWhenReady }
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithContentDescription(AUDIO, substring = true).assertIsSelected()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty() }
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         elapse(DIALOG_EXIT_MILLIS)
         screenshot("720-01-audio-sheet")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
 
         compose.waitUntil(30_000) { compose.onAllNodesWithText(AUDIO_FAILED).fetchSemanticsNodes().isNotEmpty() }
         compose.waitUntil(30_000) {
@@ -821,8 +823,8 @@ class TvPlayerProofTest {
         screenshot("720-02-audio-restored")
         compose.runOnIdle { assertNull("Playback kept going", failure) }
 
-        press(KeyEvent.KEYCODE_DPAD_UP)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_UP)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.isPlaying && selectedAudioLanguage(it) == "en" }
         val resumedAt = compose.runOnIdle { factory.current().currentPosition }
         elapse(BOARD_PLAY_MILLIS)
@@ -832,18 +834,20 @@ class TvPlayerProofTest {
     }
 
     private fun openSubtitlesSheet() {
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) {
             compose.onAllNodes(hasContentDescription(SUBTITLES, substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         val subtitlesChip = hasContentDescription(SUBTITLES, substring = true) and isSelected()
         repeat(CHIP_ROW_MAX) {
-            if (compose.onAllNodes(subtitlesChip).fetchSemanticsNodes().isEmpty()) press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            if (compose.onAllNodes(subtitlesChip).fetchSemanticsNodes().isEmpty()) {
+                compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+            }
         }
         compose.onNode(subtitlesChip).assertExists()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
     }
 
     private fun foundSubtitle(path: String): PlaybackSubtitle {
@@ -875,8 +879,8 @@ class TvPlayerProofTest {
                 SubtitleStartupPolicy(showSubtitles = true, autoSelectSubtitles = true),
                 localSource(requireNotNull(fixture)),
             )
-            press(KeyEvent.KEYCODE_DPAD_DOWN)
-            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+            compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
             awaitPlayer(factory) {
                 it.isPlaying && factory.renderedFrame && it.currentPosition > 1_000L &&
                     it.currentTracks.playbackSubtitleTracks().size == 2 && selectedSubtitle(it) != null
@@ -896,17 +900,17 @@ class TvPlayerProofTest {
     @Test
     fun hideSubtitlesLeavesNoSubtitlesChip() {
         val factory = mountFilesWithPlayer(SubtitleStartupPolicy(showSubtitles = false, autoSelectSubtitles = true))
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) {
             it.isPlaying && factory.renderedFrame && it.currentPosition > 1_000L &&
                 it.currentTracks.playbackAudioTracks().size == 2
         }
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithContentDescription(AUDIO, substring = true).assertIsSelected()
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.onNodeWithContentDescription(SPEED, substring = true).assertIsSelected()
         compose.onNodeWithContentDescription(SUBTITLES, substring = true).assertDoesNotExist()
         compose.onNodeWithTag(SUBTITLE_CUES_TAG).assertDoesNotExist()
@@ -930,10 +934,10 @@ class TvPlayerProofTest {
         val conversionStarts = AtomicInteger()
         val factory = mountFilesWithSessionRoute(conversionStarts)
         compose.onNodeWithContentDescription("Open Documents").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithContentDescription("Play $CONVERTING_TITLE").assertIsFocused()
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(15_000) {
             compose.onAllNodesWithTag(TV_CONVERSION_PROGRESS_TAG).fetchSemanticsNodes().isNotEmpty()
         }
@@ -979,16 +983,16 @@ class TvPlayerProofTest {
         leavePlayback()
         compose.waitUntil(5_000) { activeSessions().isEmpty() }
 
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithContentDescription("Play $OFFLINE_TITLE").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("Check your internet connection.").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Try again").assertIsFocused()
         screenshot("58-network-error")
         pause()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.isPlaying && factory.renderedFrame && it.currentPosition > 1_000L }
         screenshot("59-retried-playing")
         leavePlayback()
@@ -1141,8 +1145,8 @@ class TvPlayerProofTest {
     private var controller by mutableStateOf<PlaybackController?>(null)
 
     private fun leavePlayback() {
-        press(KeyEvent.KEYCODE_BACK)
-        if (compose.runOnIdle { controller != null }) press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
+        if (compose.runOnIdle { controller != null }) compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(10_000) { compose.runOnIdle { controller == null } }
     }
 
@@ -1316,11 +1320,6 @@ class TvPlayerProofTest {
         return factory
     }
 
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
-    }
-
     private fun hold(keyCode: Int, millis: Long) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val downAt = SystemClock.uptimeMillis()
@@ -1386,21 +1385,8 @@ class TvPlayerProofTest {
         createdAt = "2026-09-30T10:00:00Z",
     )
 
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-player-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-player-proof-${runId()}"), label)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.player.runId")))
     private val arguments get() = InstrumentationRegistry.getArguments()

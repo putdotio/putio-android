@@ -1,7 +1,5 @@
 package io.putdotio.android.tv
 
-import android.content.Context
-import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -35,7 +33,6 @@ import io.putdotio.sdk.errors.PutioRequestData
 import io.putdotio.sdk.files.FileDeleteResult
 import io.putdotio.sdk.files.PutioFileType
 import io.putdotio.sdk.files.PutioFolderType
-import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -54,7 +51,6 @@ import org.junit.runners.model.Statement
 @RunWith(AndroidJUnit4::class)
 class TvFilesProofTest {
     private val arguments = InstrumentationRegistry.getArguments()
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val compose = createAndroidComposeRule<TvProofActivity>()
     private val optIn = TestRule { base, _ ->
         object : Statement() {
@@ -90,7 +86,7 @@ class TvFilesProofTest {
         val renamed = listed.items.map { if (it.id.value == BLUE_LIGHTS_ID) it.copy(name = LONG_NAME) else it }
         mount(listings + (root to listed.copy(items = renamed)))
         compose.waitUntil(5_000) { isFocused("Open $BBB") }
-        repeat(BLUE_LIGHTS_INDEX) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(BLUE_LIGHTS_INDEX) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused("Play $LONG_NAME") }
         waitForText("English, English · SDH")
         screenshot("tv-files-long-name")
@@ -99,9 +95,9 @@ class TvFilesProofTest {
     @Test
     fun folder() {
         mount()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { isFocused(SUBTITLES) }
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.waitUntil(5_000) { isFocused("Play $BBB_VIDEO") }
         waitForText("English · 1 file")
         screenshot("androidtv-rde2-05-folder")
@@ -111,8 +107,8 @@ class TvFilesProofTest {
     fun sort() {
         mount()
         focusBlueLights()
-        repeat(BLUE_LIGHTS_INDEX + 1) { press(KeyEvent.KEYCODE_DPAD_UP) }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        repeat(BLUE_LIGHTS_INDEX + 1) { compose.pressKey(KeyEvent.KEYCODE_DPAD_UP, STEP_MILLIS) }
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         waitForText("Sort by")
         screenshot("androidtv-st-d1-sort")
     }
@@ -141,7 +137,7 @@ class TvFilesProofTest {
             ),
         )
         compose.waitUntil(5_000) { isFocused("Open $EMPTY") }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText("Refresh").fetchSemanticsNodes().any(::focused)
         }
@@ -198,7 +194,7 @@ class TvFilesProofTest {
     fun fileActions() {
         mount()
         focusBbbVideo()
-        press(KeyEvent.KEYCODE_MENU)
+        compose.pressKey(KeyEvent.KEYCODE_MENU)
         waitForText("Pin to Home")
         screenshot("androidtv-rde2-06-file-actions")
     }
@@ -233,15 +229,15 @@ class TvFilesProofTest {
             },
         )
         compose.waitUntil(5_000) { isFocused("Open $BBB") }
-        repeat(NOTES_INDEX) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(NOTES_INDEX) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused(NOTES) }
-        press(KeyEvent.KEYCODE_MENU)
+        compose.pressKey(KeyEvent.KEYCODE_MENU)
         waitForText("Pin to Home")
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         waitForText("Moved to trash")
         compose.waitUntil(5_000) { isFocused("Open $BBB") }
-        repeat(BLUE_LIGHTS_INDEX) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(BLUE_LIGHTS_INDEX) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused("Play $BLUE_LIGHTS") }
         waitForText("English, English · SDH")
         screenshot("androidtv-st-t3-moved")
@@ -252,13 +248,13 @@ class TvFilesProofTest {
         mount(listings(), trashEnabled = false)
         compose.waitUntil(5_000) { isFocused("Open $BBB") }
         focusBbbVideo()
-        press(KeyEvent.KEYCODE_MENU)
+        compose.pressKey(KeyEvent.KEYCODE_MENU)
         waitForText("Delete permanently")
         chooseInSheet("Delete permanently")
         waitForText("Delete 1 item permanently?")
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Cancel").fetchSemanticsNodes().any(::focused) }
         screenshot("androidtv-st-t4-delete")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { isFocused("Play $BBB_VIDEO") }
     }
 
@@ -267,7 +263,7 @@ class TvFilesProofTest {
         mount(listings(), streamUrls = FilesStreamUrls { FilesStreamUrlResult.Ready(UNINSTALLED_VLC_URL) })
         compose.waitUntil(5_000) { isFocused("Open $BBB") }
         focusBbbVideo()
-        press(KeyEvent.KEYCODE_MENU)
+        compose.pressKey(KeyEvent.KEYCODE_MENU)
         waitForText("Open in VLC")
         chooseInSheet("Open in VLC")
         waitForText("VLC isn’t installed")
@@ -275,9 +271,9 @@ class TvFilesProofTest {
     }
 
     private fun focusBbbVideo() {
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { isFocused(SUBTITLES) }
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.waitUntil(5_000) { isFocused("Play $BBB_VIDEO") }
         waitForText("English · 1 file")
     }
@@ -285,11 +281,11 @@ class TvFilesProofTest {
     private fun chooseInSheet(label: String) {
         repeat(SHEET_ROWS) {
             if (!compose.onAllNodesWithText(label).fetchSemanticsNodes().any(::focused)) {
-                press(KeyEvent.KEYCODE_DPAD_DOWN)
+                compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
             }
         }
         compose.waitUntil(5_000) { compose.onAllNodesWithText(label).fetchSemanticsNodes().any(::focused) }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER, STEP_MILLIS)
     }
 
     private fun notFound(): PutioFailure = PutioFailure.ApiRejected(
@@ -306,7 +302,7 @@ class TvFilesProofTest {
     )
 
     private fun focusBlueLights() {
-        repeat(BLUE_LIGHTS_INDEX) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(BLUE_LIGHTS_INDEX) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused("Play $BLUE_LIGHTS") }
     }
 
@@ -415,28 +411,8 @@ class TvFilesProofTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
-        Thread.sleep(STEP_MILLIS)
-    }
-
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        Thread.sleep(SETTLE_MILLIS)
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-files-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-files-proof-${runId()}"), label, SETTLE_MILLIS)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.files.runId")))
 

@@ -183,7 +183,7 @@ internal fun SemanticsNodeInteractionsProvider.onTvTab(label: String) =
 
 internal fun ComposeTestRule.openTvTab(label: String) {
     focusTvTab(label)
-    pressDpad(KeyEvent.KEYCODE_DPAD_DOWN)
+    pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
 }
 
 internal fun ComposeTestRule.focusTvTab(label: String) {
@@ -191,13 +191,13 @@ internal fun ComposeTestRule.focusTvTab(label: String) {
     var climbs = 0
     while (tvTabs().none { it.focused }) {
         check(climbs++ < MAX_TAB_BAR_CLIMB) { "No tab took focus after $MAX_TAB_BAR_CLIMB Up presses" }
-        pressDpad(KeyEvent.KEYCODE_DPAD_UP)
+        pressKey(KeyEvent.KEYCODE_DPAD_UP)
     }
     val tabs = tvTabs()
     val from = tabs.indexOfFirst { it.focused }
     val to = tabs.indexOfFirst { it.label == label }
     check(to >= 0) { "No $label tab in ${tabs.map { it.label }}" }
-    repeat(abs(to - from)) { pressDpad(if (to > from) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT) }
+    repeat(abs(to - from)) { pressKey(if (to > from) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT) }
     onTvTab(label).assertIsFocused()
 }
 
@@ -213,9 +213,10 @@ private fun ComposeTestRule.tvTabs() =
             )
         }
 
-private fun ComposeTestRule.pressDpad(keyCode: Int) {
+internal fun ComposeTestRule.pressKey(keyCode: Int, settleMillis: Long = 0L) {
     InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
     waitForIdle()
+    Thread.sleep(settleMillis)
 }
 
 private const val MAX_TAB_BAR_CLIMB = 30

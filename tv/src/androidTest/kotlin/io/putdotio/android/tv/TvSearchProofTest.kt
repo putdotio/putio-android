@@ -1,7 +1,5 @@
 package io.putdotio.android.tv
 
-import android.content.Context
-import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -27,7 +25,6 @@ import io.putdotio.android.files.FilesSubtitleLanguages
 import io.putdotio.android.files.FilesSubtitles
 import io.putdotio.android.search.SearchTerm
 import io.putdotio.sdk.files.PutioFileType
-import java.io.File
 import java.util.UUID
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -41,7 +38,6 @@ import org.junit.runners.model.Statement
 @RunWith(AndroidJUnit4::class)
 class TvSearchProofTest {
     private val arguments = InstrumentationRegistry.getArguments()
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val compose = createAndroidComposeRule<TvProofActivity>()
     private val optIn = TestRule { base, _ ->
         object : Statement() {
@@ -66,7 +62,7 @@ class TvSearchProofTest {
         mount(tideResults())
         type("tide")
         compose.waitUntil(5_000) { hasDescription("Play $BBB_VIDEO") }
-        repeat(BBB_VIDEO_DOWNS) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(BBB_VIDEO_DOWNS) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused("Play $BBB_VIDEO") }
         waitForText("English · 1 file")
         screenshot("androidtv-rde2-10-search")
@@ -84,7 +80,7 @@ class TvSearchProofTest {
     @Test
     fun settings() {
         mount(tideResults())
-        press(KeyEvent.KEYCODE_MENU)
+        compose.pressKey(KeyEvent.KEYCODE_MENU)
         waitForText("Search settings")
         screenshot("search-settings")
     }
@@ -93,7 +89,7 @@ class TvSearchProofTest {
     fun recentSearches() {
         mount(tideResults(), recent = listOf("tide", "northbound", "paper satellites"))
         compose.waitUntil(5_000) { hasDescription("Search again for northbound") }
-        repeat(2) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(2) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused("Search again for tide") }
         screenshot("search-recent")
     }
@@ -103,9 +99,9 @@ class TvSearchProofTest {
         mount(tideResults())
         type("tide")
         compose.waitUntil(5_000) { hasDescription("Play $BBB_VIDEO") }
-        repeat(BBB_VIDEO_DOWNS) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(BBB_VIDEO_DOWNS) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.waitUntil(5_000) { isFocused("Play $BBB_VIDEO") }
-        press(KeyEvent.KEYCODE_MENU)
+        compose.pressKey(KeyEvent.KEYCODE_MENU)
         waitForText("Pin to Home")
         screenshot("search-item-actions")
     }
@@ -171,28 +167,8 @@ class TvSearchProofTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
-        Thread.sleep(STEP_MILLIS)
-    }
-
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        Thread.sleep(SETTLE_MILLIS)
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-search-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-search-proof-${runId()}"), label, SETTLE_MILLIS)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.search.runId")))
 

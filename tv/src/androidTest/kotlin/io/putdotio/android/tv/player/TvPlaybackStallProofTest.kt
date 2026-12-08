@@ -1,7 +1,6 @@
 package io.putdotio.android.tv.player
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.net.Uri
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -26,6 +25,9 @@ import io.putdotio.android.playback.StallingDataSourceFactory
 import io.putdotio.android.playback.playbackExoPlayer
 import io.putdotio.android.playback.playbackState
 import io.putdotio.android.tv.TvProofActivity
+import io.putdotio.android.tv.captureProof
+import io.putdotio.android.tv.pressKey
+import io.putdotio.android.tv.proofDirectory
 import io.putdotio.sdk.files.PlaybackSource
 import io.putdotio.sdk.files.PlaybackSourceKind
 import io.putdotio.sdk.files.PlaybackSubtitles
@@ -112,14 +114,14 @@ class TvPlaybackStallProofTest {
         screenshot("stall-03-playback-stalled")
         compose.waitUntil(10_000) { compose.onAllNodesWithText(STALLED).fetchSemanticsNodes().isNotEmpty() }
         awaitFocused(TRY_AGAIN)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         awaitFocused(GO_BACK)
         advance(FOCUS_SETTLE_MILLIS)
         screenshot("stall-04-go-back")
-        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_LEFT)
         awaitFocused(TRY_AGAIN)
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         gate.release()
         compose.mainClock.autoAdvance = true
         awaitPlayer({ player }) { it.isPlaying }
@@ -173,26 +175,8 @@ class TvPlaybackStallProofTest {
         compose.onNodeWithText(text).assertIsFocused()
     }
 
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
-    }
-
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-stall-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-stall-proof-${runId()}"), label)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString(RUN_ID)))
     private val arguments get() = InstrumentationRegistry.getArguments()

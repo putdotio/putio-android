@@ -1,6 +1,5 @@
 package io.putdotio.android.tv
 
-import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,7 +11,6 @@ import io.putdotio.android.files.PINNED_FILES_KEY
 import io.putdotio.android.tv.auth.TvAuthRuntime
 import io.putdotio.android.tv.auth.TvAuthState
 import io.putdotio.sdk.config.AppConfigUpdate
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -71,7 +69,7 @@ class TvPinsLiveProofTest {
 
             ActivityScenario.launch(MainActivity::class.java).use {
                 Thread.sleep(HOME_SETTLE_MILLIS)
-                screenshot(checkNotNull(runId))
+                saveProofScreenshot(proofDirectory("tv-pins-live-${checkNotNull(runId)}"), "home-live-pinned")
             }
         } finally {
             scope.cancel()
@@ -88,20 +86,6 @@ class TvPinsLiveProofTest {
 
     private fun report(key: String, value: String) {
         instrumentation.sendStatus(0, Bundle().apply { putString("putio.tv.pins.$key", value) })
-    }
-
-    private fun screenshot(runId: String) {
-        val context = instrumentation.targetContext
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-pins-live-$runId")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "home-live-pinned.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
     }
 
     private companion object {

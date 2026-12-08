@@ -1,7 +1,6 @@
 package io.putdotio.android.tv.player
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.net.Uri
 import android.view.KeyEvent
 import androidx.compose.runtime.getValue
@@ -29,6 +28,9 @@ import io.putdotio.android.playback.PlaybackResolution
 import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.settings.StreamingMethod
 import io.putdotio.android.tv.TvProofActivity
+import io.putdotio.android.tv.captureProof
+import io.putdotio.android.tv.pressKey
+import io.putdotio.android.tv.proofDirectory
 import io.putdotio.sdk.files.PlaybackSource
 import io.putdotio.sdk.files.PlaybackSourceKind
 import io.putdotio.sdk.files.PlaybackSubtitles
@@ -99,16 +101,16 @@ class TvSwitchToConvertedProofTest {
                 first.readyKind() == PlaybackSourceKind.ORIGINAL && factory.playing(atLeastMillis = SWITCH_AT_MILLIS)
             }
         }
-        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
-        repeat(MAX_CHIP_STEPS) { if (!streamChipFocused()) press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        repeat(3) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(MAX_CHIP_STEPS) { if (!streamChipFocused()) compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT) }
         assertTrue("The Stream chip takes focus", streamChipFocused())
         screenshot("01-stream-chip")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(CONVERTED).fetchSemanticsNodes().isNotEmpty() }
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         screenshot("02-stream-sheet")
         val switchedAt = compose.runOnIdle { factory.players.last().currentPosition }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
 
         compose.waitUntil(30_000) {
             compose.runOnIdle {
@@ -140,16 +142,16 @@ class TvSwitchToConvertedProofTest {
         compose.runOnIdle { assertEquals(listOf(false, true, false), asked) }
 
         compose.waitUntil(30_000) { compose.runOnIdle { factory.playing(atLeastMillis = SWITCH_AT_MILLIS) } }
-        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
-        repeat(MAX_CHIP_STEPS) { if (!chipFocused(CONVERTED_CHIP)) press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        repeat(3) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(MAX_CHIP_STEPS) { if (!chipFocused(CONVERTED_CHIP)) compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT) }
         assertTrue("The Stream chip reads Converted", chipFocused(CONVERTED_CHIP))
         screenshot("05-converted-chip")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(ORIGINAL).fetchSemanticsNodes().isNotEmpty() }
-        press(KeyEvent.KEYCODE_DPAD_UP)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_UP)
         screenshot("06-converted-sheet")
         val backAt = compose.runOnIdle { factory.players.last().currentPosition }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
 
         compose.waitUntil(30_000) {
             compose.runOnIdle {
@@ -174,13 +176,6 @@ class TvSwitchToConvertedProofTest {
     private fun chipFocused(description: String): Boolean =
         compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes()
             .any { it.config.getOrNull(SemanticsProperties.Selected) == true }
-
-    private fun press(vararg keys: Int) {
-        keys.forEach {
-            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(it)
-            compose.waitForIdle()
-        }
-    }
 
     private inner class LocalFixtures : PlaybackRepository {
         override suspend fun resolve(
@@ -225,21 +220,8 @@ class TvSwitchToConvertedProofTest {
     private fun PlaybackController.readyKind(): PlaybackSourceKind? =
         (state.value.content as? PlaybackContent.Ready)?.source?.kind
 
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-switch-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-switch-proof-${runId()}"), label)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.switch.runId")))
     private val arguments get() = InstrumentationRegistry.getArguments()

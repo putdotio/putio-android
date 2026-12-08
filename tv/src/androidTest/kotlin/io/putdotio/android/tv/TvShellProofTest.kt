@@ -1,7 +1,5 @@
 package io.putdotio.android.tv
 
-import android.content.Context
-import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -21,7 +19,6 @@ import io.putdotio.android.history.HistoryItem
 import io.putdotio.android.history.HistoryTransferId
 import io.putdotio.android.tv.auth.TvAccount
 import io.putdotio.sdk.files.PutioFileType
-import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -38,7 +35,6 @@ import org.junit.runners.model.Statement
 @RunWith(AndroidJUnit4::class)
 class TvShellProofTest {
     private val arguments = InstrumentationRegistry.getArguments()
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val compose = createAndroidComposeRule<TvProofActivity>()
     private val optIn = TestRule { base, _ ->
         object : Statement() {
@@ -76,7 +72,7 @@ class TvShellProofTest {
     fun folder() {
         mount(tab = "Files")
         compose.waitUntil(5_000) { isFocused("Open $FOLDER") }
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { isFocused(SUBTITLES) }
         screenshot("androidtv-rde2-05-folder")
     }
@@ -148,28 +144,8 @@ class TvShellProofTest {
     private fun isFocused(label: String) = compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes()
         .any { it.config.getOrNull(SemanticsProperties.Focused) == true }
 
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
-        Thread.sleep(STEP_MILLIS)
-    }
-
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        Thread.sleep(STEP_MILLIS)
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-shell-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-shell-proof-${runId()}"), label, STEP_MILLIS)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.shell.runId")))
 

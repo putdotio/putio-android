@@ -1,7 +1,6 @@
 package io.putdotio.android.tv.player
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.media3.common.Player
@@ -22,6 +21,8 @@ import io.putdotio.android.playback.PlaybackState
 import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.tv.TvProofActivity
 import io.putdotio.android.tv.answerResumePrompts
+import io.putdotio.android.tv.captureProof
+import io.putdotio.android.tv.proofDirectory
 import io.putdotio.sdk.files.PlaybackSource
 import io.putdotio.sdk.files.PlaybackSourceKind
 import io.putdotio.sdk.files.PlaybackSubtitles
@@ -142,21 +143,8 @@ class TvOriginalFallbackProofTest {
 
     private fun PlaybackState.readyKind(): PlaybackSourceKind? = (content as? PlaybackContent.Ready)?.source?.kind
 
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-fallback-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-fallback-proof-${runId()}"), label)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.fallback.runId")))
     private val arguments get() = InstrumentationRegistry.getArguments()

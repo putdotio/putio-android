@@ -1,7 +1,6 @@
 package io.putdotio.android.tv
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
@@ -99,7 +98,7 @@ class TvAutoplayProofTest {
         compose.waitUntil(5_000) { isFocused("Play $FIRST") }
         screenshot("01-first-row-focused")
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(TV_PLAYER_TAG).fetchSemanticsNodes().isNotEmpty() }
         Thread.sleep(PLAY_MILLIS)
         screenshot("02-first-playing")
@@ -119,13 +118,13 @@ class TvAutoplayProofTest {
         Thread.sleep(PLAY_MILLIS)
         screenshot("04-next-resumed")
 
-        press(KeyEvent.KEYCODE_BACK)
-        if (compose.runOnIdle { session.playback.value != null }) press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK, STEP_MILLIS)
+        if (compose.runOnIdle { session.playback.value != null }) compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(5_000) { compose.runOnIdle { session.playback.value == null } }
         compose.waitUntil(10_000) { isFocused("Play $SECOND") }
         screenshot("05-back-on-the-autoplayed-row")
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(TV_PLAYER_TAG).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(0, compose.onAllNodesWithText(RESUME_PREFIX, substring = true).fetchSemanticsNodes().size)
         Thread.sleep(PLAY_MILLIS)
@@ -141,7 +140,7 @@ class TvAutoplayProofTest {
         val session = mount(autoplay = false)
         compose.waitUntil(5_000) { isFocused("Play $FIRST") }
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(TV_PLAYER_TAG).fetchSemanticsNodes().isNotEmpty() }
         Thread.sleep(PLAY_MILLIS)
         screenshot("off-01-first-playing")
@@ -276,12 +275,6 @@ class TvAutoplayProofTest {
     private fun isFocused(label: String) = compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes()
         .any { it.config.getOrNull(SemanticsProperties.Focused) == true }
 
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
-        Thread.sleep(STEP_MILLIS)
-    }
-
     private fun localSource(): PlaybackSource {
         val pushed = requireNotNull(arguments.getString("putio.tv.autoplay.fixture"))
         val file = File(requireNotNull(context.getExternalFilesDir(null)), "tv-autoplay-fixture.mp4")
@@ -300,21 +293,8 @@ class TvAutoplayProofTest {
         )
     }
 
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-autoplay-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-autoplay-proof-${runId()}"), label)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.autoplay.runId")))
     private val arguments get() = InstrumentationRegistry.getArguments()

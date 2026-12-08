@@ -1,7 +1,6 @@
 package io.putdotio.android.tv
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
@@ -66,7 +65,7 @@ class TvExternalOpenProofTest {
         val session = mount()
 
         compose.onNodeWithContentDescription("Open Movies").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { hasContentDescription("Play Old clip.mp4") }
         screenshot("01-files-prior-location")
 
@@ -76,33 +75,33 @@ class TvExternalOpenProofTest {
 
         focus("Play $VIDEO")
         screenshot("02-search-results")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(TV_PLAYER_TAG).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(0, compose.onAllNodesWithText(RESUME_PREFIX, substring = true).fetchSemanticsNodes().size)
         Thread.sleep(PLAY_MILLIS)
         screenshot("04-playing")
-        press(KeyEvent.KEYCODE_BACK)
-        if (compose.runOnIdle { session.playback.value != null }) press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK, STEP_MILLIS)
+        if (compose.runOnIdle { session.playback.value != null }) compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(5_000) { compose.runOnIdle { session.playback.value == null } }
         compose.waitUntil(10_000) { isFocused("Play $VIDEO") }
         screenshot("05-back-on-the-played-result")
 
         focus("Open $DOCUMENT")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { hasContentDescription(DOCUMENT) }
         compose.onNodeWithContentDescription(DOCUMENT).assertIsFocused()
         assertEquals(1, compose.onAllNodesWithText(FOLDER).fetchSemanticsNodes().size)
         screenshot("06-document-in-its-folder")
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(5_000) { isFocused("Open $DOCUMENT") }
         screenshot("07-back-on-the-document-result")
 
         focus("Open $FOLDER")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { hasContentDescription(DOCUMENT) }
         assertEquals(1, compose.onAllNodesWithText(FOLDER).fetchSemanticsNodes().size)
         screenshot("08-folder")
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(5_000) { isFocused("Open $FOLDER") }
 
         compose.openTvTab("Files")
@@ -115,7 +114,7 @@ class TvExternalOpenProofTest {
     fun backMovesToTheTabBarThenHomeAndEachTabKeepsItsPlace() {
         var exits = 0
         mount(onExit = { exits += 1 })
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
         compose.onNodeWithContentDescription("Open $FOLDER").assertIsFocused()
         screenshot("10-files-row-focused")
 
@@ -141,17 +140,17 @@ class TvExternalOpenProofTest {
                 true,
             ),
         ).forEachIndexed { index, (tab, assertEntry, entersPane) ->
-            press(KeyEvent.KEYCODE_BACK)
+            compose.pressKey(KeyEvent.KEYCODE_BACK, STEP_MILLIS)
             compose.onTvTab("Files").assertIsFocused()
             compose.openTvTab(tab)
             assertEntry()
             screenshot("${11 + index * 3}-${tab.lowercase()}-entered")
             if (entersPane) {
-                press(KeyEvent.KEYCODE_BACK)
+                compose.pressKey(KeyEvent.KEYCODE_BACK, STEP_MILLIS)
                 compose.onTvTab(tab).assertIsFocused()
                 screenshot("${12 + index * 3}-${tab.lowercase()}-back-focuses-its-tab")
             }
-            press(KeyEvent.KEYCODE_BACK)
+            compose.pressKey(KeyEvent.KEYCODE_BACK, STEP_MILLIS)
             compose.onTvTab("Home").assertIsFocused()
             screenshot("${13 + index * 3}-${tab.lowercase()}-tab-bar-back-goes-home")
             compose.openTvTab("Files")
@@ -159,18 +158,18 @@ class TvExternalOpenProofTest {
         }
         assertEquals(0, exits)
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { isFocused(FIRST_SCAN) }
         screenshot("20-folder-under-its-crumb")
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(5_000) { isFocused("Open $FOLDER") }
         screenshot("21-folder-popped-to-its-row")
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK, STEP_MILLIS)
         compose.onTvTab("Files").assertIsFocused()
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK, STEP_MILLIS)
         compose.onTvTab("Home").assertIsFocused()
         assertEquals(0, exits)
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK, STEP_MILLIS)
         assertEquals(1, exits)
     }
 
@@ -184,19 +183,19 @@ class TvExternalOpenProofTest {
         focus("Open $PAGED_DOCUMENT")
         screenshot("22-paged-result")
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { hasContentDescription(LOADING) }
         screenshot("23-reading-later-pages")
-        press(KeyEvent.KEYCODE_BACK)
+        compose.pressKey(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(5_000) { isFocused("Open $PAGED_DOCUMENT") }
         assertEquals(listOf(FilesFolder.Root), compose.runOnIdle { session.files.state.value.path })
         screenshot("24-back-cancels-the-reads")
 
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(10_000) { isFocused(PAGED_DOCUMENT) }
         assertEquals(1, compose.onAllNodesWithText(PAGED_FOLDER).fetchSemanticsNodes().size)
         screenshot("25-document-on-page-three-focused")
-        press(KeyEvent.KEYCODE_DPAD_UP)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_UP, STEP_MILLIS)
         compose.onNodeWithContentDescription("Scan $PAGED_DOCUMENT_INDEX.jpg").assertIsFocused()
         screenshot("26-rows-above-it-loaded")
     }
@@ -268,15 +267,9 @@ class TvExternalOpenProofTest {
         .any { it.config.getOrNull(SemanticsProperties.Focused) == true }
 
     private fun focus(label: String) {
-        repeat(MAX_STEPS) { if (!isFocused(label)) press(KeyEvent.KEYCODE_DPAD_DOWN) }
-        repeat(MAX_STEPS) { if (!isFocused(label)) press(KeyEvent.KEYCODE_DPAD_UP) }
+        repeat(MAX_STEPS) { if (!isFocused(label)) compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
+        repeat(MAX_STEPS) { if (!isFocused(label)) compose.pressKey(KeyEvent.KEYCODE_DPAD_UP, STEP_MILLIS) }
         compose.onNodeWithContentDescription(label).assertIsFocused()
-    }
-
-    private fun press(keyCode: Int) {
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode)
-        compose.waitForIdle()
-        Thread.sleep(STEP_MILLIS)
     }
 
     private fun localSource(): PlaybackSource {
@@ -297,21 +290,8 @@ class TvExternalOpenProofTest {
         )
     }
 
-    private fun screenshot(label: String) {
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        val directory = File(requireNotNull(context.getExternalFilesDir(null)), "tv-open-proof-${runId()}")
-        check(directory.mkdirs() || directory.isDirectory)
-        val bitmap = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try {
-            File(directory, "$label.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-    }
+    private fun screenshot(label: String) =
+        compose.captureProof(proofDirectory("tv-open-proof-${runId()}"), label)
 
     private fun runId(): UUID = UUID.fromString(requireNotNull(arguments.getString("putio.tv.open.runId")))
     private val arguments get() = InstrumentationRegistry.getArguments()
