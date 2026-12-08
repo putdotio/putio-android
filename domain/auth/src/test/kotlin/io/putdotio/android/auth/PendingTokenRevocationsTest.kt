@@ -9,6 +9,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PendingTokenRevocationsTest {
@@ -40,7 +42,6 @@ class PendingTokenRevocationsTest {
                 TokenRevocationResult.REVOKED,
             )
             val revocations = PendingTokenRevocations(listOf(store), InMemoryAuthTokenStore(), revoker, this)
-            val (immediate, firstRetry, secondRetry) = DEFAULT_REVOCATION_RETRY_DELAYS
             fun assertNextAttemptAfter(retryDelay: Duration) {
                 val attempts = revoker.attempts.size
                 testScheduler.advanceTimeBy(retryDelay - 1.milliseconds)
@@ -51,16 +52,20 @@ class PendingTokenRevocationsTest {
                 assertEquals(attempts + 1, revoker.attempts.size)
             }
 
+            assertEquals(
+                listOf(Duration.ZERO, 15.seconds, 1.minutes, 5.minutes, 15.minutes),
+                DEFAULT_REVOCATION_RETRY_DELAYS,
+            )
+
             revocations.revoke(TOKEN)
-            assertEquals(Duration.ZERO, immediate)
             assertTrue(revoker.attempts.isEmpty())
             testScheduler.runCurrent()
             assertEquals(1, revoker.attempts.size)
             assertEquals(TOKEN.reveal(), store.token?.reveal())
 
-            assertNextAttemptAfter(firstRetry)
+            assertNextAttemptAfter(15.seconds)
             assertEquals(TOKEN.reveal(), store.token?.reveal())
-            assertNextAttemptAfter(secondRetry)
+            assertNextAttemptAfter(1.minutes)
             assertNull(store.token)
 
             testScheduler.advanceUntilIdle()
