@@ -54,7 +54,7 @@ internal fun TvFilesAction.icon(): Int =
         TvFilesAction.StartOver -> R.drawable.ic_ph_arrow_counter_clockwise
         is TvFilesAction.PlayWith -> R.drawable.ic_ph_play_circle
         TvFilesAction.OpenInVlc -> R.drawable.ic_ph_traffic_cone
-        is TvFilesAction.SetWatched -> if (watched) R.drawable.ic_ph_eye else R.drawable.ic_ph_eye_slash
+        is TvFilesAction.SetWatched -> if (watched) DesignR.drawable.ic_ph_eye else R.drawable.ic_ph_eye_slash
         is TvFilesAction.SetPinned -> if (pinned) R.drawable.ic_ph_push_pin else R.drawable.ic_ph_push_pin_slash
         TvFilesAction.Rename -> R.drawable.ic_ph_pencil_simple
         TvFilesAction.Move -> R.drawable.ic_ph_folder_simple_dashed

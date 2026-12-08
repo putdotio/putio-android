@@ -72,6 +72,7 @@ import io.putdotio.android.account.PrivacyLinks
 import io.putdotio.android.appSourceNotice
 import io.putdotio.android.design.PutioDesignTokens
 import io.putdotio.android.design.PutioRadius
+import io.putdotio.android.design.R as DesignR
 import io.putdotio.android.isSupportedAvatarUrl
 import io.putdotio.android.libraryNotices
 import io.putdotio.android.playback.confirmedStreamingMethod
@@ -780,7 +781,7 @@ private class TvAccountRowsScope(
                     add { segment ->
                         TvSettingRow(
                             title = stringResource(R.string.tv_account_played_after),
-                            icon = R.drawable.ic_ph_eye,
+                            icon = DesignR.drawable.ic_ph_eye,
                             segment = segment,
                             onClick = { if (settingsControls) open(TvAccountSheet.PlayedAfter, RowKey.PLAYED_AFTER) },
                             modifier = Modifier.accountFocus(context, RowKey.PLAYED_AFTER),

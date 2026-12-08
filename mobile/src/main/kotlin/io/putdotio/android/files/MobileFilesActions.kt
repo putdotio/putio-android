@@ -494,7 +494,7 @@ internal fun MobileFilesActionTiles(
         }
         open?.let {
             MobileFilesActionTile(
-                icon = R.drawable.ic_ph_eye,
+                icon = DesignR.drawable.ic_ph_eye,
                 label = AnnotatedString(stringResource(R.string.mobile_files_detail_open)),
                 tag = MOBILE_FILES_OPEN_ACTION_TAG,
             ) {
@@ -659,7 +659,7 @@ private fun MobileFilesWatchedRow(
         null -> return
     }
     MobileFilesActionRow(
-        if (finished) R.drawable.ic_ph_eye_slash else R.drawable.ic_ph_eye,
+        if (finished) R.drawable.ic_ph_eye_slash else DesignR.drawable.ic_ph_eye,
         if (finished) R.string.mobile_files_mark_unplayed else R.string.mobile_files_mark_played,
         MOBILE_FILES_WATCHED_ACTION_TAG,
     ) {

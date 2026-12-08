@@ -70,6 +70,7 @@ import io.putdotio.android.auth.MobileAuthSessionId
 import io.putdotio.android.design.PutioDesignTokens
 import io.putdotio.android.design.PutioTypeScale
 import io.putdotio.android.design.putioMono
+import io.putdotio.android.design.R as DesignR
 import io.putdotio.android.files.MobileSortMenu
 import io.putdotio.android.files.labelResource
 import io.putdotio.android.isSupportedAvatarUrl
@@ -675,7 +676,7 @@ private class AccountRows(
         AccountChoice(
             segment = segment,
             title = R.string.mobile_settings_played_after,
-            icon = R.drawable.ic_ph_eye,
+            icon = DesignR.drawable.ic_ph_eye,
             value = playedThresholdLabel(preferences.playedThreshold),
             mono = preferences.playedThreshold.percent > 0,
             onChoose = { onOpen(AccountDialog.PlayedAfter) },

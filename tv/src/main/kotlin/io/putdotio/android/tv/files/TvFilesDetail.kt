@@ -362,7 +362,7 @@ internal fun ColumnScope.TvFilesDetail(
 
 @Composable
 private fun detailMeta(item: FilesItem, text: TvFilesDetailText, itemCount: String?): AnnotatedString {
-    val watched = stringResource(R.string.tv_files_played)
+    val watched = stringResource(DesignR.string.playback_state_played)
     val parts = buildList {
         text.duration?.let { add(it.asMonoRun()) }
         itemCount?.let { add(AnnotatedString(it)) }

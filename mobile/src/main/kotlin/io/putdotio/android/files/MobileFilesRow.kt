@@ -49,6 +49,7 @@ import io.putdotio.android.monoValue
 import io.putdotio.android.R
 import io.putdotio.android.design.FileTypeIcon
 import io.putdotio.android.design.PutioDesignTokens
+import io.putdotio.android.design.PutioPlaybackMark
 import io.putdotio.android.design.putioMono
 import io.putdotio.android.downloads.DownloadRingTrack
 import io.putdotio.android.downloads.DownloadStatus
@@ -269,21 +270,18 @@ private fun MobileFilesMeta(
 
 @Composable
 private fun MobilePlaybackMark(item: FilesItem, state: PlaybackState, secondary: Color) {
-    val (alpha, label) = when (state) {
+    val started = when (state) {
         PlaybackState.Unplayed -> return
-        is PlaybackState.Started -> MOBILE_STARTED_MARK_ALPHA to R.string.mobile_files_started
-        PlaybackState.Played -> 1f to R.string.mobile_files_played
+        is PlaybackState.Started -> true
+        PlaybackState.Played -> false
     }
-    val glyph = if (item.type == PutioFileType.AUDIO) R.drawable.ic_ph_headphones else R.drawable.ic_ph_eye
-    Icon(
-        painter = painterResource(glyph),
-        contentDescription = stringResource(label),
-        tint = secondary.copy(alpha = secondary.alpha * alpha),
+    PutioPlaybackMark(
+        isAudio = item.type == PutioFileType.AUDIO,
+        started = started,
+        tint = secondary,
         modifier = Modifier.size(FILES_META_ICON_SIZE).testTag(MOBILE_FILES_PLAYBACK_MARK_TAG),
     )
 }
-
-private const val MOBILE_STARTED_MARK_ALPHA = 0.55f
 
 @Composable
 private fun MobileFilesDownloadMark(status: DownloadStatus) {

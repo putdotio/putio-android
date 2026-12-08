@@ -13,4 +13,6 @@
         <item quantity="other">Your files are still here, but they are scheduled to be deleted in %d days.</item>
     </plurals>
     <string name="account_family_expired_title">Your family plan is no longer active</string>
+    <string name="playback_state_started">Started</string>
+    <string name="playback_state_played">Played</string>
 </resources>

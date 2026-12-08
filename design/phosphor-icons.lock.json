@@ -190,6 +190,20 @@
       "outputSha256": "2c6e9b1a049dff5fb151afcac9966336be1cbe40665f0245648157adb4711078"
     },
     {
+      "resDir": "core/design/src/main/res",
+      "resource": "ic_ph_eye",
+      "asset": "assets/regular/eye.svg",
+      "sourceSha256": "91d39f20bf95e0f36c07bd79b83a85fe6ff4ca20e2759c4afee7419ef80403fe",
+      "outputSha256": "3a83bac08df0733b84977bdb1b29d4dffab2710cdb6674ce3c16ccc5d191d0b8"
+    },
+    {
+      "resDir": "core/design/src/main/res",
+      "resource": "ic_ph_headphones",
+      "asset": "assets/regular/headphones.svg",
+      "sourceSha256": "992d04ff6759f1f12d40259298a92589c18556bf5b2ea6f82bc23e74d9c48185",
+      "outputSha256": "58ac17bc89c78054af5d0bc2311451f765a0827a8f8764d770e53a0599e74565"
+    },
+    {
       "resDir": "mobile/src/main/res",
       "resource": "ic_ph_x",
       "asset": "assets/regular/x.svg",
@@ -569,20 +583,6 @@
     },
     {
       "resDir": "mobile/src/main/res",
-      "resource": "ic_ph_eye",
-      "asset": "assets/regular/eye.svg",
-      "sourceSha256": "91d39f20bf95e0f36c07bd79b83a85fe6ff4ca20e2759c4afee7419ef80403fe",
-      "outputSha256": "3a83bac08df0733b84977bdb1b29d4dffab2710cdb6674ce3c16ccc5d191d0b8"
-    },
-    {
-      "resDir": "mobile/src/main/res",
-      "resource": "ic_ph_headphones",
-      "asset": "assets/regular/headphones.svg",
-      "sourceSha256": "992d04ff6759f1f12d40259298a92589c18556bf5b2ea6f82bc23e74d9c48185",
-      "outputSha256": "58ac17bc89c78054af5d0bc2311451f765a0827a8f8764d770e53a0599e74565"
-    },
-    {
-      "resDir": "mobile/src/main/res",
       "resource": "ic_ph_arrow_circle_down_fill",
       "asset": "assets/fill/arrow-circle-down-fill.svg",
       "sourceSha256": "55ad201e30ef64bd200bdb261d2f78a64bfac03958fe93994b07606b5dee2927",
@@ -919,20 +919,6 @@
       "asset": "assets/regular/check.svg",
       "sourceSha256": "cbb89a8c42f283d4f846eb935e05d88c1be04462f16480e068c0f82b9ce40b12",
       "outputSha256": "6770274bfb1ec715a2d114b740edce6645e9062df43063fbff82b46f6ab6ebc5"
-    },
-    {
-      "resDir": "tv/src/main/res",
-      "resource": "ic_ph_eye",
-      "asset": "assets/regular/eye.svg",
-      "sourceSha256": "91d39f20bf95e0f36c07bd79b83a85fe6ff4ca20e2759c4afee7419ef80403fe",
-      "outputSha256": "3a83bac08df0733b84977bdb1b29d4dffab2710cdb6674ce3c16ccc5d191d0b8"
-    },
-    {
-      "resDir": "tv/src/main/res",
-      "resource": "ic_ph_headphones",
-      "asset": "assets/regular/headphones.svg",
-      "sourceSha256": "992d04ff6759f1f12d40259298a92589c18556bf5b2ea6f82bc23e74d9c48185",
-      "outputSha256": "58ac17bc89c78054af5d0bc2311451f765a0827a8f8764d770e53a0599e74565"
     },
     {
       "resDir": "tv/src/main/res",

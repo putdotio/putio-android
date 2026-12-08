@@ -13,13 +13,11 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.tv.material3.Icon
 import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.R
+import io.putdotio.android.design.PutioPlaybackMark
 import io.putdotio.android.design.fileTypeIconRes
 import io.putdotio.android.files.FilesItem
 import io.putdotio.android.files.formatFileSize
@@ -114,21 +112,18 @@ internal fun TvFilesRow(
 
 @Composable
 private fun TvPlaybackMark(item: FilesItem, state: PlaybackState, secondary: Color) {
-    val (alpha, label) = when (state) {
+    val started = when (state) {
         PlaybackState.Unplayed -> return
-        is PlaybackState.Started -> TV_STARTED_MARK_ALPHA to R.string.tv_files_started
-        PlaybackState.Played -> 1f to R.string.tv_files_played
+        is PlaybackState.Started -> true
+        PlaybackState.Played -> false
     }
-    val glyph = if (item.type == PutioFileType.AUDIO) R.drawable.ic_ph_headphones else R.drawable.ic_ph_eye
-    Icon(
-        painter = painterResource(glyph),
-        contentDescription = stringResource(label),
-        tint = secondary.copy(alpha = secondary.alpha * alpha),
+    PutioPlaybackMark(
+        isAudio = item.type == PutioFileType.AUDIO,
+        started = started,
+        tint = secondary,
         modifier = Modifier.size(TV_LIST_ROW_META_ICON),
     )
 }
-
-private const val TV_STARTED_MARK_ALPHA = 0.55f
 
 internal val FilesItem.metaSize: String?
     get() = formatFileSize(sizeBytes).takeIf { !isFolder || folderType == PutioFolderType.REGULAR }
