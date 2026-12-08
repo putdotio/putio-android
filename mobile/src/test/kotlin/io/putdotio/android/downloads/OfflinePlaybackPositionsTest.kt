@@ -7,15 +7,16 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.putdotio.android.PutioFailure
+import io.putdotio.android.awaitMain
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.playback.PlaybackFailure
 import io.putdotio.android.playback.PlaybackRepositoryResult
 import io.putdotio.sdk.errors.PutioConfigurationException
 import io.putdotio.sdk.files.PutioFileType
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +32,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -327,14 +327,7 @@ class OfflinePlaybackPositionsTest {
             finished.set(true)
         }
         try {
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(MAIN_WAIT_SECONDS)
-            while (!finished.get()) {
-                if (System.nanoTime() >= deadline) {
-                    throw AssertionError("Timed out waiting for Robolectric main coroutine")
-                }
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(MAIN_POLL_MS)
-            }
+            awaitMain(10.seconds) { finished.get() }
             failure.get()?.let { throw it }
         } finally {
             scope.cancel()
@@ -360,8 +353,6 @@ class OfflinePlaybackPositionsTest {
         const val FILE = 10L
         const val HTTP_NOT_FOUND = 404
         const val HTTP_GONE = 410
-        const val MAIN_WAIT_SECONDS = 10L
-        const val MAIN_POLL_MS = 10L
         val AuthenticationFailure = PlaybackFailure.Putio(
             PutioFailure.AuthenticationRequired(PutioConfigurationException("expired")),
         )

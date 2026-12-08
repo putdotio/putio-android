@@ -3,7 +3,6 @@ package io.putdotio.android
 import android.content.ClipData
 import android.content.ClipDescription
 import android.net.Uri
-import android.os.Looper
 import android.view.DragEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -158,11 +157,7 @@ class MobileTransferDropTest {
     }
 
     private fun awaitTorrent(): io.putdotio.android.transfers.TorrentUpload {
-        val deadline = System.currentTimeMillis() + 5_000
-        while (draft.state.value.torrent == null && System.currentTimeMillis() < deadline) {
-            Thread.sleep(10)
-            shadowOf(Looper.getMainLooper()).idle()
-        }
+        awaitMain { draft.state.value.torrent != null }
         return requireNotNull(draft.state.value.torrent)
     }
 

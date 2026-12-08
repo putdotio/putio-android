@@ -2,7 +2,6 @@ package io.putdotio.android
 
 import android.app.Application
 import android.os.Looper
-import android.os.SystemClock
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
@@ -18,6 +17,7 @@ import io.putdotio.android.auth.MobileOAuthRuntime
 import io.putdotio.android.playback.DefaultMobilePlayerFactory
 import io.putdotio.android.playback.MobileCast
 import io.putdotio.android.playback.PlaybackMediaType
+import kotlin.time.Duration.Companion.seconds
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -154,12 +154,7 @@ class MobilePlaybackServiceTest {
         val controller = Robolectric.buildService(MobilePlaybackService::class.java).create()
         try {
             val authState = MobileOAuthRuntime.get(app).authController.state
-            val deadline = SystemClock.uptimeMillis() + RESTORE_WAIT_MILLIS
-            while (authState.value is MobileAuthState.Initializing && SystemClock.uptimeMillis() < deadline) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(POLL_STEP_MILLIS)
-            }
-            assertFalse(authState.value is MobileAuthState.Initializing)
+            awaitMain(10.seconds) { authState.value !is MobileAuthState.Initializing }
         } finally {
             controller.destroy()
             shadowOf(Looper.getMainLooper()).idle()
@@ -210,7 +205,5 @@ class MobilePlaybackServiceTest {
 
     private companion object {
         val AudioItem: MediaItem = MediaItem.Builder().setMediaId("42").build()
-        const val RESTORE_WAIT_MILLIS = 2_000L
-        const val POLL_STEP_MILLIS = 10L
     }
 }

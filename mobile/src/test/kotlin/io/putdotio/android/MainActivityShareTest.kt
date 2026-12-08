@@ -20,7 +20,6 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import android.net.Uri
-import android.os.Looper
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
@@ -124,11 +123,7 @@ class MainActivityShareTest {
                 Intent(activity, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
                     .setDataAndType(uri, "application/x-bittorrent"),
             )
-            val deadline = System.currentTimeMillis() + 5_000
-            while (activity.transferDraft.state.value.torrent == null && System.currentTimeMillis() < deadline) {
-                Thread.sleep(10)
-                shadowOf(Looper.getMainLooper()).idle()
-            }
+            awaitMain { activity.transferDraft.state.value.torrent != null }
             val torrent = requireNotNull(activity.transferDraft.state.value.torrent)
             assertEquals("Harbor film.torrent", torrent.fileName)
             assertTrue(metainfo.contentEquals(torrent.content))

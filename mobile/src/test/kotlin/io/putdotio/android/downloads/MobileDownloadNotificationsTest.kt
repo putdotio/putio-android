@@ -27,6 +27,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.putdotio.android.MainActivity
 import io.putdotio.android.MobileDeepLink
+import io.putdotio.android.awaitMain
 import io.putdotio.android.consumeMobileDeepLink
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.sdk.files.PutioFileType
@@ -420,12 +421,7 @@ class MobileDownloadNotificationsTest {
             mainThreadReads.set(0)
 
             listener.changed(download(11L, Download.STATE_FAILED), UnknownHostException("offline"))
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L)
-            while (shadowOf(manager).allNotifications.size < 2) {
-                shadowOf(Looper.getMainLooper()).idle()
-                check(System.nanoTime() < deadline) { "Timed out waiting for cold download notification" }
-                Thread.sleep(10L)
-            }
+            awaitMain { shadowOf(manager).allNotifications.size >= 2 }
 
             assertEquals(0, mainThreadReads.get())
         } finally {

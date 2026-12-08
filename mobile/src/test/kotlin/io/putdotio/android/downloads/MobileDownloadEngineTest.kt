@@ -28,6 +28,7 @@ import androidx.media3.exoplayer.offline.DownloaderFactory
 import androidx.media3.exoplayer.scheduler.Requirements
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.putdotio.android.awaitMain
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.sdk.files.PutioFileType
 import java.io.IOException
@@ -36,6 +37,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -92,8 +94,8 @@ class MobileDownloadEngineTest {
 
         engine(ALICE, store, manager)
 
-        awaitMain { manager.stopReasonOf("$BOB:20") == PARKED && manager.stopReasonOf("$ALICE:11") == 0 }
-        awaitMain { store.status(10L) == DownloadStatus.Completed(TOTAL) }
+        awaitMain(10.seconds) { manager.stopReasonOf("$BOB:20") == PARKED && manager.stopReasonOf("$ALICE:11") == 0 }
+        awaitMain(10.seconds) { store.status(10L) == DownloadStatus.Completed(TOTAL) }
         val request = startedRequest()
         assertEquals("$ALICE:13", request.id)
         assertEquals("0", request.uri.getQueryParameter("max_subtitle_count"))
@@ -121,7 +123,7 @@ class MobileDownloadEngineTest {
 
         engine(ALICE, reloaded, manager)
 
-        awaitMain { reloaded.status(11L) == DownloadStatus.Missing }
+        awaitMain(10.seconds) { reloaded.status(11L) == DownloadStatus.Missing }
         assertEquals(DownloadStatus.Completed(TOTAL), reloaded.status(10L))
         assertEquals(DownloadStatus.Missing, reloaded.status(14L))
         assertEquals(DownloadStatus.Failed(DownloadFailureReason.STORAGE, 9L), reloaded.status(13L))
@@ -162,7 +164,7 @@ class MobileDownloadEngineTest {
 
         val engine = engine(ALICE, store, manager)
 
-        awaitMain { store.entries.value.size == 2 }
+        awaitMain(10.seconds) { store.entries.value.size == 2 }
         val video = checkNotNull(store.find(FilesItemId(30L)))
         assertEquals("Northbound.mkv", video.name)
         assertEquals(PutioFileType.VIDEO to DownloadArtifact.HLS, video.type to video.artifact)
@@ -181,11 +183,11 @@ class MobileDownloadEngineTest {
         val controller = DownloadsController(store, engine, scope)
         assertTrue(controller.dispatch(DownloadsEvent.RequestRemoval(setOf(FilesItemId(30L)))))
         assertTrue(controller.dispatch(DownloadsEvent.ConfirmRemoval))
-        awaitMain {
+        awaitMain(10.seconds) {
             shadowOf(context).nextStartedService?.getStringExtra(DownloadService.KEY_CONTENT_ID) == "$ALICE:30"
         }
         manager.removeDownload("$ALICE:30")
-        awaitMain { store.find(FilesItemId(30L)) == null }
+        awaitMain(10.seconds) { store.find(FilesItemId(30L)) == null }
         controller.close()
     }
 
@@ -198,11 +200,11 @@ class MobileDownloadEngineTest {
         }
         val first = manager(MobileDownloadSettings(context).concurrency)
         val engine = engine(ALICE, store, first)
-        awaitMain { first.running() == listOf("$ALICE:10", "$ALICE:11", "$ALICE:12") }
+        awaitMain(10.seconds) { first.running() == listOf("$ALICE:10", "$ALICE:11", "$ALICE:12") }
 
         engine.setConcurrency(2)
-        awaitMain { first.running() == listOf("$ALICE:10", "$ALICE:11") }
-        awaitMain { queueOf(store) == listOf(10L to null, 11L to null, 12L to 1, 13L to 2) }
+        awaitMain(10.seconds) { first.running() == listOf("$ALICE:10", "$ALICE:11") }
+        awaitMain(10.seconds) { queueOf(store) == listOf(10L to null, 11L to null, 12L to 1, 13L to 2) }
 
         engine.close()
         first.release()
@@ -210,8 +212,8 @@ class MobileDownloadEngineTest {
         val second = manager(MobileDownloadSettings(context).concurrency)
         engine(ALICE, restored, second)
 
-        awaitMain { second.running() == listOf("$ALICE:10", "$ALICE:11") }
-        awaitMain { queueOf(restored) == listOf(10L to null, 11L to null, 12L to 1, 13L to 2) }
+        awaitMain(10.seconds) { second.running() == listOf("$ALICE:10", "$ALICE:11") }
+        awaitMain(10.seconds) { queueOf(restored) == listOf(10L to null, 11L to null, 12L to 1, 13L to 2) }
         assertEquals(DownloadStatus.Queued, restored.status(12L))
     }
 
@@ -223,10 +225,10 @@ class MobileDownloadEngineTest {
         val manager = manager().apply { requirements = Requirements(Requirements.DEVICE_STORAGE_NOT_LOW) }
         engine(ALICE, store, manager)
         downloaders.await("$ALICE:10")
-        awaitMain { store.status(10L) is DownloadStatus.Downloading }
+        awaitMain(10.seconds) { store.status(10L) is DownloadStatus.Downloading }
 
         context.sendStickyBroadcast(Intent(Intent.ACTION_DEVICE_STORAGE_LOW))
-        awaitMain { store.status(10L) == DownloadStatus.Paused(DownloadPauseReason.STORAGE, 0L, 0f, TOTAL) }
+        awaitMain(10.seconds) { store.status(10L) == DownloadStatus.Paused(DownloadPauseReason.STORAGE, 0L, 0f, TOTAL) }
     }
 
     @Test
@@ -246,22 +248,22 @@ class MobileDownloadEngineTest {
         runBlocking { aliceStore.upsert(entry(10L, accepted = true)) }
         val manager = manager()
         val alice = engine(ALICE, aliceStore, manager)
-        awaitMain { manager.stateOf("$ALICE:10") == Download.STATE_DOWNLOADING }
+        awaitMain(10.seconds) { manager.stateOf("$ALICE:10") == Download.STATE_DOWNLOADING }
 
         checkNotNull(downloads.onTokenClearing).invoke()
         alice.close()
-        awaitMain { manager.stateOf("$ALICE:10") == Download.STATE_STOPPED }
+        awaitMain(10.seconds) { manager.stateOf("$ALICE:10") == Download.STATE_STOPPED }
         assertEquals(PARKED, manager.stopReasonOf("$ALICE:10"))
         assertNull(downloads.onTokenClearing)
 
         val bobStore = store(BOB)
         engine(BOB, bobStore, manager).close()
-        awaitMain { manager.isIdle }
+        awaitMain(10.seconds) { manager.isIdle }
         assertEquals(PARKED, manager.stopReasonOf("$ALICE:10"))
         assertTrue(bobStore.entries.value.isEmpty())
 
         engine(ALICE, store(ALICE), manager)
-        awaitMain { manager.stateOf("$ALICE:10") == Download.STATE_DOWNLOADING }
+        awaitMain(10.seconds) { manager.stateOf("$ALICE:10") == Download.STATE_DOWNLOADING }
         assertEquals(0, manager.stopReasonOf("$ALICE:10"))
     }
 
@@ -273,40 +275,42 @@ class MobileDownloadEngineTest {
         val manager = manager()
         val alice = engine(ALICE, aliceStore, manager)
         downloaders.await("$ALICE:10").report(bytes = 250L)
-        awaitMain {
+        awaitMain(10.seconds) {
             alice.refreshProgress()
             aliceStore.status(10L) == DownloadStatus.Downloading(250L, 25f, TOTAL)
         }
 
         runBlocking { alice.setPaused(FilesItemId(10L), paused = true) }
-        awaitMain { aliceStore.status(10L) == DownloadStatus.Paused(DownloadPauseReason.USER, 250L, 25f, TOTAL) }
+        awaitMain(10.seconds) {
+            aliceStore.status(10L) == DownloadStatus.Paused(DownloadPauseReason.USER, 250L, 25f, TOTAL)
+        }
         assertTrue(aliceStore.find(FilesItemId(10L))?.pauseRequested == true)
 
         checkNotNull(downloads.onTokenClearing).invoke()
         alice.close()
         runBlocking { alice.setPaused(FilesItemId(10L), paused = false) }
-        awaitMain { manager.isIdle }
+        awaitMain(10.seconds) { manager.isIdle }
         assertEquals(MobileDownloadEngine.STOP_REASON_PAUSED, manager.stopReasonOf("$ALICE:10"))
         engine(BOB, store(BOB), manager).close()
-        awaitMain { manager.isIdle }
+        awaitMain(10.seconds) { manager.isIdle }
         assertEquals(MobileDownloadEngine.STOP_REASON_PAUSED, manager.stopReasonOf("$ALICE:10"))
 
         manager.release()
         val restarted = manager()
         val restored = store(ALICE)
         val again = engine(ALICE, restored, restarted)
-        awaitMain { (restored.status(10L) as? DownloadStatus.Paused)?.reason == DownloadPauseReason.USER }
-        awaitMain { restarted.isInitialized }
+        awaitMain(10.seconds) { (restored.status(10L) as? DownloadStatus.Paused)?.reason == DownloadPauseReason.USER }
+        awaitMain(10.seconds) { restarted.isInitialized }
         assertEquals(Download.STATE_STOPPED, restarted.stateOf("$ALICE:10"))
         assertEquals(MobileDownloadEngine.STOP_REASON_PAUSED, restarted.stopReasonOf("$ALICE:10"))
 
         assertTrue(restored.find(FilesItemId(10L))?.pauseRequested == true)
         assertEquals(2, restarted.stopReasonOf("$ALICE:10"))
         runBlocking { again.setPaused(FilesItemId(10L), paused = false) }
-        awaitMain { restarted.stateOf("$ALICE:10") == Download.STATE_DOWNLOADING }
+        awaitMain(10.seconds) { restarted.stateOf("$ALICE:10") == Download.STATE_DOWNLOADING }
         val started = generateSequence { shadowOf(context).nextStartedService }.toList()
         assertTrue(started.any { it.component?.className == MobileDownloadService::class.java.name })
-        awaitMain { restored.status(10L) is DownloadStatus.Downloading }
+        awaitMain(10.seconds) { restored.status(10L) is DownloadStatus.Downloading }
     }
 
     @Test
@@ -323,10 +327,10 @@ class MobileDownloadEngineTest {
 
         engine(ALICE, store, manager)
 
-        awaitMain {
+        awaitMain(10.seconds) {
             listOf(10L, 11L).all { manager.stopReasonOf("$ALICE:$it") == MobileDownloadEngine.STOP_REASON_PAUSED }
         }
-        awaitMain {
+        awaitMain(10.seconds) {
             listOf(10L, 11L).all { (store.status(it) as? DownloadStatus.Paused)?.reason == DownloadPauseReason.USER }
         }
     }
@@ -344,16 +348,16 @@ class MobileDownloadEngineTest {
         engine(ALICE, store, manager)
         downloaders.await("$ALICE:10").report(bytes = 250L)
         downloaders.await("$ALICE:11").report(bytes = 100L)
-        awaitMain { manager.running() == listOf("$ALICE:10", "$ALICE:11") }
+        awaitMain(10.seconds) { manager.running() == listOf("$ALICE:10", "$ALICE:11") }
         assertEquals(listOf(10L, 11L), manager.liveDownloadsOf(ALICE).map { it.value }.sorted())
 
         runBlocking { pauseFromNotification(store, manager, ALICE, FilesItemId(10L)) }
-        awaitMain { (store.status(10L) as? DownloadStatus.Paused)?.reason == DownloadPauseReason.USER }
+        awaitMain(10.seconds) { (store.status(10L) as? DownloadStatus.Paused)?.reason == DownloadPauseReason.USER }
         assertEquals(MobileDownloadEngine.STOP_REASON_PAUSED, manager.stopReasonOf("$ALICE:10"))
         assertEquals(listOf(11L), manager.liveDownloadsOf(ALICE).map { it.value })
 
         runBlocking { cancelFromNotification(store, ALICE, FilesItemId(11L), manager::removeDownload) }
-        awaitMain { store.find(FilesItemId(11L)) == null && manager.stateOf("$ALICE:11") == null }
+        awaitMain(10.seconds) { store.find(FilesItemId(11L)) == null && manager.stateOf("$ALICE:11") == null }
         assertEquals(MobileDownloadEngine.STOP_REASON_PAUSED, manager.stopReasonOf("$ALICE:10"))
         assertTrue(manager.liveDownloadsOf(ALICE).isEmpty())
     }
@@ -366,14 +370,14 @@ class MobileDownloadEngineTest {
         runBlocking { store.upsert(entry(10L, accepted = true, status = failed)) }
         val manager = manager()
         manager.resumeDownloads()
-        awaitMain { manager.running() == listOf("$ALICE:10") }
+        awaitMain(10.seconds) { manager.running() == listOf("$ALICE:10") }
 
         runBlocking { pauseFromNotification(store, manager, ALICE, FilesItemId(10L)) }
-        awaitMain { manager.stopReasonOf("$ALICE:10") == MobileDownloadEngine.STOP_REASON_PAUSED }
+        awaitMain(10.seconds) { manager.stopReasonOf("$ALICE:10") == MobileDownloadEngine.STOP_REASON_PAUSED }
         assertTrue(store.find(FilesItemId(10L))?.pauseRequested == true)
 
         engine(ALICE, store, manager)
-        awaitMain { (store.status(10L) as? DownloadStatus.Paused)?.reason == DownloadPauseReason.USER }
+        awaitMain(10.seconds) { (store.status(10L) as? DownloadStatus.Paused)?.reason == DownloadPauseReason.USER }
         assertEquals(MobileDownloadEngine.STOP_REASON_PAUSED, manager.stopReasonOf("$ALICE:10"))
     }
 
@@ -385,9 +389,9 @@ class MobileDownloadEngineTest {
 
         engine(ALICE, store, manager)
 
-        awaitMain { (store.status(10L) as? DownloadStatus.Paused)?.reason == DownloadPauseReason.USER }
+        awaitMain(10.seconds) { (store.status(10L) as? DownloadStatus.Paused)?.reason == DownloadPauseReason.USER }
         assertTrue(store.find(FilesItemId(10L))?.pauseRequested == true)
-        awaitMain { manager.isInitialized }
+        awaitMain(10.seconds) { manager.isInitialized }
         assertEquals(2, manager.stopReasonOf("$ALICE:10"))
     }
 
@@ -397,16 +401,16 @@ class MobileDownloadEngineTest {
         runBlocking { store.upsert(entry(10L, accepted = false)) }
         val manager = manager()
         val engine = engine(ALICE, store, manager)
-        awaitMain { manager.isInitialized }
+        awaitMain(10.seconds) { manager.isInitialized }
 
         runBlocking { engine.setPaused(FilesItemId(10L), paused = true) }
         val url = Uri.parse(DownloadArtifact.ORIGINAL.apiUrl(FilesItemId(10L), testDownloadFilesApi))
         manager.addDownload(DownloadRequest.Builder("$ALICE:10", url).build())
 
-        awaitMain { manager.stopReasonOf("$ALICE:10") == MobileDownloadEngine.STOP_REASON_PAUSED }
-        awaitMain { (store.status(10L) as? DownloadStatus.Paused)?.reason == DownloadPauseReason.USER }
+        awaitMain(10.seconds) { manager.stopReasonOf("$ALICE:10") == MobileDownloadEngine.STOP_REASON_PAUSED }
+        awaitMain(10.seconds) { (store.status(10L) as? DownloadStatus.Paused)?.reason == DownloadPauseReason.USER }
         runBlocking { engine.setPaused(FilesItemId(10L), paused = false) }
-        awaitMain { manager.stateOf("$ALICE:10") == Download.STATE_DOWNLOADING }
+        awaitMain(10.seconds) { manager.stateOf("$ALICE:10") == Download.STATE_DOWNLOADING }
     }
 
     @Test
@@ -414,7 +418,7 @@ class MobileDownloadEngineTest {
         val store = store(ALICE)
         runBlocking { store.upsert(entry(12L, accepted = false)) }
         val manager = manager()
-        awaitMain { manager.isInitialized }
+        awaitMain(10.seconds) { manager.isInitialized }
         val io = StandardTestDispatcher()
 
         engine(ALICE, store, manager, io)
@@ -439,7 +443,7 @@ class MobileDownloadEngineTest {
         val store = store(ALICE)
         runBlocking { store.upsert(entry(10L, accepted = true)) }
         val manager = manager()
-        awaitMain { manager.isInitialized }
+        awaitMain(10.seconds) { manager.isInitialized }
         val io = StandardTestDispatcher()
 
         val engine = engine(ALICE, store, manager, io)
@@ -448,7 +452,7 @@ class MobileDownloadEngineTest {
         io.scheduler.advanceUntilIdle()
         shadowOf(Looper.getMainLooper()).idle()
 
-        awaitMain { manager.isIdle || manager.stopReasonOf("$ALICE:10") != PARKED }
+        awaitMain(10.seconds) { manager.isIdle || manager.stopReasonOf("$ALICE:10") != PARKED }
         assertEquals(PARKED, manager.stopReasonOf("$ALICE:10"))
         assertEquals(Download.STATE_STOPPED, manager.stateOf("$ALICE:10"))
     }
@@ -461,23 +465,23 @@ class MobileDownloadEngineTest {
         val manager = manager()
         val engine = engine(ALICE, store, manager)
         val transfer = downloaders.await("$ALICE:10")
-        awaitMain { store.status(10L) == DownloadStatus.Downloading(0L, 0f, TOTAL) }
+        awaitMain(10.seconds) { store.status(10L) == DownloadStatus.Downloading(0L, 0f, TOTAL) }
         val persisted = preferences.getString(storeKey(ALICE), null)
 
         transfer.report(bytes = 300L, percent = C.PERCENTAGE_UNSET.toFloat())
-        awaitMain {
+        awaitMain(10.seconds) {
             engine.refreshProgress()
             store.status(10L) == DownloadStatus.Downloading(300L, null, TOTAL)
         }
         transfer.report(bytes = 600L)
-        awaitMain {
+        awaitMain(10.seconds) {
             engine.refreshProgress()
             store.status(10L) == DownloadStatus.Downloading(600L, 60f, TOTAL)
         }
         assertEquals(persisted, preferences.getString(storeKey(ALICE), null))
 
         transfer.finish()
-        awaitMain { store.status(10L) is DownloadStatus.Completed }
+        awaitMain(10.seconds) { store.status(10L) is DownloadStatus.Completed }
         engine.refreshProgress()
         assertTrue(store.status(10L) is DownloadStatus.Completed)
         assertFalse(preferences.getString(storeKey(ALICE), null) == persisted)
@@ -490,7 +494,7 @@ class MobileDownloadEngineTest {
         runBlocking { listOf(10L, 11L, 12L).forEach { store.upsert(entry(it, accepted = true)) } }
         val manager = manager(concurrency = 3)
         val engine = engine(ALICE, store, manager)
-        awaitMain { manager.isInitialized }
+        awaitMain(10.seconds) { manager.isInitialized }
 
         runBlocking {
             engine.setPaused(FilesItemId(10L), paused = true)
@@ -512,19 +516,23 @@ class MobileDownloadEngineTest {
         val manager = manager(concurrency = ids.size).apply { minRetryCount = 0 }
         manager.addListener(MobileDownloadNotifications(context, { store }, files = { testDownloadFilesApi }) { ALICE })
         engine(ALICE, store, manager)
-        awaitMain { manager.isInitialized }
+        awaitMain(10.seconds) { manager.isInitialized }
         generateSequence { shadowOf(context).nextStartedService }.toList()
         for (id in ids) manager.addDownload(DownloadRequest.Builder("$ALICE:$id", originalUri(id)).build())
 
         downloaders.await("$ALICE:$REJECTED").fail(rejected(HTTP_BAD_REQUEST))
         downloaders.await("$ALICE:$PARTIAL").apply { report(100L) }.also { transfer ->
-            awaitMain { manager.currentDownloads.any { it.request.id == "$ALICE:$PARTIAL" && it.bytesDownloaded > 0 } }
+            awaitMain(10.seconds) {
+                manager.currentDownloads.any { it.request.id == "$ALICE:$PARTIAL" && it.bytesDownloaded > 0 }
+            }
             transfer.fail(rejected(HTTP_BAD_REQUEST))
         }
         downloaders.await("$ALICE:$OFFLINE").fail(UnknownHostException("offline"))
 
-        awaitMain { listOf(PARTIAL, OFFLINE).all { index.getDownload("$ALICE:$it")?.state == Download.STATE_FAILED } }
-        awaitMain { store.find(FilesItemId(REJECTED))?.artifact == DownloadArtifact.HLS }
+        awaitMain(10.seconds) {
+            listOf(PARTIAL, OFFLINE).all { index.getDownload("$ALICE:$it")?.state == Download.STATE_FAILED }
+        }
+        awaitMain(10.seconds) { store.find(FilesItemId(REJECTED))?.artifact == DownloadArtifact.HLS }
         assertEquals(DownloadStatus.Queued, store.status(REJECTED))
         val intent = checkNotNull(shadowOf(context).nextStartedService) { "The fallback sent no request" }
         val resent = checkNotNull(
@@ -535,9 +543,11 @@ class MobileDownloadEngineTest {
         assertEquals(MimeTypes.APPLICATION_M3U8, resent.mimeType)
         assertEquals(Download.STOP_REASON_NONE, intent.getIntExtra(DownloadService.KEY_STOP_REASON, -1))
         manager.addDownload(resent)
-        awaitMain { manager.stateOf("$ALICE:$REJECTED") == Download.STATE_DOWNLOADING }
+        awaitMain(10.seconds) { manager.stateOf("$ALICE:$REJECTED") == Download.STATE_DOWNLOADING }
         assertEquals(resent.uri, manager.currentDownloads.single { it.request.id == "$ALICE:$REJECTED" }.request.uri)
-        awaitMain { store.status(PARTIAL) is DownloadStatus.Failed && store.status(OFFLINE) is DownloadStatus.Failed }
+        awaitMain(10.seconds) {
+            store.status(PARTIAL) is DownloadStatus.Failed && store.status(OFFLINE) is DownloadStatus.Failed
+        }
         assertEquals(ORIGINAL_HLS, store.find(FilesItemId(PARTIAL))?.artifact)
         assertEquals(DownloadFailureReason.UNEXPECTED, (store.status(PARTIAL) as DownloadStatus.Failed).reason)
         assertEquals(ORIGINAL_HLS, store.find(FilesItemId(OFFLINE))?.artifact)
@@ -558,7 +568,7 @@ class MobileDownloadEngineTest {
 
         engine(ALICE, store, manager())
 
-        awaitMain { store.status(OFFLINE) is DownloadStatus.Failed }
+        awaitMain(10.seconds) { store.status(OFFLINE) is DownloadStatus.Failed }
         assertEquals(ORIGINAL_HLS, store.find(FilesItemId(OFFLINE))?.artifact)
         assertNull(shadowOf(context).nextStartedService)
     }
@@ -590,7 +600,7 @@ class MobileDownloadEngineTest {
         val store = store(ALICE)
         engine(ALICE, store, manager())
 
-        awaitMain { store.find(FilesItemId(10L)) != null }
+        awaitMain(10.seconds) { store.find(FilesItemId(10L)) != null }
         assertEquals(PutioFileType.VIDEO to ORIGINAL_HLS, store.find(FilesItemId(10L))?.let { it.type to it.artifact })
     }
 
@@ -619,11 +629,11 @@ class MobileDownloadEngineTest {
         }
         val id = MobileDownloadAccount(ALICE, store, testDownloadFilesApi)
         val engine = MobileDownloadEngine(restricted, id, scope, manager, Dispatchers.Unconfined).also { engines += it }
-        awaitMain { manager.isInitialized }
+        awaitMain(10.seconds) { manager.isInitialized }
 
         runBlocking { engine.remove(FilesItemId(10L)) }
 
-        awaitMain { index.getDownload("$ALICE:10") == null && store.find(FilesItemId(10L)) == null }
+        awaitMain(10.seconds) { index.getDownload("$ALICE:10") == null && store.find(FilesItemId(10L)) == null }
     }
 
     private fun originalUri(id: Long): Uri = Uri.parse(ORIGINAL_HLS.apiUrl(FilesItemId(id), testDownloadFilesApi))
@@ -688,16 +698,6 @@ class MobileDownloadEngineTest {
 
     private fun DownloadManager.stateOf(id: String): Int? = currentDownloads.firstOrNull { it.request.id == id }?.state
 
-    private fun awaitMain(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(AWAIT_SECONDS)
-        while (true) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return
-            check(System.nanoTime() < deadline) { "Condition not met within $AWAIT_SECONDS s" }
-            Thread.sleep(POLL_MILLIS)
-        }
-    }
-
     private fun entry(fileId: Long, accepted: Boolean, status: DownloadStatus = DownloadStatus.Queued) = DownloadEntry(
         FilesItemId(fileId), "file-$fileId", PutioFileType.VIDEO, DownloadArtifact.HLS,
         status, createdAt = fileId, accepted = accepted,
@@ -740,8 +740,6 @@ class MobileDownloadEngineTest {
         const val TOTAL = 1_000L
         const val CACHED_BYTES = 4
         const val PERCENT = 100f
-        const val AWAIT_SECONDS = 10L
-        const val POLL_MILLIS = 10L
     }
 }
 
