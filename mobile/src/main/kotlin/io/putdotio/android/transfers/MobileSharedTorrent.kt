@@ -8,14 +8,10 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.InterruptedIOException
 
-/**
- * Reads a shared `.torrent`; failures become a draft error instead of an exception. URIs on this app's
- * own providers are refused: the read runs as this app, so a caller could otherwise nominate files it
- * cannot open itself.
- */
 // The provider is another app's code; any runtime exception it throws is that app's failure, not ours.
 @Suppress("TooGenericExceptionCaught")
 internal fun ContentResolver.readMobileTorrent(uri: Uri, ownPackage: String): MobileSharedTransfer {
+    // SAFETY: the read runs as this app, so own-provider URIs are refused; callers cannot nominate our files.
     if (isOwnProviderAuthority(uri.authority, ownPackage)) {
         return MobileSharedTransfer(validation = MobileShareValidation.InvalidTorrent)
     }

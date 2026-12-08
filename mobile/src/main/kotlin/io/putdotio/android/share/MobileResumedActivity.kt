@@ -5,10 +5,6 @@ import android.app.Activity
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/**
- * The Activity currently in the resumed state, reported by the Activity itself so a
- * service created after the resume still sees it. Chooser launches need a visible window.
- */
 // Cleared in onPause, so the reference never outlives the visible Activity.
 @SuppressLint("StaticFieldLeak")
 internal object MobileResumedActivity {

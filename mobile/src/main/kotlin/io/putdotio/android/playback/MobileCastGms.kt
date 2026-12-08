@@ -901,7 +901,6 @@ internal class GmsCastRoutes(private val context: Context) : CastRoutes {
     }
 }
 
-/** The session's media client: what the receiver plays, and the commands that drive it. */
 // One function per RemoteMediaClient command or callback the app uses.
 @Suppress("TooManyFunctions")
 internal class GmsCastRemote : CastRemote {

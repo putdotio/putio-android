@@ -26,11 +26,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 
-/**
- * One controller per signed-in user. Rows come from the store, which the engine
- * updates as transfers progress; this class turns UI intents into store writes
- * and engine calls without holding any URL or credential.
- */
 // One handler per family of DownloadsEvent, each of which writes the store and calls the engine.
 @Suppress("TooManyFunctions")
 internal class DownloadsController(

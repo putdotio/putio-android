@@ -90,7 +90,7 @@ public class PendingTokenRevocations(
             try {
                 slot.store.write(accessToken)
             } catch (_: AuthTokenStorageException) {
-                // The in-memory copy still retries until this process ends.
+                // SAFETY: a failed write keeps the in-memory copy, which retries until this process ends.
             }
         }
         restartRetries()
@@ -212,7 +212,6 @@ public class PendingTokenRevocations(
             try {
                 store.clear()
             } catch (_: AuthTokenStorageException) {
-                // See above.
             }
         }
     }
