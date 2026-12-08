@@ -359,7 +359,7 @@ private fun TvTrashPaging(
         failed = content.pageFailure != null && !content.isLoadingMore,
         loadingMore = stringResource(R.string.tv_trash_loading_more),
         error = stringResource(R.string.tv_trash_paging_error),
-        retry = stringResource(R.string.tv_files_retry),
+        retry = stringResource(R.string.tv_state_try_again),
         onRetry = onRetry,
         modifier = modifier,
         buttonModifier = buttonModifier,

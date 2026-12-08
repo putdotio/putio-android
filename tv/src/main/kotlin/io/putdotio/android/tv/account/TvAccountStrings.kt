@@ -1,5 +1,6 @@
 package io.putdotio.android.tv.account
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -40,15 +41,15 @@ internal fun PutioFailure.tvAppConfigMessage(): Int =
 @StringRes
 internal fun StreamingMethod.tvLabel(): Int =
     when (this) {
-        StreamingMethod.Hls -> R.string.tv_account_playback_standard
-        StreamingMethod.File -> R.string.tv_account_playback_direct
+        StreamingMethod.Hls -> PlaybackR.string.playback_method_standard
+        StreamingMethod.File -> PlaybackR.string.playback_method_direct
     }
 
 @StringRes
 internal fun StreamingMethod.tvDescription(): Int =
     when (this) {
-        StreamingMethod.Hls -> R.string.tv_account_playback_standard_description
-        StreamingMethod.File -> R.string.tv_account_playback_direct_description
+        StreamingMethod.Hls -> PlaybackR.string.playback_method_standard_description
+        StreamingMethod.File -> PlaybackR.string.playback_method_direct_description
     }
 
 @Composable

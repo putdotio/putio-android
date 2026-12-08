@@ -362,7 +362,7 @@ internal fun ColumnScope.TvFilesDetail(
 
 @Composable
 private fun detailMeta(item: FilesItem, text: TvFilesDetailText, itemCount: String?): AnnotatedString {
-    val watched = stringResource(R.string.tv_files_played)
+    val watched = stringResource(DesignR.string.playback_state_played)
     val parts = buildList {
         text.duration?.let { add(it.asMonoRun()) }
         itemCount?.let { add(AnnotatedString(it)) }
@@ -470,7 +470,7 @@ internal fun FilesItem.shownResume(
 
 internal fun resumeLabel(resources: Resources, seconds: Double): AnnotatedString {
     val time = tvClock(seconds)
-    return resumeLabel(resources.getString(R.string.tv_files_detail_resume, time), time)
+    return resumeLabel(resources.getString(PlaybackR.string.playback_resume_from, time), time)
 }
 
 internal fun FilesItem.showsPlayed(threshold: PlayedThreshold): Boolean =

@@ -1,5 +1,6 @@
 package io.putdotio.android.playback
 
+import io.putdotio.android.playback.R as PlaybackR
 import android.os.Build
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -734,7 +735,7 @@ private class ReadyPlayerState(
         preferences.subtitleSelection = SubtitleSelection.Off
         cueHistory.clear()
         player.continueWithout(step)
-        if (step.notify) notices.trySend(R.string.mobile_playback_subtitles_failed)
+        if (step.notify) notices.trySend(PlaybackR.string.playback_subtitles_failed)
     }
 
     fun recoverTrack(error: PlaybackException, preferences: RetainedPlayerPreferences): Boolean =
@@ -747,7 +748,7 @@ private class ReadyPlayerState(
                 preferences.audioSelection = step.switch.selection
                 player.trackSelectionParameters = player.trackSelectionParameters.withAudioOf(step.switch.parameters)
                 player.prepare()
-                notices.trySend(R.string.mobile_playback_audio_failed)
+                notices.trySend(PlaybackR.string.playback_audio_failed)
                 true
             }
             null -> false
@@ -1249,7 +1250,7 @@ private fun ReadyPlayerState.trackLoadListener(preferences: State<RetainedPlayer
 private fun SubtitlesUnavailableNotice(playerState: ReadyPlayerState, video: PlaybackSource?) {
     val unavailable = video?.subtitles is PlaybackSubtitles.Unavailable
     LaunchedEffect(playerState, video, unavailable) {
-        if (unavailable) playerState.notices.send(R.string.mobile_playback_subtitles_failed)
+        if (unavailable) playerState.notices.send(PlaybackR.string.playback_subtitles_failed)
     }
 }
 

@@ -51,7 +51,7 @@ internal fun TvTrashNotices(
         ?.let { failure ->
             TvTrashNotice(
                 text = stringResource(R.string.tv_trash_refresh_error, failure.tvMessageText()),
-                action = stringResource(R.string.tv_files_retry),
+                action = stringResource(R.string.tv_state_try_again),
                 onAction = { onEvent(TrashEvent.Refresh) },
                 owner = owner,
             )
@@ -221,7 +221,7 @@ private fun TvTrashOutcomeNotice(
         action = when {
             submitting -> null
             pending -> checkLabel
-            else -> stringResource(R.string.tv_trash_ok)
+            else -> stringResource(R.string.tv_dialog_ok)
         },
         onAction = {
             when {

@@ -1,5 +1,6 @@
 package io.putdotio.android.tv.account
 
+import io.putdotio.android.playback.R as PlaybackR
 import android.os.Build
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
@@ -71,6 +72,7 @@ import io.putdotio.android.account.PrivacyLinks
 import io.putdotio.android.appSourceNotice
 import io.putdotio.android.design.PutioDesignTokens
 import io.putdotio.android.design.PutioRadius
+import io.putdotio.android.design.R as DesignR
 import io.putdotio.android.isSupportedAvatarUrl
 import io.putdotio.android.libraryNotices
 import io.putdotio.android.playback.confirmedStreamingMethod
@@ -779,7 +781,7 @@ private class TvAccountRowsScope(
                     add { segment ->
                         TvSettingRow(
                             title = stringResource(R.string.tv_account_played_after),
-                            icon = R.drawable.ic_ph_eye,
+                            icon = DesignR.drawable.ic_ph_eye,
                             segment = segment,
                             onClick = { if (settingsControls) open(TvAccountSheet.PlayedAfter, RowKey.PLAYED_AFTER) },
                             modifier = Modifier.accountFocus(context, RowKey.PLAYED_AFTER),
@@ -814,7 +816,7 @@ private class TvAccountRowsScope(
                 }
                 add { segment ->
                     TvSettingRow(
-                        title = stringResource(R.string.tv_account_playback_method),
+                        title = stringResource(PlaybackR.string.playback_method),
                         icon = R.drawable.ic_ph_film_strip,
                         segment = segment,
                         onClick = { if (configControls) open(TvAccountSheet.PlaybackMethod, RowKey.PLAYBACK_METHOD) },
@@ -965,7 +967,7 @@ private class TvAccountRowsScope(
             Triple(RowKey.ANDROID, R.drawable.ic_ph_android_logo, R.string.tv_account_about_android_tv) to
                 monoText(Build.VERSION.RELEASE),
             Triple(RowKey.PLAYER, R.drawable.ic_ph_play, R.string.tv_account_about_player) to
-                AnnotatedString(stringResource(R.string.tv_account_about_player_value)),
+                AnnotatedString(stringResource(PlaybackR.string.playback_player_name)),
         )
         TvSegments {
             facts.forEachIndexed { index, (fact, value) ->
@@ -1041,7 +1043,7 @@ private class TvAccountRowsScope(
             is AccountSettingsContent.Loading -> TvAccountStatus(stringResource(R.string.tv_account_settings_loading))
             is AccountSettingsContent.Failed -> TvAccountNotice(
                 text = stringResource(R.string.tv_account_settings_error, content.failure.tvMessageText()),
-                action = stringResource(R.string.tv_account_retry).takeUnless {
+                action = stringResource(R.string.tv_state_try_again).takeUnless {
                     content.failure.putioFailure is PutioFailure.AuthenticationRequired
                 },
                 onAction = { onSettingsEvent(AccountSettingsEvent.RetryLoad) },
@@ -1057,7 +1059,7 @@ private class TvAccountRowsScope(
             is AndroidAppConfigContent.Loading -> TvAccountStatus(stringResource(R.string.tv_account_playback_loading))
             is AndroidAppConfigContent.Failed -> TvAccountNotice(
                 text = stringResource(R.string.tv_account_playback_error, content.failure.tvAppConfigMessageText()),
-                action = stringResource(R.string.tv_account_retry).takeUnless {
+                action = stringResource(R.string.tv_state_try_again).takeUnless {
                     content.failure is PutioFailure.AuthenticationRequired
                 },
                 onAction = { onAppConfigEvent(AndroidAppConfigEvent.RetryLoad) },
@@ -1077,7 +1079,7 @@ private class TvAccountRowsScope(
         }
         TvAccountNotice(
             text = stringResource(message, failed.failure.tvMessageText()),
-            action = stringResource(R.string.tv_account_retry).takeUnless {
+            action = stringResource(R.string.tv_state_try_again).takeUnless {
                 failed.failure.putioFailure is PutioFailure.AuthenticationRequired
             },
             onAction = { onSettingsEvent(AccountSettingsEvent.RetryChange) },
@@ -1102,7 +1104,7 @@ private class TvAccountRowsScope(
         }
         TvAccountNotice(
             text = stringResource(message, failed.failure.tvAppConfigMessageText()),
-            action = stringResource(R.string.tv_account_retry).takeUnless {
+            action = stringResource(R.string.tv_state_try_again).takeUnless {
                 failed.failure is PutioFailure.AuthenticationRequired
             },
             onAction = { onAppConfigEvent(AndroidAppConfigEvent.RetryChange) },

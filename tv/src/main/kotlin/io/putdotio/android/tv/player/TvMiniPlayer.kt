@@ -1,5 +1,6 @@
 package io.putdotio.android.tv.player
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -20,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Icon
-import io.putdotio.android.R
 import io.putdotio.android.design.R as DesignR
 import io.putdotio.android.design.fileTypeIconRes
 import io.putdotio.android.playback.PlaybackController
@@ -115,7 +115,7 @@ internal fun TvMiniPlayer(
                     if (state.paused) DesignR.drawable.ic_ph_play_fill else DesignR.drawable.ic_ph_pause_fill,
                 ),
                 contentDescription = stringResource(
-                    if (state.paused) R.string.tv_player_play else R.string.tv_player_pause,
+                    if (state.paused) PlaybackR.string.playback_play else PlaybackR.string.playback_pause,
                 ),
                 modifier = Modifier.size(size.icon),
             )
@@ -131,7 +131,7 @@ internal fun TvMiniPlayer(
         ) {
             Icon(
                 painter = painterResource(fileTypeIconRes(PutioFileType.AUDIO)),
-                contentDescription = stringResource(R.string.tv_mini_player_open),
+                contentDescription = stringResource(PlaybackR.string.playback_open_player),
                 modifier = Modifier.size(size.icon),
             )
             TvMiddleCutText(

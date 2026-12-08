@@ -30,6 +30,7 @@ import io.putdotio.android.MobileSelectionToolbarOffset
 import io.putdotio.android.MobileToolbarTile
 import io.putdotio.android.R
 import io.putdotio.android.design.PutioDesignTokens
+import io.putdotio.android.design.R as DesignR
 import io.putdotio.android.downloads.DownloadStatus
 import io.putdotio.android.downloads.DownloadsState
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -272,8 +273,8 @@ private fun DownloadTile(onClick: () -> Unit) {
 @Composable
 private fun WatchedTile(watched: Boolean, onClick: () -> Unit) {
     MobileToolbarTile(
-        icon = if (watched) R.drawable.ic_ph_eye else R.drawable.ic_ph_eye_slash,
-        label = stringResource(if (watched) R.string.mobile_files_played else R.string.mobile_files_unplayed),
+        icon = if (watched) DesignR.drawable.ic_ph_eye else R.drawable.ic_ph_eye_slash,
+        label = stringResource(if (watched) DesignR.string.playback_state_played else R.string.mobile_files_unplayed),
         description = stringResource(
             if (watched) R.string.mobile_files_mark_played else R.string.mobile_files_mark_unplayed,
         ),

@@ -1,5 +1,6 @@
 package io.putdotio.android.account
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,15 +73,15 @@ internal fun MobilePlaybackMethodDialog(
     onDismiss: () -> Unit,
 ) {
     MobileChoiceDialog(
-        title = stringResource(R.string.mobile_settings_playback_method),
+        title = stringResource(PlaybackR.string.playback_method),
         message = stringResource(R.string.mobile_settings_playback_method_description),
         choices = StreamingMethod.entries,
         label = { stringResource(it.labelResource()) },
         description = {
             stringResource(
                 when (it) {
-                    StreamingMethod.Hls -> R.string.mobile_settings_playback_standard_description
-                    StreamingMethod.File -> R.string.mobile_settings_playback_direct_description
+                    StreamingMethod.Hls -> PlaybackR.string.playback_method_standard_description
+                    StreamingMethod.File -> PlaybackR.string.playback_method_direct_description
                 },
             )
         },

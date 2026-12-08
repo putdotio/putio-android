@@ -1,10 +1,10 @@
 package io.putdotio.android.tv.player
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
-import io.putdotio.android.R
 import io.putdotio.android.playback.PlaybackMediaType
 import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.playback.PlaybackTrackRecoveryStep
@@ -25,7 +25,7 @@ internal fun Player.continueWithout(
 
 @Composable
 internal fun TvSubtitlesUnavailableNotice(source: PlaybackSource, target: PlaybackTarget, snackbar: TvSnackbarState) {
-    val message = stringResource(R.string.tv_player_subtitles_failed)
+    val message = stringResource(PlaybackR.string.playback_subtitles_failed)
     val unavailable = target.mediaType == PlaybackMediaType.VIDEO && source.subtitles is PlaybackSubtitles.Unavailable
     LaunchedEffect(source, unavailable) {
         if (unavailable) snackbar.show(TvSnackbarMessage(message))

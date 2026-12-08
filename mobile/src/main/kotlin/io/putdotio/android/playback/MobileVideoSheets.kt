@@ -168,8 +168,8 @@ internal fun MobileVideoSheets(
 @StringRes
 private fun MobileVideoSheet.title(): Int =
     when (this) {
-        MobileVideoSheet.Audio -> R.string.mobile_playback_audio_control
-        MobileVideoSheet.Subtitles -> R.string.mobile_playback_subtitles_title
+        MobileVideoSheet.Audio -> PlaybackR.string.playback_audio
+        MobileVideoSheet.Subtitles -> PlaybackR.string.playback_subtitles
         MobileVideoSheet.SubtitleAppearance -> PlaybackR.string.playback_size_and_timing
         MobileVideoSheet.Speed -> R.string.mobile_playback_speed
         MobileVideoSheet.Stream -> PlaybackR.string.playback_stream

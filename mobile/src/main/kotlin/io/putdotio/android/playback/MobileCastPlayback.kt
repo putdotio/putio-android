@@ -1,5 +1,6 @@
 package io.putdotio.android.playback
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -301,8 +302,8 @@ private fun FollowCastFinish(
 }
 
 internal enum class CastVideoSheet(@StringRes val title: Int) {
-    Audio(R.string.mobile_playback_audio_control),
-    Subtitles(R.string.mobile_playback_subtitles_title),
+    Audio(PlaybackR.string.playback_audio),
+    Subtitles(PlaybackR.string.playback_subtitles),
     Speed(R.string.mobile_playback_speed),
 }
 

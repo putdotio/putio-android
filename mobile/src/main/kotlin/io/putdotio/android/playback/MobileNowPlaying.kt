@@ -1,5 +1,6 @@
 package io.putdotio.android.playback
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -168,7 +169,7 @@ internal fun MobileNowPlayingBar(
                     .fillMaxWidth()
                     .testTag(MOBILE_NOW_PLAYING_OPEN_TAG)
                     .clickable(
-                        onClickLabel = stringResource(R.string.mobile_now_playing_open),
+                        onClickLabel = stringResource(PlaybackR.string.playback_open_player),
                         role = Role.Button,
                         onClick = onOpen,
                     )
@@ -210,9 +211,9 @@ internal fun MobileNowPlayingBar(
                     MobileIconButton(
                         stringResource(
                             if (nowPlaying.isPlaying) {
-                                R.string.mobile_now_playing_pause
+                                PlaybackR.string.playback_pause
                             } else {
-                                R.string.mobile_now_playing_play
+                                PlaybackR.string.playback_play
                             },
                         ),
                         if (nowPlaying.isPlaying) {

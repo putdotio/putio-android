@@ -125,11 +125,11 @@ internal fun tvPlayerChipLabels(
 ): TvPlayerChipLabels {
     val audioNames = audioTrackLabels(choices.audio)
     val audio = choices.currentAudio?.let { audioNames[choices.audio.indexOf(it)] }
-        ?: stringResource(R.string.tv_player_audio)
+        ?: stringResource(PlaybackR.string.playback_audio)
     val subtitleNames = subtitleTrackLabels(choices.subtitles, subtitles.sidecar, subtitles.originsKnown)
     val subtitle = choices.currentSubtitle?.let { subtitleNames[choices.subtitles.indexOf(it)] }
-        ?: stringResource(R.string.tv_player_subtitles_off)
-    val speedLabel = stringResource(R.string.tv_player_speed_value, formatPlaybackSpeed(speed))
+        ?: stringResource(PlaybackR.string.playback_subtitles_off)
+    val speedLabel = stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(speed))
     return TvPlayerChipLabels(audio, subtitle, speedLabel, stream?.let { stringResource(it.label) }.orEmpty())
 }
 
@@ -218,8 +218,8 @@ private fun ColumnScope.TvAudioSheet(
 
 private val TvPlayerSheet.title: Int
     get() = when (this) {
-        TvPlayerSheet.Audio -> R.string.tv_player_audio
-        TvPlayerSheet.Subtitles -> R.string.tv_player_subtitles
+        TvPlayerSheet.Audio -> PlaybackR.string.playback_audio
+        TvPlayerSheet.Subtitles -> PlaybackR.string.playback_subtitles
         TvPlayerSheet.Speed -> R.string.tv_player_speed
         TvPlayerSheet.SizeAndTiming -> PlaybackR.string.playback_size_and_timing
         TvPlayerSheet.Stream -> PlaybackR.string.playback_stream
@@ -278,7 +278,7 @@ private fun ColumnScope.TvSubtitlesSheet(
     TvSheetLazyRows(state = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)) {
         item(key = "subtitles-off", contentType = "subtitle-track") {
             TvSheetOption(
-                label = stringResource(R.string.tv_player_subtitles_off),
+                label = stringResource(PlaybackR.string.playback_subtitles_off),
                 detail = null,
                 selected = current == null,
                 onClick = { actions.onSubtitles(SubtitleSelection.Off) },
@@ -288,7 +288,7 @@ private fun ColumnScope.TvSubtitlesSheet(
         if (noCaptions) {
             item(key = "subtitles-empty", contentType = "empty") {
                 Text(
-                    stringResource(R.string.tv_player_no_captions),
+                    stringResource(PlaybackR.string.playback_no_captions),
                     style = PutioTypeScale.tvMeta,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -361,7 +361,7 @@ private fun <T> subtitleSheetFocusIndex(
 private fun TvSpeedSheet(speed: Float, focus: FocusRequester, onSpeed: (Float) -> Unit) {
     val slower = adjacentPlaybackSpeed(speed, faster = false)
     val faster = adjacentPlaybackSpeed(speed, faster = true)
-    val value = stringResource(R.string.tv_player_speed_value, formatPlaybackSpeed(speed))
+    val value = stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(speed))
     TvStepper(
         value = value,
         valueStyle = PutioTypeScale.tvMono.copy(fontSize = SPEED_VALUE_SIZE, lineHeight = SPEED_VALUE_LINE),
@@ -369,12 +369,12 @@ private fun TvSpeedSheet(speed: Float, focus: FocusRequester, onSpeed: (Float) -
         less = "−",
         lessDescription = stringResource(
             PlaybackR.string.playback_speed_slower,
-            stringResource(R.string.tv_player_speed_value, formatPlaybackSpeed(slower ?: speed)),
+            stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(slower ?: speed)),
         ),
         more = "+",
         moreDescription = stringResource(
             PlaybackR.string.playback_speed_faster,
-            stringResource(R.string.tv_player_speed_value, formatPlaybackSpeed(faster ?: speed)),
+            stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(faster ?: speed)),
         ),
         onLess = slower?.let { { onSpeed(it) } },
         onMore = faster?.let { { onSpeed(it) } },
@@ -405,7 +405,7 @@ private fun TvSpeedSheet(speed: Float, focus: FocusRequester, onSpeed: (Float) -
     ) {
         listOf(PLAYBACK_SPEEDS.first(), PLAYBACK_SPEEDS.last()).forEach { end ->
             Text(
-                stringResource(R.string.tv_player_speed_value, formatPlaybackSpeed(end)),
+                stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(end)),
                 style = PutioTypeScale.tvMono,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -417,7 +417,7 @@ private fun TvSpeedSheet(speed: Float, focus: FocusRequester, onSpeed: (Float) -
     ) {
         QUICK_PLAYBACK_SPEEDS.forEach { choice ->
             TvSheetChip(
-                label = stringResource(R.string.tv_player_speed_value, formatPlaybackSpeed(choice)),
+                label = stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(choice)),
                 selected = choice == speed,
                 mono = true,
                 onClick = { onSpeed(choice) },

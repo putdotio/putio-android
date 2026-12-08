@@ -115,7 +115,7 @@ internal fun MobileAudioChip(snapshot: PlayerOptionsSnapshot, onClick: () -> Uni
     if (snapshot.audioTracks.isEmpty()) return
     val labels = audioTrackLabels(snapshot.audioTracks)
     val current = snapshot.currentAudio?.let { labels[snapshot.audioTracks.indexOf(it)] }
-        ?: stringResource(R.string.mobile_playback_audio_control)
+        ?: stringResource(PlaybackR.string.playback_audio)
     MobilePlayerChip(
         label = current,
         description = stringResource(PlaybackR.string.playback_audio_chip, current),
@@ -132,7 +132,7 @@ internal fun MobileSpeedChip(
     modifier: Modifier = Modifier,
     onPage: Boolean = false,
 ) {
-    val value = stringResource(R.string.mobile_playback_speed_value, formatPlaybackSpeed(snapshot.speed))
+    val value = stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(snapshot.speed))
     MobilePlayerChip(
         label = value,
         description = stringResource(PlaybackR.string.playback_speed_chip, value),
@@ -181,7 +181,7 @@ internal fun MobileSpeedSheetContent(player: Media3Player, snapshot: PlayerOptio
     val speeds = snapshot.speeds
     val slower = adjacentPlaybackSpeed(speed, faster = false, speeds)
     val faster = adjacentPlaybackSpeed(speed, faster = true, speeds)
-    val value = stringResource(R.string.mobile_playback_speed_value, formatPlaybackSpeed(speed))
+    val value = stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(speed))
     Row(
         Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -191,7 +191,7 @@ internal fun MobileSpeedSheetContent(player: Media3Player, snapshot: PlayerOptio
             icon = R.drawable.ic_ph_minus,
             description = stringResource(
                 PlaybackR.string.playback_speed_slower,
-                stringResource(R.string.mobile_playback_speed_value, formatPlaybackSpeed(slower ?: speed)),
+                stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(slower ?: speed)),
             ),
             enabled = enabled && slower != null,
             onClick = { slower?.let(player::setPlaybackSpeed) },
@@ -220,7 +220,7 @@ internal fun MobileSpeedSheetContent(player: Media3Player, snapshot: PlayerOptio
             icon = R.drawable.ic_ph_plus,
             description = stringResource(
                 PlaybackR.string.playback_speed_faster,
-                stringResource(R.string.mobile_playback_speed_value, formatPlaybackSpeed(faster ?: speed)),
+                stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(faster ?: speed)),
             ),
             enabled = enabled && faster != null,
             onClick = { faster?.let(player::setPlaybackSpeed) },
@@ -234,7 +234,7 @@ internal fun MobileSpeedSheetContent(player: Media3Player, snapshot: PlayerOptio
         val rangeStyle = MaterialTheme.typography.bodySmall.putioMono()
             .copy(fontSize = PutioTypeScale.labelSm.fontSize, color = MaterialTheme.colorScheme.onSurfaceVariant)
         listOf(speeds.first(), speeds.last()).forEach { end ->
-            Text(stringResource(R.string.mobile_playback_speed_value, formatPlaybackSpeed(end)), style = rangeStyle)
+            Text(stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(end)), style = rangeStyle)
         }
     }
     Row(
@@ -243,7 +243,7 @@ internal fun MobileSpeedSheetContent(player: Media3Player, snapshot: PlayerOptio
     ) {
         QUICK_PLAYBACK_SPEEDS.forEach { choice ->
             QuickSpeed(
-                label = stringResource(R.string.mobile_playback_speed_value, formatPlaybackSpeed(choice)),
+                label = stringResource(PlaybackR.string.playback_speed_value, formatPlaybackSpeed(choice)),
                 selected = speed == choice,
                 enabled = enabled,
                 onClick = { player.setPlaybackSpeed(choice) },

@@ -36,7 +36,7 @@ internal fun TvFilesMoveStatus(
                 text = stringResource(
                     if (reloading) R.string.tv_files_move_reload_error else R.string.tv_files_move_unknown,
                 ),
-                action = stringResource(if (reloading) R.string.tv_files_retry else R.string.tv_files_check_status),
+                action = stringResource(if (reloading) R.string.tv_state_try_again else R.string.tv_files_check_status),
                 onAction = { onEvent(FilesBrowserEvent.Retry) },
                 handBack = noticeFocus,
             )

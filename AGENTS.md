@@ -34,7 +34,7 @@ Native put.io Android app: Kotlin + Compose for phones/tablets (`:mobile`) and A
 
 Code changes run `./gradlew verify`, the debug assembles, and each matching row. Docs-only changes run only the first row. Report skipped proof.
 
-- **Docs only:** `./gradlew verifyDocs`, then check edited links and commands.
+- **Docs only:** `./gradlew verifyDocs`, then run the edited commands.
 - **Domain/core:** `./gradlew :domain:<name>:testDebugUnitTest` or `:core:<name>:testDebugUnitTest`.
 - **App ViewModels/services:** `./gradlew :mobile:testProductionDebugUnitTest` or `:tv:testProductionDebugUnitTest`.
 - **UI/navigation/playback/launch:** Mobile `:mobile:verifyCiPhoneLaunchProof` (`-Pandroid.testInstrumentationRunnerArguments.class=io.putdotio.android.LaunchSmokeTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader`) + [verify-putio-android](.agents/skills/verify-putio-android/SKILL.md); TV `./scripts/prove.sh tv` or opt-in `*ProofTest`.

@@ -1,5 +1,6 @@
 package io.putdotio.android.account
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,6 +70,7 @@ import io.putdotio.android.auth.MobileAuthSessionId
 import io.putdotio.android.design.PutioDesignTokens
 import io.putdotio.android.design.PutioTypeScale
 import io.putdotio.android.design.putioMono
+import io.putdotio.android.design.R as DesignR
 import io.putdotio.android.files.MobileSortMenu
 import io.putdotio.android.files.labelResource
 import io.putdotio.android.isSupportedAvatarUrl
@@ -608,7 +610,7 @@ private class AccountRows(
         val change = { candidate: AndroidAppConfigChange? -> candidate is AndroidAppConfigChange.PlaybackMethod }
         ChoiceSegment(
             segment = segment,
-            title = R.string.mobile_settings_playback_method,
+            title = PlaybackR.string.playback_method,
             icon = R.drawable.ic_ph_film_strip,
             value = stringResource(preferences.streamingMethod.labelResource()),
             enabled = configEnabled,
@@ -674,7 +676,7 @@ private class AccountRows(
         AccountChoice(
             segment = segment,
             title = R.string.mobile_settings_played_after,
-            icon = R.drawable.ic_ph_eye,
+            icon = DesignR.drawable.ic_ph_eye,
             value = playedThresholdLabel(preferences.playedThreshold),
             mono = preferences.playedThreshold.percent > 0,
             onChoose = { onOpen(AccountDialog.PlayedAfter) },

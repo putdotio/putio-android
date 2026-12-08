@@ -70,7 +70,7 @@ internal fun MobileSubtitlesChip(
     val sources = remember(subtitles) { subtitles.sources() }
     val names = subtitleTrackLabels(snapshot.subtitleTracks, sources.sidecar, sources.originsKnown)
     val label = current?.let { names[snapshot.subtitleTracks.indexOf(it)] }
-        ?: stringResource(R.string.mobile_playback_subtitles_disabled)
+        ?: stringResource(PlaybackR.string.playback_subtitles_off)
     MobilePlayerChip(
         label = label,
         description = stringResource(PlaybackR.string.playback_subtitles_chip, label),
@@ -114,14 +114,14 @@ internal fun MobileSubtitlesSheetContent(
     }
     Column(Modifier.selectableGroup()) {
         MobileSideSheetOption(
-            label = stringResource(R.string.mobile_playback_subtitles_disabled),
+            label = stringResource(PlaybackR.string.playback_subtitles_off),
             selected = current == null,
             enabled = enabled,
             onClick = { select(SubtitleSelection.Off) },
         )
         if (tracks.isEmpty()) {
             Text(
-                stringResource(R.string.mobile_playback_no_captions),
+                stringResource(PlaybackR.string.playback_no_captions),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),

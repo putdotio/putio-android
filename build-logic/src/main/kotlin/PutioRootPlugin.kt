@@ -181,6 +181,32 @@ class PutioRootPlugin : Plugin<Project> {
                 repositoryRoot.set(layout.projectDirectory)
             }
 
+            val gitListedPaths = providers.exec {
+                workingDir(layout.projectDirectory.asFile)
+                commandLine("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+            }.standardOutput.asText
+            val gitDeletedPaths = providers.exec {
+                workingDir(layout.projectDirectory.asFile)
+                commandLine("git", "ls-files", "-z", "--deleted")
+            }.standardOutput.asText
+            val workingTreePaths = gitListedPaths.zip(gitDeletedPaths) { listed, deleted ->
+                listed.split('\u0000').filter(String::isNotEmpty).toSet() - deleted.split('\u0000').toSet()
+            }
+            val repositoryDirectory = layout.projectDirectory
+
+            val checkMarkdownLinks = tasks.register<CheckMarkdownLinksTask>("checkMarkdownLinks") {
+                group = "verification"
+                description = "Verify relative Markdown links and their heading anchors"
+                repositoryPaths.set(workingTreePaths)
+                markdownFiles.from(
+                    workingTreePaths.map { paths ->
+                        paths.filter { it.endsWith(".md") }.sorted().map(repositoryDirectory::file)
+                    },
+                )
+                repositoryRoot.set(repositoryDirectory)
+                stamp.set(layout.buildDirectory.file("verification/checkMarkdownLinks.stamp"))
+            }
+
             val markdownCheck = tasks.register<CheckMarkdownTask>("markdownCheck") {
                 group = "verification"
                 description = "Check Markdown formatting with oxfmt, and the DESIGN.md contract"
@@ -251,8 +277,9 @@ class PutioRootPlugin : Plugin<Project> {
 
             val verifyDocs = verifyLane(
                 "verifyDocs",
-                "Check Markdown, the DESIGN.md contract and the skill links",
+                "Check Markdown, its links, the DESIGN.md contract and the skill links",
                 markdownCheck,
+                checkMarkdownLinks,
                 checkSkillLinks,
             )
 

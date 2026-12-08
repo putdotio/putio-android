@@ -434,7 +434,7 @@ private fun TvMovePaging(
     val label = when (paging) {
         is FilesPaging.Available -> R.string.tv_files_move_more
         is FilesPaging.Loading -> R.string.tv_files_loading_more
-        is FilesPaging.Failed -> R.string.tv_files_retry
+        is FilesPaging.Failed -> R.string.tv_state_try_again
         FilesPaging.Complete -> null
     } ?: return
     Row(

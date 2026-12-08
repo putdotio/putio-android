@@ -1,5 +1,6 @@
 package io.putdotio.android.account
 
+import io.putdotio.android.playback.R as PlaybackR
 import android.content.ClipData
 import android.os.Build
 import androidx.annotation.StringRes
@@ -87,14 +88,13 @@ private fun playerLabel(playbackPreference: PlaybackPreference): String =
         PlaybackPreference.MP4 -> "media3/mp4"
     }
 
-private const val PLAYER_NAME = "Media3"
-
 @Composable
 internal fun MobileAppInfoScreen(diagnostics: AppDiagnostics, modifier: Modifier = Modifier) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val supportText = remember(diagnostics) { diagnostics.supportText() }
     var copied by remember(supportText) { mutableStateOf(false) }
+    val clipLabel = stringResource(R.string.mobile_settings_about_clip_label)
     val mono = MaterialTheme.typography.bodySmall.putioMono().toSpanStyle()
     val rows = listOf(
         AppInfoRow(
@@ -115,7 +115,10 @@ internal fun MobileAppInfoScreen(diagnostics: AppDiagnostics, modifier: Modifier
             AnnotatedString(stringResource(deviceClassLabel(diagnostics.deviceClass))),
         ),
         AppInfoRow(R.string.mobile_settings_about_android, monoValue(diagnostics.runtimeVersion.toString(), mono)),
-        AppInfoRow(R.string.mobile_settings_about_player, AnnotatedString(PLAYER_NAME)),
+        AppInfoRow(
+            R.string.mobile_settings_about_player,
+            AnnotatedString(stringResource(PlaybackR.string.playback_player_name)),
+        ),
     )
     Column(
         modifier = modifier
@@ -153,7 +156,7 @@ internal fun MobileAppInfoScreen(diagnostics: AppDiagnostics, modifier: Modifier
         FilledTonalButton(
             onClick = {
                 scope.launch {
-                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("put.io app info", supportText)))
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(clipLabel, supportText)))
                     copied = true
                 }
             },

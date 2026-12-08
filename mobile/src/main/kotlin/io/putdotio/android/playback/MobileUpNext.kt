@@ -1,5 +1,6 @@
 package io.putdotio.android.playback
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -126,7 +127,7 @@ internal fun MobileUpNextCard(
 ) {
     if (upNext == null) return
     val seconds by remember { derivedStateOf { ceil(remainingMillis() / MILLIS_PER_SECOND).toLong().toString() } }
-    val header = stringResource(R.string.mobile_playback_up_next_in, COUNTDOWN_SLOT)
+    val header = stringResource(PlaybackR.string.playback_up_next_in, COUNTDOWN_SLOT)
     val mono = MaterialTheme.typography.bodySmall.putioMono()
     Row(
         modifier = modifier
@@ -170,7 +171,7 @@ internal fun MobileUpNextCard(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
-        ) { Text(stringResource(R.string.mobile_playback_play_now)) }
+        ) { Text(stringResource(PlaybackR.string.playback_play_now)) }
     }
 }
 

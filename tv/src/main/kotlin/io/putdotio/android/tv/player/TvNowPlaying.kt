@@ -1,5 +1,6 @@
 package io.putdotio.android.tv.player
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -142,7 +143,7 @@ private fun TvNowPlayingProgress(
     TvSeekBar(
         fraction = duration?.let { (shownMillis.toFloat() / it).coerceIn(0f, 1f) } ?: 0f,
         description = duration?.let {
-            stringResource(R.string.tv_player_seek_bar, elapsed, playerTime(it))
+            stringResource(PlaybackR.string.playback_position_value, elapsed, playerTime(it))
         } ?: elapsed,
         scrubbing = state.seeking,
         focused = seekBarFocused,
@@ -162,21 +163,23 @@ private fun TvNowPlayingTransport(state: TvNowPlayingState, focused: TvPlayerCon
     ) {
         TvPlayerCircle(
             icon = R.drawable.ic_ph_skip_back_fill,
-            description = stringResource(R.string.tv_player_previous_track),
+            description = stringResource(PlaybackR.string.playback_previous_file),
             focused = focused == TvPlayerControl.Previous,
             size = SKIP_CIRCLE,
             restAlpha = REST_ALPHA,
         )
         TvPlayerCircle(
             icon = if (state.paused) DesignR.drawable.ic_ph_play_fill else DesignR.drawable.ic_ph_pause_fill,
-            description = stringResource(if (state.paused) R.string.tv_player_play else R.string.tv_player_pause),
+            description = stringResource(
+                if (state.paused) PlaybackR.string.playback_play else PlaybackR.string.playback_pause,
+            ),
             focused = focused == TvPlayerControl.PlayPause,
             size = PLAY_CIRCLE,
             restAlpha = REST_ALPHA,
         )
         TvPlayerCircle(
             icon = R.drawable.ic_ph_skip_forward_fill,
-            description = stringResource(R.string.tv_player_next_track),
+            description = stringResource(PlaybackR.string.playback_next_file),
             focused = focused == TvPlayerControl.Next,
             size = SKIP_CIRCLE,
             restAlpha = REST_ALPHA,

@@ -1,5 +1,6 @@
 package io.putdotio.android.playback
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -347,12 +348,12 @@ private fun NowPlayingTransport(
         ) {
             AudioSeekButton(SeekDirection.Backward, seekEnabled) { onSeek(SeekDirection.Backward) }
             Spacer(Modifier.width(SMALL_GAP * gaps))
-            SkipButton(neighbours.previous, R.drawable.ic_ph_skip_back_fill, R.string.mobile_now_playing_previous,
+            SkipButton(neighbours.previous, R.drawable.ic_ph_skip_back_fill, PlaybackR.string.playback_previous_file,
                 MOBILE_AUDIO_PREVIOUS_TAG, onPlay)
             Spacer(Modifier.width(BIG_GAP * gaps))
             PlayPauseButton(player, ring)
             Spacer(Modifier.width(BIG_GAP * gaps))
-            SkipButton(neighbours.next, R.drawable.ic_ph_skip_forward_fill, R.string.mobile_now_playing_next,
+            SkipButton(neighbours.next, R.drawable.ic_ph_skip_forward_fill, PlaybackR.string.playback_next_file,
                 MOBILE_AUDIO_NEXT_TAG, onPlay)
             Spacer(Modifier.width(SMALL_GAP * gaps))
             AudioSeekButton(SeekDirection.Forward, seekEnabled) { onSeek(SeekDirection.Forward) }
@@ -422,7 +423,7 @@ private fun PlayPauseButton(player: Player, ring: Dp) {
         }
         val fill = MaterialTheme.colorScheme.onSurface
         val label = stringResource(
-            if (playPause.showPlay) R.string.mobile_now_playing_play else R.string.mobile_now_playing_pause,
+            if (playPause.showPlay) PlaybackR.string.playback_play else PlaybackR.string.playback_pause,
         )
         MobileTooltip(label) {
             FilledIconButton(
@@ -481,7 +482,7 @@ private fun rememberRemaining(timer: MobileSleepTimer, run: MobileSleepTimer.Run
 @Composable
 private fun UpNextChip(next: PlaybackTarget?, onClick: () -> Unit) {
     MobilePlayerChip(
-        label = stringResource(R.string.mobile_now_playing_up_next),
+        label = stringResource(PlaybackR.string.playback_up_next),
         description = null,
         onClick = onClick,
         leadingIcon = R.drawable.ic_ph_queue,
@@ -494,7 +495,7 @@ private fun UpNextChip(next: PlaybackTarget?, onClick: () -> Unit) {
 internal enum class NowPlayingSheet(@StringRes val title: Int) {
     Speed(R.string.mobile_playback_speed),
     SleepTimer(R.string.mobile_now_playing_sleep_timer),
-    UpNext(R.string.mobile_now_playing_up_next),
+    UpNext(PlaybackR.string.playback_up_next),
     AudioTrack(R.string.mobile_playback_audio_track),
 }
 
@@ -609,7 +610,7 @@ private fun UpNextRow(next: PlaybackTarget, onClick: () -> Unit) {
         },
         headline = { MobileMiddleCutText(next.name) },
         modifier = Modifier.clickable(
-            onClickLabel = stringResource(R.string.mobile_now_playing_play),
+            onClickLabel = stringResource(PlaybackR.string.playback_play),
             role = Role.Button,
             onClick = onClick,
         ),
