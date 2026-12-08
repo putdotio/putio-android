@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.R
 import io.putdotio.android.apiReason
+import io.putdotio.android.mobileStateMessageResource
 import io.putdotio.android.mobileUnknownMessage
 import io.putdotio.android.design.PutioDesignTokens
 import io.putdotio.android.design.PutioTypeScale
@@ -202,20 +203,7 @@ private fun PutioFailure.appConfigMessage(): String =
 
 @StringRes
 private fun PutioFailure.appConfigMessageResource(): Int =
-    when (this) {
-        is PutioFailure.AuthenticationRequired -> R.string.mobile_state_error_session
-        is PutioFailure.AccessDenied -> R.string.mobile_settings_playback_error_access_denied
-        is PutioFailure.RateLimited -> R.string.mobile_state_error_rate_limited
-        is PutioFailure.ServerUnavailable -> R.string.mobile_state_error_unavailable
-        is PutioFailure.NetworkUnavailable,
-        is PutioFailure.Timeout,
-        -> R.string.mobile_state_error_message
-        is PutioFailure.ApiRejected,
-        is PutioFailure.InvalidResponse,
-        is PutioFailure.Misconfigured,
-        is PutioFailure.Unexpected,
-        -> R.string.mobile_state_error_unavailable
-    }
+    mobileStateMessageResource(accessDenied = R.string.mobile_settings_playback_error_access_denied)
 
 @Composable
 internal fun AccountSettingsFailure.message(): String {
@@ -230,20 +218,8 @@ internal fun AccountSettingsFailure.message(): String {
 private fun AccountSettingsFailure.messageResource(): Int =
     when (this) {
         is AccountSettingsFailure.RouteUnavailable -> R.string.mobile_settings_tunnel_route_unavailable
-        is AccountSettingsFailure.Putio -> when (failure) {
-            is PutioFailure.AuthenticationRequired -> R.string.mobile_state_error_session
-            is PutioFailure.AccessDenied -> R.string.mobile_settings_error_access_denied
-            is PutioFailure.RateLimited -> R.string.mobile_state_error_rate_limited
-            is PutioFailure.ServerUnavailable -> R.string.mobile_state_error_unavailable
-            is PutioFailure.NetworkUnavailable,
-            is PutioFailure.Timeout,
-            -> R.string.mobile_state_error_message
-            is PutioFailure.ApiRejected,
-            is PutioFailure.InvalidResponse,
-            is PutioFailure.Misconfigured,
-            is PutioFailure.Unexpected,
-            -> R.string.mobile_state_error_unavailable
-        }
+        is AccountSettingsFailure.Putio ->
+            failure.mobileStateMessageResource(accessDenied = R.string.mobile_settings_error_access_denied)
     }
 
 internal fun DownloadsState.bytesOnDevice(): Long? =

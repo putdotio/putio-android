@@ -60,8 +60,8 @@ import io.putdotio.android.R
 import io.putdotio.android.design.PutioEmptyGlyph
 import io.putdotio.android.design.PutioEmptyState
 import io.putdotio.android.design.putioMono
-import io.putdotio.android.isNotFound
 import io.putdotio.android.mobileReportedMessage
+import io.putdotio.android.mobileStateMessageResource
 import io.putdotio.android.mobileUnknownMessage
 import io.putdotio.sdk.files.PlaybackConversionState
 import kotlin.math.roundToInt
@@ -405,21 +405,10 @@ private fun PlaybackFailure.messageResource(): Int =
     when (this) {
         is PlaybackFailure.MediaCredentialUnavailable -> R.string.mobile_playback_error_credential
         is PlaybackFailure.MediaUnsupported -> R.string.mobile_playback_error_media_unsupported
-        is PlaybackFailure.Putio -> when (failure) {
-            is PutioFailure.ApiRejected if failure.isNotFound -> R.string.mobile_state_error_not_found
-            is PutioFailure.AuthenticationRequired -> R.string.mobile_state_error_session
-            is PutioFailure.AccessDenied -> R.string.mobile_playback_error_forbidden
-            is PutioFailure.RateLimited -> R.string.mobile_state_error_rate_limited
-            is PutioFailure.NetworkUnavailable,
-            is PutioFailure.Timeout,
-            -> R.string.mobile_state_error_message
-            is PutioFailure.ApiRejected,
-            is PutioFailure.InvalidResponse,
-            is PutioFailure.Misconfigured,
-            is PutioFailure.ServerUnavailable,
-            is PutioFailure.Unexpected,
-            -> R.string.mobile_state_error_unavailable
-        }
+        is PlaybackFailure.Putio -> failure.mobileStateMessageResource(
+            accessDenied = R.string.mobile_playback_error_forbidden,
+            notFound = R.string.mobile_state_error_not_found,
+        )
     }
 
 @StringRes
