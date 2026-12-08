@@ -192,10 +192,6 @@ public fun TrackSelectionParameters.withSubtitleTracks(
     }
 }
 
-public fun TrackSelectionParameters.subtitlesEnabled(tracks: List<PlaybackSubtitleTrack>): Boolean =
-    C.TRACK_TYPE_TEXT !in disabledTrackTypes &&
-        (selectTextByDefault || tracks.any(PlaybackSubtitleTrack::selected))
-
 public fun restoreSubtitleSelection(
     defaults: TrackSelectionParameters,
     retained: SubtitleSelection?,

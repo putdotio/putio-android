@@ -104,7 +104,6 @@ import io.putdotio.android.playback.PlaybackRequestId
 import io.putdotio.android.playback.PlaybackState
 import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.playback.copyForTest
-import io.putdotio.android.playback.hasSelectableSubtitles
 import io.putdotio.android.playback.playbackState
 import io.putdotio.android.playback.preparePlayback
 import io.putdotio.android.playback.toMediaItem
@@ -1332,13 +1331,6 @@ class MobilePlayerMediaItemTest {
             local.subtitleConfigurations.map { it.selectionFlags },
         )
         assertEquals(54_321L, source.preparePlayback(Target.name, resumePositionMillis = 54_321L).startPositionMillis)
-        assertTrue(source.hasSelectableSubtitles())
-        assertFalse(
-            source
-                .copy(
-                    subtitles = PlaybackSubtitles.Sidecar(listOf(subtitle("Unknown", "und", "future-format"))),
-                ).hasSelectableSubtitles(),
-        )
     }
 
     @Test

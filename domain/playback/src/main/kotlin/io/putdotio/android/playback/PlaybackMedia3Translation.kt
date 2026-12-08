@@ -84,12 +84,6 @@ public fun PlaybackSource.toMediaItem(
         .build()
 }
 
-public fun PlaybackSource.hasSelectableSubtitles(): Boolean =
-    subtitles is PlaybackSubtitles.Embedded ||
-        (subtitles as? PlaybackSubtitles.Sidecar)
-            ?.tracks
-            ?.any { it.toSubtitleMimeType() != null } == true
-
 internal fun Throwable.toMediaRequestFailureOrNull(): PlaybackFailure? {
     var current: Throwable? = this
     val visited = mutableSetOf<Throwable>()

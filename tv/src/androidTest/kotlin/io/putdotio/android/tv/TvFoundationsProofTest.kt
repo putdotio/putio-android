@@ -105,16 +105,9 @@ class TvFoundationsProofTest {
 
     @Test
     fun watchedRowFocus() {
-        compose.setContent { PutioTvTheme { FocusAccentsSheet(choices = false) } }
+        compose.setContent { PutioTvTheme { FocusAccentsSheet() } }
         compose.waitForIdle()
         screenshot("androidtv-st-focus-watched-row")
-    }
-
-    @Test
-    fun choiceFocus() {
-        compose.setContent { PutioTvTheme { FocusAccentsSheet(choices = true) } }
-        waitForText("Sort by")
-        screenshot("androidtv-st-focus-choice")
     }
 
     @Test
@@ -300,14 +293,13 @@ private fun FoundationsSheet() {
 }
 
 @Composable
-private fun FocusAccentsSheet(choices: Boolean) {
+private fun FocusAccentsSheet() {
     val rowFocus = remember { FocusRequester() }
     val watched = { id: Long, name: String ->
         proofItem(id, name, PutioFileType.VIDEO, FilesFolder.Root.id)
             .copy(playback = FilesPlaybackProgress(startFromSeconds = 312.0, durationSeconds = 888.0))
     }
-    LaunchedEffect(choices) {
-        if (choices) return@LaunchedEffect
+    LaunchedEffect(Unit) {
         withFrameNanos {}
         rowFocus.requestFocus()
     }
@@ -337,15 +329,6 @@ private fun FocusAccentsSheet(choices: Boolean) {
             )
         }
         Box(Modifier.weight(1f))
-    }
-    if (choices) {
-        TvChoiceDialog(
-            title = "Sort by",
-            choices = listOf(TvChoice(1, "Name"), TvChoice(2, "Date added"), TvChoice(3, "Size")),
-            selected = 2,
-            onSelect = {},
-            onDismiss = {},
-        )
     }
 }
 
