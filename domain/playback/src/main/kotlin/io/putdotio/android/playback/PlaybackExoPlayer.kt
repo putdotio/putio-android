@@ -40,6 +40,13 @@ public fun playbackRenderersFactory(context: Context): DefaultRenderersFactory {
 
 @UnstableApi
 internal class PlaybackRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
+    override fun buildAudioSink(
+        context: Context,
+        enableFloatOutput: Boolean,
+        enableAudioOutputPlaybackParams: Boolean,
+    ): AudioSink? = super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
+        ?.let(::SpeedAwarePassthroughSink)
+
     override fun buildAudioRenderers(
         context: Context,
         extensionRendererMode: Int,
