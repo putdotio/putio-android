@@ -163,7 +163,7 @@ class MobileSearchScreensTest {
         search = searchState("cassini ring scans", empty, emptyList(), 1L)
         compose.onNodeWithTag(MOBILE_SEARCH_FILTERS_TAG).assertDoesNotExist()
         compose.onNodeWithText("Nothing matches").assertIsDisplayed()
-        compose.onNodeWithText("No files or folders named cassini ring scans. Try fewer words.").assertIsDisplayed()
+        compose.onNodeWithText("No files or folders named “cassini ring scans”. Try fewer words.").assertIsDisplayed()
     }
 
     @Test

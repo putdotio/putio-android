@@ -233,7 +233,7 @@ class MobileFilesMoveTest {
         val state = reload(reloading.state, checkNotNull(reloading.effect).requestId, FilesPage(listOf(source), null))
         compose.setBuiltContent { PutioTheme { MobileFilesScreen(state, {}, {}, confirmedTrashEnabled = true) } }
         compose.onNodeWithText(
-            "“${source.name}” is not in the selected folder. You can choose a destination again.",
+            "“${source.name}” isn’t in the selected folder. You can choose a destination again.",
         ).assertIsDisplayed()
         compose.onNodeWithText("A folder can’t be moved into itself or a folder inside it.").assertIsDisplayed()
         compose.onNodeWithText("You don’t have access to this folder.").assertDoesNotExist()

@@ -353,7 +353,7 @@ class TvFilesEditsTest {
 
         compose.runOnIdle { edits.delete(target, FilesDeleteMode.PERMANENT) }
 
-        compose.onNode(hasText("old-name.txt is still in Files. Open its actions to try again.")).assertExists()
+        compose.onNode(hasText("“old-name.txt” is still in Files. Open its actions to try again.")).assertExists()
         compose.onAllNodes(hasText("trash", substring = true, ignoreCase = true)).assertCountEquals(0)
     }
 

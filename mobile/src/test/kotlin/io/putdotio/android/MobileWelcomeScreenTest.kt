@@ -61,7 +61,7 @@ class MobileWelcomeScreenTest {
 
         compose.runOnIdle { reason = MobileSignedOutReason.SessionExpired }
         compose.onNodeWithText("Welcome back!").assertIsDisplayed()
-        compose.onNodeWithText("Your session expired. Sign in again to continue.").assertIsDisplayed()
+        compose.onNodeWithText("Your session expired. Sign in again.").assertIsDisplayed()
         compose.onNodeWithText("Sign in").performScrollTo().performClick()
         assertEquals(2, actions)
 

@@ -107,7 +107,7 @@ class TvFilesScreenTest {
 
         compose.onNodeWithContentDescription("Play clip.mp4").performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNodeWithContentDescription("notes.txt").assertIsFocused().performKeyInput { pressCenter() }
-        compose.onNodeWithText("Can’t open this file on TV.").assertIsDisplayed()
+        compose.onNodeWithText("Can’t open this file on TV").assertIsDisplayed()
         compose.onNodeWithText("Go back").assertIsFocused().performKeyInput { pressCenter() }
         compose.onNodeWithContentDescription("notes.txt").assertIsDisplayed()
     }
@@ -121,7 +121,7 @@ class TvFilesScreenTest {
         )
         compose.onNodeWithContentDescription("Play clip.mp4").performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNodeWithContentDescription("notes.txt").performKeyInput { pressCenter() }
-        compose.onNodeWithText("Can’t open this file on TV.").assertIsDisplayed()
+        compose.onNodeWithText("Can’t open this file on TV").assertIsDisplayed()
 
         compose.runOnUiThread { pressSystemBack() }
         compose.waitForIdle()
@@ -242,12 +242,12 @@ class TvFilesScreenTest {
         var state by mutableStateOf(listed)
         compose.showFiles(state = { state })
         compose.onNodeWithContentDescription("notes.txt").performKeyInput { pressCenter() }
-        compose.onNodeWithText("Can’t open this file on TV.").assertIsDisplayed()
+        compose.onNodeWithText("Can’t open this file on TV").assertIsDisplayed()
 
         state = state(FilesContent.Loading(FilesRequestId(2)))
-        compose.onAllNodesWithText("Can’t open this file on TV.").assertCountEquals(0)
+        compose.onAllNodesWithText("Can’t open this file on TV").assertCountEquals(0)
         state = listed
-        compose.onAllNodesWithText("Can’t open this file on TV.").assertCountEquals(0)
+        compose.onAllNodesWithText("Can’t open this file on TV").assertCountEquals(0)
         compose.onNodeWithContentDescription("notes.txt").assertIsFocused()
     }
 

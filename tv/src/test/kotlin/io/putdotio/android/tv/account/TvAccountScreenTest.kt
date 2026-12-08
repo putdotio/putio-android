@@ -98,7 +98,7 @@ class TvAccountScreenTest {
         compose.onNodeWithText("devs@example.com").assertIsDisplayed()
         group("Library").assertIsFocused().assertIsSelected().performKeyInput { pressKey(Key.DirectionRight) }
         compose.onNodeWithText("Manage your trash").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
-        compose.onNodeWithText("Move deleted files to Trash").assertIsFocused().assertIsOn()
+        compose.onNodeWithText("Move deleted files to trash").assertIsFocused().assertIsOn()
             .performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNodeWithText("Default sort order").assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         group("Library").assertIsFocused()
@@ -115,7 +115,7 @@ class TvAccountScreenTest {
         compose.onAllNodesWithText("Manage your trash").assertCountEquals(0)
         compose.onAllNodesWithText("Trash 0 B").assertCountEquals(0)
         group("Library").assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
-        compose.onNodeWithText("Move deleted files to Trash").assertIsFocused().assertIsOff()
+        compose.onNodeWithText("Move deleted files to trash").assertIsFocused().assertIsOff()
     }
 
     @Test
@@ -339,8 +339,8 @@ class TvAccountScreenTest {
 
         group("Library").performKeyInput { pressKey(Key.DirectionRight) }
         compose.onNodeWithText("Manage your trash").performKeyInput { pressKey(Key.DirectionDown) }
-        compose.onNodeWithText("Move deleted files to Trash").assertIsFocused().performKeyInput { pressCenter() }
-        compose.onNodeWithText("Turn off Trash?").assertIsDisplayed()
+        compose.onNodeWithText("Move deleted files to trash").assertIsFocused().performKeyInput { pressCenter() }
+        compose.onNodeWithText("Turn off trash?").assertIsDisplayed()
         compose.onNode(hasText("Cancel") and isFocused()).performKeyInput { pressKey(Key.DirectionRight) }
         compose.onNode(hasText("Turn off") and isFocused() and hasAnyAncestor(isDialog())).performKeyInput {
             pressCenter()
@@ -353,7 +353,7 @@ class TvAccountScreenTest {
         )
         compose.runOnIdle { settings = AccountSettingsReducer.reduce(settings, settingsEvents.single()).state }
         compose.onAllNodesWithText("Manage your trash").assertCountEquals(0)
-        compose.onNodeWithText("Move deleted files to Trash").assertIsFocused().assertIsOff()
+        compose.onNodeWithText("Move deleted files to trash").assertIsFocused().assertIsOff()
     }
 
     @Test
@@ -494,7 +494,7 @@ class TvAccountScreenTest {
         )
         var shown by mutableStateOf(account)
         show(settingsState = { ready(preferences) }, account = { shown })
-        val warning = "Full. New transfers wait until you free up space. Empty Trash or delete files to make room."
+        val warning = "Full. New transfers wait until you free up space. Empty trash or delete files to make room."
         compose.onAllNodesWithText(warning).assertCountEquals(0)
 
         compose.runOnIdle { shown = account.copy(storage = full) }

@@ -61,7 +61,7 @@ class MobileInactiveAccountNoticeTest {
     fun familyPlanMemberIsToldThePlanExpired() {
         compose.setBuiltContent { PutioTheme { MobileInactiveAccountNotice(InactiveAccountNotice.FamilyPlanExpired) } }
 
-        compose.onNodeWithText("Your family plan is no longer active.").assertIsDisplayed()
+        compose.onNodeWithText("Your family plan is no longer active").assertIsDisplayed()
         assertNoActionOrPaymentWording()
     }
 

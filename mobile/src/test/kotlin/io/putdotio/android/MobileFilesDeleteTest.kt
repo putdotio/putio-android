@@ -273,7 +273,7 @@ class MobileFilesDeleteTest {
         }
 
         compose.onNodeWithText("Moved to trash").assertIsDisplayed()
-        compose.onAllNodesWithText("“Harbor film.mp4” is no longer available in Files.").assertCountEquals(0)
+        compose.onAllNodesWithText("“Harbor film.mp4” is no longer in Files.").assertCountEquals(0)
         compose.onNodeWithText("Undo").performClick()
         compose.runOnIdle {
             assertEquals(listOf(outcome), undone)
@@ -287,14 +287,14 @@ class MobileFilesDeleteTest {
             )
         }
         compose.onAllNodesWithText("Moved to trash").assertCountEquals(0)
-        compose.onAllNodesWithText("“Harbor film.mp4” is no longer available in Files.").assertCountEquals(0)
+        compose.onAllNodesWithText("“Harbor film.mp4” is no longer in Files.").assertCountEquals(0)
 
         compose.runOnIdle {
             state = state.copyForTest(stack = listOf(state.current.copy(deleteOutcome = outcome.copy(
                 requestId = FilesRequestId(5L), intent = intent.copy(mode = FilesDeleteMode.PERMANENT),
             ))))
         }
-        compose.onNodeWithText("“Harbor film.mp4” is no longer available in Files.").assertIsDisplayed()
+        compose.onNodeWithText("“Harbor film.mp4” is no longer in Files.").assertIsDisplayed()
         compose.onAllNodesWithText("Moved to trash").assertCountEquals(0)
 
         compose.runOnIdle {
@@ -302,7 +302,7 @@ class MobileFilesDeleteTest {
                 requestId = FilesRequestId(6L), failure = PutioFailure.Unexpected(IllegalStateException("rejected")),
             ))))
         }
-        compose.onNodeWithText("“Harbor film.mp4” is no longer available in Files.").assertIsDisplayed()
+        compose.onNodeWithText("“Harbor film.mp4” is no longer in Files.").assertIsDisplayed()
         compose.onAllNodesWithText("Moved to trash").assertCountEquals(0)
         compose.runOnIdle { assertEquals(1, events.size) }
     }

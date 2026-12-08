@@ -187,7 +187,7 @@ class TvPlaybackStatesTest {
     fun aVideoThatCannotBeConvertedOffersNothingButBack() {
         content = PlaybackContent.Conversion(PlaybackConversionState.NotAvailable)
         show()
-        compose.onNodeWithText("This video cannot be converted.").assertIsDisplayed()
+        compose.onNodeWithText("This video can’t be converted.").assertIsDisplayed()
         compose.onNodeWithTag(TV_CONVERSION_PROGRESS_TAG).assertDoesNotExist()
         compose.onNodeWithText("Check again").assertDoesNotExist()
         compose.onNodeWithText("Convert again").assertDoesNotExist()
@@ -264,7 +264,7 @@ class TvPlaybackStatesTest {
 
         val cause = PutioConfigurationException("test")
         change(PlaybackContent.Failed(PlaybackFailure.Putio(PutioFailure.AuthenticationRequired(cause))))
-        compose.onNodeWithText("Session expired. Please sign in again.").assertIsDisplayed()
+        compose.onNodeWithText("Your session expired. Sign in again.").assertIsDisplayed()
         compose.onNodeWithText("Try again").assertDoesNotExist()
         compose.onNodeWithText("Go back").assertIsFocused()
 

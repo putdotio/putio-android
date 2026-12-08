@@ -486,7 +486,7 @@ class MobilePlayerScreenTest {
         compose.runOnIdle { assertEquals(1, starts) }
 
         content = PlaybackContent.Conversion(PlaybackConversionState.NotAvailable)
-        compose.onNodeWithText("This video cannot be converted.").assertIsDisplayed()
+        compose.onNodeWithText("This video can’t be converted.").assertIsDisplayed()
         compose.onNodeWithText("Convert again").assertDoesNotExist()
         compose.onNodeWithText("Check again").assertDoesNotExist()
     }
@@ -614,7 +614,7 @@ private fun failureRows(): List<FailureRow> =
                 PlaybackFailure.Putio(PutioFailure.ServerUnavailable(503, PutioConfigurationException("down"))),
                 conversionStart = true,
             ),
-            "Could not convert video",
+            "Couldn’t convert video",
             retry = true,
         ),
         FailureRow(
@@ -625,7 +625,7 @@ private fun failureRows(): List<FailureRow> =
                     ),
                 ),
             ),
-            "The video could not be played. Try again.",
+            "Couldn’t play the video. Try again.",
             retry = true,
         ),
         FailureRow(
@@ -735,7 +735,7 @@ class MobilePlayerLifecycleTest {
         }
 
         compose.runOnIdle { players.single().failDecodingAt(54_321L) }
-        compose.onNodeWithText("The video could not be played. Try again.").assertIsDisplayed()
+        compose.onNodeWithText("Couldn’t play the video. Try again.").assertIsDisplayed()
         compose.runOnIdle { assertTrue(players.single().released) }
 
         compose.runOnIdle {
@@ -754,7 +754,7 @@ class MobilePlayerLifecycleTest {
         }
         val readyContent = content
         compose.runOnIdle { players.last().failDecodingAt(0L) }
-        compose.onNodeWithText("The video could not be played. Try again.").assertIsDisplayed()
+        compose.onNodeWithText("Couldn’t play the video. Try again.").assertIsDisplayed()
         compose.runOnIdle { content = readyContent }
         compose.runOnIdle {
             assertEquals(3, players.size)

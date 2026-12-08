@@ -16,5 +16,5 @@
     </plurals>
     <!-- en.json app_expired_account_family_member_title ("Your family plan's owner needs to update
          their payment details to keep your plan active."), without the call to pay. -->
-    <string name="account_family_expired_title">Your family plan is no longer active.</string>
+    <string name="account_family_expired_title">Your family plan is no longer active</string>
 </resources>

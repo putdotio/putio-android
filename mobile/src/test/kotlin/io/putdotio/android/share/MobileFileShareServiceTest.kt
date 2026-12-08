@@ -421,9 +421,9 @@ class MobileFileShareServiceTest {
             notifications.progress("Secret.Movie.mkv", indeterminate = false, progress = 50) to
                 "Preparing Secret.Movie.mkv",
             notifications.ready("Secret.Movie.mkv") to
-                "Secret.Movie.mkv is ready to share",
+                "“Secret.Movie.mkv” is ready to share",
             notifications.failed("Secret.Movie.mkv") to
-                "Couldn’t prepare Secret.Movie.mkv. Try again.",
+                "Couldn’t prepare “Secret.Movie.mkv”. Try again.",
         )
         for ((notification, expectedText) in states) {
             assertEquals(
@@ -652,7 +652,7 @@ class MobileFileShareServiceTest {
         const val BLOCKED_CALL_SECONDS = 5L
         const val CHUNK_BYTES = 8_192
         const val HALF_PROGRESS = 50
-        const val FAILED_TEXT = "Couldn’t prepare poster.jpg. Try again."
+        const val FAILED_TEXT = "Couldn’t prepare “poster.jpg”. Try again."
         val SESSION = MobileAuthSessionId(1L)
 
         fun signedIn(session: MobileAuthSessionId) = MobileAuthState.SignedIn(

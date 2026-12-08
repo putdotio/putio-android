@@ -114,11 +114,11 @@ class TvShellTest {
         compose.onNodeWithContentDescription("Activation code GIQTKN").assertIsDisplayed()
         compose.onNodeWithText("Get a new code").assertIsFocused()
         compose.onNodeWithText("This code expired.").assertDoesNotExist()
-        compose.onNodeWithText("Your session expired. Sign in again to continue.").assertDoesNotExist()
+        compose.onNodeWithText("Your session expired. Sign in again.").assertDoesNotExist()
 
         compose.runOnIdle { sessionExpired = true }
         compose.onNodeWithText("Welcome back!").assertIsDisplayed()
-        compose.onNodeWithText("Your session expired. Sign in again to continue.").assertIsDisplayed()
+        compose.onNodeWithText("Your session expired. Sign in again.").assertIsDisplayed()
         compose.onNodeWithContentDescription("Activation code GIQTKN").assertIsDisplayed()
     }
 
@@ -134,18 +134,18 @@ class TvShellTest {
             )
         }
 
-        compose.onNodeWithText("Waiting for authentication…").assertIsDisplayed()
+        compose.onNodeWithText("Waiting for you to sign in…").assertIsDisplayed()
         compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
         compose.onNodeWithText("No connection").assertDoesNotExist()
 
         compose.runOnIdle { offline = true }
         compose.onNodeWithText("No connection").assertIsDisplayed()
-        compose.onNodeWithText("Waiting for authentication…").assertDoesNotExist()
+        compose.onNodeWithText("Waiting for you to sign in…").assertDoesNotExist()
         compose.onNodeWithContentDescription("Activation code GIQTKN").assertIsDisplayed()
         compose.onNodeWithText("Get a new code").assertIsFocused()
 
         compose.runOnIdle { offline = false }
-        compose.onNodeWithText("Waiting for authentication…").assertIsDisplayed()
+        compose.onNodeWithText("Waiting for you to sign in…").assertIsDisplayed()
         compose.onNodeWithText("No connection").assertDoesNotExist()
         compose.onNodeWithContentDescription("Activation code GIQTKN").assertIsDisplayed()
     }
@@ -166,7 +166,7 @@ class TvShellTest {
                 onTryAgain = {},
             )
         }
-        compose.onNodeWithText("Waiting for authentication…").assertIsDisplayed()
+        compose.onNodeWithText("Waiting for you to sign in…").assertIsDisplayed()
 
         compose.runOnIdle { shadowOf(connectivity).networkCallbacks.forEach { it.onLost(network) } }
         compose.onNodeWithText("No connection").assertIsDisplayed()
@@ -175,7 +175,7 @@ class TvShellTest {
         compose.runOnIdle {
             shadowOf(connectivity).networkCallbacks.forEach { it.onCapabilitiesChanged(network, validated) }
         }
-        compose.onNodeWithText("Waiting for authentication…").assertIsDisplayed()
+        compose.onNodeWithText("Waiting for you to sign in…").assertIsDisplayed()
         compose.onNodeWithText("No connection").assertDoesNotExist()
     }
 
@@ -302,7 +302,7 @@ class TvShellTest {
                 onSignOut = {},
             )
         }
-        compose.onNodeWithText("Your family plan is no longer active.").assertIsDisplayed()
+        compose.onNodeWithText("Your family plan is no longer active").assertIsDisplayed()
         compose.onNodeWithText("Your account has been deactivated", substring = true).assertDoesNotExist()
         compose.onNodeWithText("to be deleted in", substring = true).assertDoesNotExist()
     }

@@ -116,7 +116,7 @@ class TvHistoryProofTest {
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
         waitFor(hasText("Clear history") and hasClickAction() and isFocused())
         press(KeyEvent.KEYCODE_DPAD_CENTER)
-        waitFor(hasText("No activity yet."))
+        waitFor(hasText("No history yet"))
         assertEquals(1, history.clears)
         screenshot("tv-history-cleared")
     }

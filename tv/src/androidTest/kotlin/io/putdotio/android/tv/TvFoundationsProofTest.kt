@@ -149,8 +149,8 @@ class TvFoundationsProofTest {
                 Modifier.align(Alignment.BottomStart).padding(start = TV_SIDE_MARGIN, bottom = TV_VERTICAL_MARGIN),
             )
         }
-        compose.runOnUiThread { snackbar.show(TvSnackbarMessage("Moved to Trash", actionLabel = "Undo")) }
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Moved to Trash").fetchSemanticsNodes().isNotEmpty() }
+        compose.runOnUiThread { snackbar.show(TvSnackbarMessage("Moved to trash", actionLabel = "Undo")) }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Moved to trash").fetchSemanticsNodes().isNotEmpty() }
         screenshot("androidtv-st-t3-moved")
     }
 
