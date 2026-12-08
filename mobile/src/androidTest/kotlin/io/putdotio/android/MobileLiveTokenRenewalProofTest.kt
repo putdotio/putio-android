@@ -47,7 +47,7 @@ class MobileLiveTokenRenewalProofTest {
         val fileId = requireNotNull(arguments.getString("putio.token.renewal.fileId")).toLong()
         val runId = requireNotNull(arguments.getString("putio.token.renewal.runId"))
         val refused = AccountDownloadToken("refused-$runId")
-        val stream = PutioClient().files.buildOriginalStreamRequest(fileId, refused).url
+        val stream = PutioClient().files.buildAudioStreamUrl(fileId, refused)
         var player: Player? = null
         var error: PlaybackException? = null
         instrumentation.runOnMainSync {
