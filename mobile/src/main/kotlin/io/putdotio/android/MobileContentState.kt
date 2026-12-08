@@ -44,11 +44,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.putdotio.android.auth.NetworkReturns
+import io.putdotio.android.auth.isDefaultNetworkValidated
 import io.putdotio.android.design.PutioDesignTokens
 import io.putdotio.android.design.PutioEmptyGlyph
 import io.putdotio.android.design.PutioEmptyState
 import io.putdotio.android.design.PutioRadius
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.delay
 
 @Composable
@@ -176,44 +177,30 @@ internal fun RetryWhenOnline(failure: Any?, onRetry: () -> Unit) {
             retry()
         }
     }
-    val waiting = remember(context) {
-        AtomicBoolean(!context.getSystemService(ConnectivityManager::class.java).defaultNetworkValidated())
-    }
-    LifecycleStartEffect(context) {
-        val connectivity = context.getSystemService(ConnectivityManager::class.java)
-        if (!connectivity.defaultNetworkValidated()) {
-            waiting.set(true)
-        } else if (waiting.compareAndSet(true, false)) {
-            retry()
+    val connectivity = remember(context) { context.getSystemService(ConnectivityManager::class.java) }
+    val returns = remember(context) {
+        NetworkReturns { ContextCompat.getMainExecutor(context).execute { retry() } }.apply {
+            if (connectivity?.isDefaultNetworkValidated() != true) onLost()
         }
+    }
+    LifecycleStartEffect(context, returns) {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onLost(network: Network) {
-                waiting.set(true)
+                returns.onLost()
             }
 
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                val validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                if (!validated) {
-                    waiting.set(true)
-                } else if (waiting.compareAndSet(true, false)) {
-                    ContextCompat.getMainExecutor(context).execute { retry() }
-                }
+                returns.onCapabilities(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
             }
         }
         val registered = connectivity?.runCatching { registerDefaultNetworkCallback(callback) }?.isSuccess == true
+        returns.onRegistered { connectivity?.isDefaultNetworkValidated() == true }
         onStopOrDispose {
-            if (registered) connectivity.runCatching { unregisterNetworkCallback(callback) }
-            waiting.set(true)
+            if (registered) connectivity?.runCatching { unregisterNetworkCallback(callback) }
+            returns.onLost()
         }
     }
 }
-
-private fun ConnectivityManager?.defaultNetworkValidated(): Boolean =
-    this?.runCatching {
-        activeNetwork
-            ?.let(::getNetworkCapabilities)
-            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-    }?.getOrDefault(false) == true
 
 private const val OFFLINE_RETRY_MILLIS = 30_000L
 
