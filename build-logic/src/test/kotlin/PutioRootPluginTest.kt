@@ -36,6 +36,7 @@ class PutioRootPluginTest {
             "markdownCheck",
             "lintDesignMd",
             "checkSkillLinks",
+            "checkMarkdownLinks",
             "checkOkHttpClient",
             "checkShellScripts",
         )
