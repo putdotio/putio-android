@@ -33,12 +33,6 @@ internal data class MobileDownloadAccount(
     val files: FilesApi,
 )
 
-/**
- * Bridges one user's download index to the process-wide Media3 manager.
- * Requests carry the token-free API URL; Media3 persists them, resumes them, and
- * reports progress back here. Requests of any other user are stopped while this
- * user is signed in, so no session ever drives another account's transfers.
- */
 // One function per DownloadEngine operation, plus the reconcile and listener plumbing Media3 needs.
 @Suppress("TooManyFunctions")
 @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
@@ -119,6 +113,7 @@ internal class MobileDownloadEngine(
         for (download in indexed) {
             val fileId = fileIdOf(userId, download.request.id)
             if (fileId == null) {
+                // SAFETY: another user's requests stay stopped, so no session drives another account's downloads.
                 if (download.request.ownerUserId() != null && !download.isTerminalState &&
                     download.stopReason != STOP_REASON_PAUSED
                 ) {
@@ -197,7 +192,7 @@ internal class MobileDownloadEngine(
         try {
             DownloadService.startForeground(appContext, MobileDownloadService::class.java)
         } catch (_: IllegalStateException) {
-            // Refused from the background; see above.
+            // Refused from the background; the in-process manager still runs it while the app does.
         }
     }
 

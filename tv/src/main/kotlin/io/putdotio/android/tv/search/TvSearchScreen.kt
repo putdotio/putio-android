@@ -64,6 +64,7 @@ import io.putdotio.android.tv.TvPickedRow
 import io.putdotio.android.tv.TvPlayStart
 import io.putdotio.android.tv.paneSection
 import io.putdotio.android.tv.rememberTvPaneHasFocus
+import io.putdotio.android.tv.requestFocusIfAttached
 import io.putdotio.android.tv.files.TvFilesEdits
 import io.putdotio.android.tv.files.TvItemEditLayer
 import io.putdotio.android.tv.files.TvItemEditTarget
@@ -519,7 +520,7 @@ private fun TvSearchEditFocus(
     LaunchedEffect(landings.intValue) {
         if (landings.intValue > 0 && (detailFocus.owns.value || owner.owns(resultsFocus))) {
             withFrameNanos {}
-            runCatching { detailRow.requestFocus() }
+            detailRow.requestFocusIfAttached()
         }
     }
 }

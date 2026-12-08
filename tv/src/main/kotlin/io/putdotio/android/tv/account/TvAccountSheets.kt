@@ -50,6 +50,7 @@ import io.putdotio.android.tv.TvSheetOption
 import io.putdotio.android.tv.TvSheetRows
 import io.putdotio.android.tv.TvSideSheet
 import io.putdotio.android.tv.focusRequesterIf
+import io.putdotio.android.tv.requestFocusIfAttached
 
 @Composable
 internal fun <T> TvChoiceSheet(
@@ -81,7 +82,7 @@ private fun <T> ColumnScope.TvChoiceSheetBody(
     val focusIndex = choices.indexOfFirst { it.value == selected }.coerceAtLeast(0)
     LaunchedEffect(Unit) {
         withFrameNanos {}
-        runCatching { initialFocus.requestFocus() }
+        initialFocus.requestFocusIfAttached()
     }
     TvSheetRows {
         choices.forEachIndexed { index, choice ->
@@ -130,7 +131,7 @@ internal fun TvTunnelRouteSheet(
         LaunchedEffect(loaded) {
             if (loaded is AccountSettingsRepositoryResult.Success) return@LaunchedEffect
             withFrameNanos {}
-            runCatching { initialFocus.requestFocus() }
+            initialFocus.requestFocusIfAttached()
         }
         when (loaded) {
             is AccountSettingsRepositoryResult.Success -> {

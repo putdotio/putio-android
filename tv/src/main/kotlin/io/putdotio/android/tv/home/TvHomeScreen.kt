@@ -105,7 +105,7 @@ import io.putdotio.android.tv.tracksFocusedItem
 import io.putdotio.android.tv.files.TvFilesAction
 import io.putdotio.android.tv.files.TvFilesActionsSheet
 import io.putdotio.android.tv.files.tvClock
-import io.putdotio.android.tv.returnFocusFromSheet
+import io.putdotio.android.tv.requestFocusIfAttached
 import io.putdotio.android.tv.files.tvMessageText
 import io.putdotio.android.tv.rememberTvPaneHasFocus
 import io.putdotio.android.tv.tvAccent
@@ -347,7 +347,7 @@ private fun TvHomeCardSheetHost(
         if (held) {
             val next = sheet.retarget(cards)
             withFrameNanos {}
-            (if (next) sheet.card else paneFocus).returnFocusFromSheet()
+            (if (next) sheet.card else paneFocus).requestFocusIfAttached()
         }
         sheet.handedOff()
     }

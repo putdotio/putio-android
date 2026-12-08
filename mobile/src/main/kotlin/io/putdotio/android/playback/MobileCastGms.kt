@@ -645,7 +645,7 @@ internal class GmsCastGateway @VisibleForTesting internal constructor(
         mutableAvailability.value = when {
             remote.attached -> CastAvailability.Connected(device.orEmpty())
             cast.castState == CastState.NO_DEVICES_AVAILABLE && routes.devices.value.isEmpty() ->
-                if (localNetworkBlocked()) CastAvailability.NeedsLocalNetwork else CastAvailability.NoDevices
+                if (localNetworkDenied()) CastAvailability.NeedsLocalNetwork else CastAvailability.NoDevices
             cast.castState == CastState.CONNECTING || cast.castState == CastState.CONNECTED ->
                 CastAvailability.Connecting(device)
             else -> CastAvailability.Available
@@ -782,9 +782,6 @@ internal class GmsCastGateway @VisibleForTesting internal constructor(
     }
 
     override fun localNetworkAnswered() = updateAvailability()
-
-    @VisibleForTesting
-    internal fun localNetworkBlocked(): Boolean = localNetworkDenied()
 }
 
 private fun Context.localNetworkNotGranted(): Boolean =
@@ -901,7 +898,6 @@ internal class GmsCastRoutes(private val context: Context) : CastRoutes {
     }
 }
 
-/** The session's media client: what the receiver plays, and the commands that drive it. */
 // One function per RemoteMediaClient command or callback the app uses.
 @Suppress("TooManyFunctions")
 internal class GmsCastRemote : CastRemote {

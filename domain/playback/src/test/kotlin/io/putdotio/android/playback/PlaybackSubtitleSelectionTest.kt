@@ -67,7 +67,7 @@ class PlaybackSubtitleSelectionTest {
             )
 
         assertFalse(C.TRACK_TYPE_TEXT in forcedOnly.disabledTrackTypes)
-        assertFalse(forcedOnly.subtitlesEnabled(emptyList()))
+        assertFalse(forcedOnly.selectTextByDefault)
 
         val automatic = forcedOnly.withSubtitleSelection(SubtitleSelection.Automatic, emptyList())
         assertEquals(0, automatic.ignoredTextSelectionFlags)

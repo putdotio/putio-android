@@ -2,16 +2,17 @@ package io.putdotio.android.tv.files
 
 import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import androidx.annotation.StringRes
-import androidx.core.net.toUri
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.R
 import io.putdotio.android.files.FilesFolderState
 import io.putdotio.android.files.FilesItem
 import io.putdotio.android.files.FilesStreamUrlResult
 import io.putdotio.android.files.canStartOperation
+import io.putdotio.android.playback.VLC_PACKAGE
+import io.putdotio.android.playback.vlcIntent
 import io.putdotio.android.settings.StreamingMethod
+import io.putdotio.android.settings.other
 import io.putdotio.android.tv.TvPlayStart
 import io.putdotio.sdk.files.PutioFileType
 
@@ -91,12 +92,6 @@ private fun FilesItem.playActions(context: TvFilesActionContext): List<TvFilesAc
         add(TvFilesAction.OpenInVlc)
     }
 
-private fun StreamingMethod.other(): StreamingMethod =
-    when (this) {
-        StreamingMethod.Hls -> StreamingMethod.File
-        StreamingMethod.File -> StreamingMethod.Hls
-    }
-
 internal fun FilesFolderState.permanentDeleteConfirmable(trashEnabled: Boolean?): Boolean =
     trashEnabled == false && operation.canStartOperation
 
@@ -142,17 +137,10 @@ internal fun Context.hasVlc(): Boolean = packageManager.run {
 } != null
 
 private fun launchVlc(context: Context, streamUrl: String, name: String, audio: Boolean): Boolean {
-    val intent = Intent(Intent.ACTION_VIEW)
-        .setDataAndType(streamUrl.toUri(), if (audio) "audio/*" else "video/*")
-        .setPackage(VLC_PACKAGE)
-        .putExtra("title", name)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     return try {
-        context.startActivity(intent)
+        context.startActivity(vlcIntent(streamUrl, name, audio))
         true
     } catch (_: ActivityNotFoundException) {
         false
     }
 }
-
-private const val VLC_PACKAGE = "org.videolan.vlc"

@@ -47,11 +47,6 @@ internal data class PendingPosition(
     val revision: Long,
 )
 
-/**
- * One user's saved positions for downloaded files, in the downloads preferences file. A known
- * position is the last one put.io confirmed or reported; a pending one is what this device
- * played while put.io could not take it. Only files offline playback has opened are tracked.
- */
 // Each function is one sync transition over a single snapshot under one lock; splitting them
 // across classes would share that snapshot between them.
 @Suppress("TooManyFunctions")

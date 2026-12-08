@@ -89,6 +89,7 @@ import io.putdotio.android.tv.TvTextFieldFrame
 import io.putdotio.android.tv.TvTextInput
 import io.putdotio.android.tv.TV_TEXT_FIELD_PADDING
 import io.putdotio.android.tv.focusRequesterIf
+import io.putdotio.android.tv.requestFocusIfAttached
 import io.putdotio.android.tv.tvAccent
 
 internal const val TV_FILES_RENAME_FIELD_TAG = "tv-files-rename-field"
@@ -459,10 +460,6 @@ private fun TvMovePaging(
 
 private fun FilesContent.tvMoveRows(): List<FilesItem> =
     (this as? FilesContent.Ready)?.items.orEmpty()
-
-private fun FocusRequester.requestFocusIfAttached() {
-    runCatching { requestFocus() }
-}
 
 @Stable
 internal class TvItemEditTarget {

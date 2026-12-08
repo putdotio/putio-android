@@ -52,7 +52,7 @@ internal fun TvSideSheet(
     val initialFocus = remember { FocusRequester() }
     val opener = rememberUpdatedState(returnFocus)
     DisposableEffect(Unit) {
-        onDispose { opener.value?.returnFocusFromSheet() }
+        onDispose { opener.value?.requestFocusIfAttached() }
     }
     Dialog(
         onDismissRequest = onDismiss,
@@ -107,7 +107,7 @@ internal fun TvSideSheet(
     }
 }
 
-internal fun FocusRequester.returnFocusFromSheet() {
+internal fun FocusRequester.requestFocusIfAttached() {
     try {
         requestFocus()
     } catch (_: IllegalStateException) {

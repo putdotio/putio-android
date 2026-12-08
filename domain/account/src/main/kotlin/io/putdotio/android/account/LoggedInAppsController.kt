@@ -1,9 +1,8 @@
 package io.putdotio.android.account
 
-import io.putdotio.android.PutioFailure
 import io.putdotio.android.PutioResult
+import io.putdotio.android.catchingUnexpected
 import java.io.Closeable
-import java.util.concurrent.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -42,9 +41,9 @@ public class LoggedInAppsController(
     private fun start(request: LoggedInAppsRequest) {
         scope.launch {
             val completion: (LoggedInAppsMachine) -> LoggedInAppsMachine = when (request) {
-                is LoggedInAppsRequest.Load -> safely { repository.list() }
+                is LoggedInAppsRequest.Load -> catchingUnexpected { repository.list() }
                     .let { result -> { it.completeLoad(request, result) } }
-                is LoggedInAppsRequest.Revoke -> safely { repository.revokeStep(request.step) }
+                is LoggedInAppsRequest.Revoke -> catchingUnexpected { repository.revokeStep(request.step) }
                     .let { result -> { it.completeRevoke(request, result) } }
             }
             synchronized(lock) {
@@ -55,16 +54,6 @@ public class LoggedInAppsController(
 
     private suspend fun LoggedInAppsRepository.revokeStep(step: LoggedInAppsStep): PutioResult<Unit> =
         step.session?.let { revokeSession(it) } ?: revoke(step.app.id)
-
-    // Injected repositories may throw anything; cancellation still has to propagate.
-    @Suppress("TooGenericExceptionCaught")
-    private suspend fun <T> safely(block: suspend () -> PutioResult<T>): PutioResult<T> = try {
-        block()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (unexpected: Exception) {
-        PutioResult.Failure(PutioFailure.Unexpected(unexpected))
-    }
 
     override fun close(): Unit = synchronized(lock) {
         closed = true

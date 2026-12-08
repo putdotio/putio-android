@@ -49,13 +49,6 @@ internal fun MobilePrivacyControlsScreen(
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
-    val openUrl: (String) -> Unit = { url ->
-        try {
-            uriHandler.openUri(url)
-        } catch (ignored: IllegalArgumentException) {
-            // No app can open the link; there is nothing else to open it with.
-        }
-    }
     val onRetryChange = { onSettingsEvent(AccountSettingsEvent.RetryChange) }
     LazyColumn(
         modifier = modifier
@@ -141,13 +134,13 @@ internal fun MobilePrivacyControlsScreen(
                     segment = SettingsSegment.First,
                     title = AccountR.string.privacy_policy,
                     icon = R.drawable.ic_ph_file_text,
-                    onClick = { openUrl(PrivacyLinks.POLICY) },
+                    onClick = { uriHandler.openSafely(PrivacyLinks.POLICY) },
                 )
                 PrivacyLink(
                     segment = SettingsSegment.Last,
                     title = AccountR.string.privacy_services_we_use,
                     icon = R.drawable.ic_ph_list_bullets,
-                    onClick = { openUrl(PrivacyLinks.SERVICES_WE_USE) },
+                    onClick = { uriHandler.openSafely(PrivacyLinks.SERVICES_WE_USE) },
                 )
             }
         }

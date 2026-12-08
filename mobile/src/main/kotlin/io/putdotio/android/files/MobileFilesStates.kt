@@ -592,7 +592,6 @@ private val EMPTY_BOTTOM_PADDING = 80.dp
 private const val SKELETON_PULSE_MILLIS = 1_400
 private const val SKELETON_DIM = 0.45f
 
-/** CSS ease-out, the board's pulse curve. */
 @Suppress("MagicNumber") // The control points are the CSS curve's definition.
 private val SkeletonEasing = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 
@@ -609,8 +608,7 @@ private const val SKELETON_THIRD = 3
 private const val SKELETON_THIRD_LEAD_MILLIS = 450
 private const val SKELETON_EVEN_LEAD_MILLIS = 200
 
-/** Headline and meta widths of the eight skeleton rows, as fractions of the text column. */
-@Suppress("MagicNumber") // The board's widths, row by row.
+@Suppress("MagicNumber") // The board's headline and meta widths, row by row.
 private val SKELETON_ROWS = listOf(
     0.52f to 0.30f,
     0.70f to 0.36f,

@@ -587,7 +587,6 @@ private fun MobileReadyPlayer(
         playerGeneration = playerGeneration,
         retainedPosition = retainedPosition,
         onPlaybackRetained = onPlaybackRetained,
-        onPositionChanged = onPositionChanged,
         currentOnPlaybackRetained = currentOnPlaybackRetained,
         currentOnPositionChanged = currentOnPositionChanged,
         pictureInPicture = pictureInPicture,
@@ -800,7 +799,6 @@ private fun PlaybackPreparationEffect(
             val position = player.currentPosition.coerceAtLeast(0L)
             playerState.failurePositionMillis = position
             playerRetentionUpdate(
-                event = PlayerRetentionEvent.PlayerError,
                 lifecycleState = lifecycle.currentState,
                 positionMillis = position,
                 playWhenReady = player.playWhenReady,
@@ -996,29 +994,20 @@ private fun PlayerLifecycleEffects(
     playerGeneration: MutableIntState,
     retainedPosition: MutableLongState,
     onPlaybackRetained: (RetainedPlayback) -> Unit,
-    onPositionChanged: (Long) -> Unit,
     currentOnPlaybackRetained: State<(RetainedPlayback) -> Unit>,
     currentOnPositionChanged: State<(Long) -> Unit>,
     pictureInPicture: State<Boolean>,
 ) {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val activity = LocalActivity.current
     val player = playerState.player
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         val enteringPictureInPicture = pictureInPicture.value || activity?.isInPictureInPictureMode == true
         val stillVisible = enteringPictureInPicture || activity?.isInMultiWindowMode == true
         if (playerState.ownsPlayer && !playerState.playerReleased && !stillVisible) {
-            val update =
-                playerRetentionUpdate(
-                    event = PlayerRetentionEvent.LifecyclePause,
-                    lifecycleState = lifecycle.currentState,
-                    positionMillis = player.currentPosition,
-                    playWhenReady = player.playWhenReady,
-                )
-            playerState.retainedPlayIntent =
-                (update as PlayerRetentionUpdate.Playback).retained.resumeAfterLifecyclePause
-            retainedPosition.longValue = update.positionMillis
-            update.dispatch(onPlaybackRetained, onPositionChanged)
+            val retained = retainPlaybackOnPause(player.currentPosition, player.playWhenReady)
+            playerState.retainedPlayIntent = retained.resumeAfterLifecyclePause
+            retainedPosition.longValue = retained.positionMillis
+            onPlaybackRetained(retained)
             player.pause()
         }
     }
@@ -1110,7 +1099,6 @@ private fun PlayerListenerEffect(
                     retainedPosition.longValue = errorPositionMillis
                     playerState.failurePositionMillis = errorPositionMillis
                     playerRetentionUpdate(
-                        event = PlayerRetentionEvent.PlayerError,
                         lifecycleState = lifecycleState(),
                         positionMillis = errorPositionMillis,
                         playWhenReady = player.playWhenReady,
@@ -1212,7 +1200,6 @@ private fun PlayerListenerEffect(
                     playerState.playerWantsToPlay = playWhenReady
                     playerState.refreshKeepScreenOn(isAudio)
                     val update = playerRetentionUpdate(
-                        event = PlayerRetentionEvent.PlayIntentChanged,
                         lifecycleState = lifecycleState(),
                         positionMillis = player.currentPosition,
                         playWhenReady = playWhenReady,
@@ -1237,7 +1224,6 @@ private fun PlayerListenerEffect(
                     livePositionMillis = player.currentPosition,
                 )
             playerRetentionUpdate(
-                event = PlayerRetentionEvent.PlayerDisposed,
                 lifecycleState = lifecycleState(),
                 positionMillis = retainedPosition.longValue,
                 playWhenReady = player.playWhenReady,

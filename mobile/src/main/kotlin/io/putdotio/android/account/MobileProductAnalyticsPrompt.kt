@@ -224,13 +224,7 @@ private fun MobileProductAnalyticsPromptContent(
             )
         }
         TextButton(
-            onClick = {
-                try {
-                    uriHandler.openUri(PrivacyLinks.POLICY)
-                } catch (ignored: IllegalArgumentException) {
-                    // No app can open the link; there is nothing else to open it with.
-                }
-            },
+            onClick = { uriHandler.openSafely(PrivacyLinks.POLICY) },
             colors = neutralTextButtonColors(),
             modifier = Modifier.align(Alignment.CenterHorizontally),
         ) {

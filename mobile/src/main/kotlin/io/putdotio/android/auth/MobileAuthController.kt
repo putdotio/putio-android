@@ -276,11 +276,6 @@ internal class MobileAuthController(
         }
     }
 
-    /**
-     * Asks put.io again about a session that opened offline. True once nothing is left to confirm:
-     * put.io confirmed or rejected it, or another state replaced it. The network call runs outside
-     * the lock, so sign-out never waits on it; a result for a replaced session is dropped.
-     */
     // Gateway implementations are process boundaries; cancellation remains control flow.
     @Suppress("TooGenericExceptionCaught")
     internal suspend fun revalidate(): Boolean {

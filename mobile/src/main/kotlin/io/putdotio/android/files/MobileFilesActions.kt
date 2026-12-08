@@ -74,6 +74,7 @@ import io.putdotio.android.design.PutioRadius
 import io.putdotio.android.design.putioMono
 import io.putdotio.android.downloads.DownloadStatus
 import io.putdotio.android.settings.StreamingMethod
+import io.putdotio.android.settings.other
 import io.putdotio.sdk.files.PutioFileType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -144,11 +145,6 @@ internal data class MobileFilesItemActions(
 }
 
 internal class MobileOtherMethod(val method: StreamingMethod, val start: (FilesItem, StreamingMethod) -> Unit)
-
-private fun StreamingMethod.other(): StreamingMethod = when (this) {
-    StreamingMethod.Hls -> StreamingMethod.File
-    StreamingMethod.File -> StreamingMethod.Hls
-}
 
 private val StreamingMethod.playWithLabel: Int
     get() = when (this) {

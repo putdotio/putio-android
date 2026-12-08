@@ -1,9 +1,8 @@
 package io.putdotio.android.history
 
-import io.putdotio.android.PutioFailure
 import io.putdotio.android.PutioResult
+import io.putdotio.android.catchingUnexpected
 import java.io.Closeable
-import java.util.concurrent.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -72,8 +71,9 @@ public class HistoryController(
         }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             val event = when (effect) {
-                is HistoryEffect.Load -> safely { repository.load(effect.before) }.toLoadEvent(effect.requestId)
-                is HistoryEffect.Clear -> safely { repository.clear() }.toClearEvent(effect.requestId)
+                is HistoryEffect.Load ->
+                    catchingUnexpected { repository.load(effect.before) }.toLoadEvent(effect.requestId)
+                is HistoryEffect.Clear -> catchingUnexpected { repository.clear() }.toClearEvent(effect.requestId)
                 is HistoryEffect.NavigateToFile -> error("Navigation is handled synchronously")
             }
             dispatch(event)
@@ -84,17 +84,6 @@ public class HistoryController(
 private val REFRESH_AFTER = 1.minutes
 
 private fun HistoryEffect?.readsFirstPage(): Boolean = this is HistoryEffect.Load && before == null
-
-// Injected repositories must preserve the same cancellation contract as the SDK adapter.
-@Suppress("TooGenericExceptionCaught")
-private suspend fun <T> safely(block: suspend () -> PutioResult<T>): PutioResult<T> =
-    try {
-        block()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (unexpected: Exception) {
-        PutioResult.Failure(PutioFailure.Unexpected(unexpected))
-    }
 
 private fun PutioResult<HistoryPage>.toLoadEvent(requestId: HistoryRequestId): HistoryEvent =
     when (this) {

@@ -58,7 +58,7 @@ public fun watchNetworkReturns(
     returns.onRegistered { connectivity.isDefaultNetworkValidated() }
 }
 
-private fun ConnectivityManager.isDefaultNetworkValidated(): Boolean =
+public fun ConnectivityManager.isDefaultNetworkValidated(): Boolean =
     runCatching {
         activeNetwork
             ?.let(::getNetworkCapabilities)
