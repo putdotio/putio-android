@@ -5,9 +5,6 @@ name: Emulator smoke
 # stale OAuth callback regression. Each suite passes only when its own named
 # XML result passed (verifyCiPhone*Proof); an empty or skipped run fails.
 # Other device suites require explicit opt-in.
-# Not a PR gate — emulator boots on shared runners are too slow and flaky to
-# block merges; the PR gate is the CI workflow. Interactive mobile proof stays
-# on verify-putio-android, and TV launch proof on scripts/prove.sh tv.
 
 on:
   workflow_dispatch:
@@ -48,15 +45,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: putio-android
           persist-credentials: false
-
-      - name: Record source revisions
-        run: |
-          app_revision=$(git -C putio-android rev-parse HEAD)
-          app_parents=$(git -C putio-android log -1 --format=%P | tr ' ' '\n' | sed 's/^/App parent revision: /')
-          printf 'App revision: %s\n' "$app_revision" | tee -a "$GITHUB_STEP_SUMMARY"
-          printf '%s\n' "$app_parents" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -69,13 +58,9 @@ jobs:
         with:
           validate-wrappers: true
 
-      # SwiftShader mirrors the local harness decision: hardware-path headless
-      # rendering intermittently composites the app window black, which fails
-      # the smoke test's pixel assertion. AGP 9.3 reads the new property name;
-      # the old experimental property silently fell back to auto-no-window.
+      # SwiftShader: hardware headless rendering can composite the app window black.
       - name: Run instrumented launch smoke
         id: launch-smoke
-        working-directory: putio-android
         run: >-
           ./gradlew --stacktrace :mobile:verifyCiPhoneLaunchProof
           -Pandroid.testInstrumentationRunnerArguments.class=io.putdotio.android.LaunchSmokeTest
@@ -87,14 +72,12 @@ jobs:
         with:
           name: launch-smoke-results
           if-no-files-found: warn
-          path: putio-android/mobile/build/outputs/androidTest-results/**
+          path: mobile/build/outputs/androidTest-results/**
 
       # AGP's instrumentation-args map drops comma-separated class selectors.
-      # Keep the OAuth regression explicit and retain each run's result files.
       - name: Run stale OAuth callback regression
         id: oauth-smoke
         if: ${{ !cancelled() && steps.launch-smoke.outcome != 'skipped' }}
-        working-directory: putio-android
         run: >-
           ./gradlew --stacktrace :mobile:verifyCiPhoneOAuthProof
           -Pandroid.testInstrumentationRunnerArguments.class=io.putdotio.android.auth.StaleOAuthCallbackTest
@@ -106,4 +89,4 @@ jobs:
         with:
           name: oauth-smoke-results
           if-no-files-found: warn
-          path: putio-android/mobile/build/outputs/androidTest-results/**
+          path: mobile/build/outputs/androidTest-results/**

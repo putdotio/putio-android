@@ -1,7 +1,3 @@
-# detekt configuration (merged on top of the bundled defaults via
-# buildUponDefaultConfig). Only deviations from the defaults live here —
-# mostly Compose idioms the default Kotlin rules reject.
-
 naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable']
