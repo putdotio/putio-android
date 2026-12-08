@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.metadata.MetadataOutput
 import androidx.media3.exoplayer.text.TextOutput
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.video.VideoRendererEventListener
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
@@ -34,6 +35,15 @@ class PlaybackExoPlayerTest {
         assertEquals(SURFACE_TYPE_TEXTURE_VIEW, playbackSurfaceType(37, "ranchu"))
         assertEquals(SURFACE_TYPE_SURFACE_VIEW, playbackSurfaceType(36, "ranchu"))
         assertEquals(SURFACE_TYPE_SURFACE_VIEW, playbackSurfaceType(37, "tensor"))
+    }
+
+    @Test
+    fun aSpeedChangeCanMoveAudioOffPassthrough() {
+        val player = playbackExoPlayer(RuntimeEnvironment.getApplication(), libass = null)
+        val selector = player.trackSelector as DefaultTrackSelector
+
+        assertTrue(selector.parameters.allowInvalidateSelectionsOnRendererCapabilitiesChange)
+        player.release()
     }
 
     @Test
