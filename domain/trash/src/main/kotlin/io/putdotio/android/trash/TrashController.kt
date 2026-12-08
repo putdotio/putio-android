@@ -1,9 +1,7 @@
 package io.putdotio.android.trash
 
-import io.putdotio.android.PutioFailure
-import io.putdotio.android.PutioResult
+import io.putdotio.android.catchingUnexpected
 import java.io.Closeable
-import java.util.concurrent.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -60,14 +58,14 @@ public class TrashController(
     }
 
     private suspend fun execute(request: TrashRequest): (TrashMachine) -> TrashMachine = when (request) {
-        is TrashRequest.ListPage -> safely {
+        is TrashRequest.ListPage -> catchingUnexpected {
             if (request.cursor == null) repository.load() else repository.loadNextPage(request.cursor)
         }.let { result -> { it.completeList(request, result) } }
-        is TrashRequest.Restore ->
-            safely { repository.restore(request.item.id) }.let { result -> { it.completeRestore(request, result) } }
-        is TrashRequest.Check ->
-            safely { repository.resolveItem(request.item.id) }.let { result -> { it.completeCheck(request, result) } }
-        is TrashRequest.Act -> safely {
+        is TrashRequest.Restore -> catchingUnexpected { repository.restore(request.item.id) }
+            .let { result -> { it.completeRestore(request, result) } }
+        is TrashRequest.Check -> catchingUnexpected { repository.resolveItem(request.item.id) }
+            .let { result -> { it.completeCheck(request, result) } }
+        is TrashRequest.Act -> catchingUnexpected {
             when (val action = request.action) {
                 is TrashAction.DeleteItem -> repository.deleteItems(listOf(action.item.id))
                 is TrashAction.DeleteSelected -> repository.deleteItems(action.items.map(TrashItem::id))
@@ -76,16 +74,6 @@ public class TrashController(
                 TrashAction.Empty -> repository.empty()
             }
         }.let { result -> { it.completeAction(request, result) } }
-    }
-
-    // Injected repositories must preserve the same cancellation contract as the SDK adapter.
-    @Suppress("TooGenericExceptionCaught")
-    private suspend fun <T> safely(block: suspend () -> PutioResult<T>): PutioResult<T> = try {
-        block()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (unexpected: Exception) {
-        PutioResult.Failure(PutioFailure.Unexpected(unexpected))
     }
 
     override fun close(): Unit = synchronized(lock) {

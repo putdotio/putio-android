@@ -1,12 +1,11 @@
 package io.putdotio.android.search
 
-import io.putdotio.android.PutioFailure
 import io.putdotio.android.PutioResult
+import io.putdotio.android.catchingUnexpected
 import io.putdotio.android.files.FilesCursor
 import io.putdotio.android.files.FilesItem
 import io.putdotio.android.files.FilesItemId
 import java.io.Closeable
-import java.util.concurrent.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -178,7 +177,7 @@ public class SearchController internal constructor(
                 }
             } ?: return false
         launch(request.requestId) {
-            val result = safely { repository.loadNextPage(request.cursor) }
+            val result = catchingUnexpected { repository.loadNextPage(request.cursor) }
             applyPageResult(lock, mutableState, request.cursor, request.requestId, result)
         }
         return true
@@ -297,7 +296,7 @@ public class SearchController internal constructor(
                 if (!committed) return@launch
             }
             val (scope, filter) = synchronized(lock) { mutableState.value.let { it.scope to it.filter } }
-            val result = safely { repository.search(term.within(scope), filter) }
+            val result = catchingUnexpected { repository.search(term.within(scope), filter) }
             applyInitialResult(lock, mutableState, term, requestId, result)
         }
     }
@@ -381,17 +380,6 @@ private class SearchRequestIds(
         return SearchRequestId(state.nextRequestValue)
     }
 }
-
-// Injected repositories may throw; cancellation must still propagate.
-@Suppress("TooGenericExceptionCaught")
-private suspend fun safely(block: suspend () -> PutioResult<SearchPage>): PutioResult<SearchPage> =
-    try {
-        block()
-    } catch (error: CancellationException) {
-        throw error
-    } catch (unexpected: Exception) {
-        PutioResult.Failure(PutioFailure.Unexpected(unexpected))
-    }
 
 private fun SearchState.withInitialPage(
     term: SearchTerm,

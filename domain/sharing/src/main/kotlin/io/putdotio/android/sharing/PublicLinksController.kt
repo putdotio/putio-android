@@ -1,9 +1,7 @@
 package io.putdotio.android.sharing
 
-import io.putdotio.android.PutioFailure
-import io.putdotio.android.PutioResult
+import io.putdotio.android.catchingUnexpected
 import java.io.Closeable
-import java.util.concurrent.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -42,27 +40,17 @@ public class PublicLinksController(
     private fun start(request: PublicLinksRequest) {
         scope.launch {
             val completion: (PublicLinksMachine) -> PublicLinksMachine = when (request) {
-                is PublicLinksRequest.Load -> safely { repository.list() }
+                is PublicLinksRequest.Load -> catchingUnexpected { repository.list() }
                     .let { result -> { it.completeLoad(request, result) } }
-                is PublicLinksRequest.Create -> safely { repository.create(request.fileId) }
+                is PublicLinksRequest.Create -> catchingUnexpected { repository.create(request.fileId) }
                     .let { result -> { it.completeCreate(request.fileId, result) } }
-                is PublicLinksRequest.Revoke -> safely { repository.revoke(request.link.id) }
+                is PublicLinksRequest.Revoke -> catchingUnexpected { repository.revoke(request.link.id) }
                     .let { result -> { it.completeRevoke(request.link, result) } }
             }
             synchronized(lock) {
                 if (!closed && controllerJob.isActive && machine.request == request) advance(completion(machine))
             }
         }
-    }
-
-    // Injected repositories must preserve the same cancellation contract as the SDK adapter.
-    @Suppress("TooGenericExceptionCaught")
-    private suspend fun <T> safely(block: suspend () -> PutioResult<T>): PutioResult<T> = try {
-        block()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (unexpected: Exception) {
-        PutioResult.Failure(PutioFailure.Unexpected(unexpected))
     }
 
     override fun close(): Unit = synchronized(lock) {
