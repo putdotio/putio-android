@@ -155,7 +155,7 @@ boot_fresh() {
   # emulator.sh reuses an existing AVD and its running instance; a fresh run must own both.
   case "${run}" in putio-phone | putio-tv | putio-google-tv) die "${run} is a shared AVD name; pick another run name" ;; esac
   # The emulator's own list follows ANDROID_AVD_HOME and ANDROID_USER_HOME.
-  ! "${EMULATOR}" -list-avds 2>/dev/null | grep -qx "${run}" ||
+  ! grep -qx "${run}" < <("${EMULATOR}" -list-avds 2>/dev/null) ||
     die "AVD ${run} already exists and this run did not create it; pick another run name"
   "${ROOT}/scripts/emulator.sh" create phone --name "${run}" >&2
   # Record the AVD before booting, so down deletes it even when the boot fails.
@@ -277,8 +277,8 @@ case "${cmd}" in
       pid_ours && die "pid ${pid} still serves ${serial}; run.env stays up"
     fi
     if [[ -n "${serial}" && "${mode}" != "serial" ]]; then
-      for _ in $(seq 15); do "${ADB}" devices | grep -q "^${serial}[[:space:]]" || break; sleep 1; done
-      if "${ADB}" devices | grep -q "^${serial}[[:space:]]" && { owns_run_serial || pid_ours; }; then
+      for _ in $(seq 15); do grep -q "^${serial}[[:space:]]" < <("${ADB}" devices) || break; sleep 1; done
+      if grep -q "^${serial}[[:space:]]" < <("${ADB}" devices) && { owns_run_serial || pid_ours; }; then
         die "${serial} is still up; run.env stays up"
       fi
     fi
