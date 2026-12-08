@@ -1,5 +1,6 @@
 package io.putdotio.android.account
 
+import io.putdotio.android.playback.R as PlaybackR
 import io.putdotio.android.downloads.DownloadStatus
 import io.putdotio.android.downloads.DownloadsState
 import androidx.annotation.StringRes
@@ -66,8 +67,8 @@ internal fun TunnelRouteName.displayName(): String =
 @StringRes
 internal fun StreamingMethod.labelResource(): Int =
     when (this) {
-        StreamingMethod.Hls -> R.string.mobile_settings_playback_standard
-        StreamingMethod.File -> R.string.mobile_settings_playback_direct
+        StreamingMethod.Hls -> PlaybackR.string.playback_method_standard
+        StreamingMethod.File -> PlaybackR.string.playback_method_direct
     }
 
 internal fun AccountSettingsChange.turnsOff(setting: AccountSettingsKey): Boolean =

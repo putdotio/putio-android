@@ -470,7 +470,7 @@ internal fun FilesItem.shownResume(
 
 internal fun resumeLabel(resources: Resources, seconds: Double): AnnotatedString {
     val time = tvClock(seconds)
-    return resumeLabel(resources.getString(R.string.tv_files_detail_resume, time), time)
+    return resumeLabel(resources.getString(PlaybackR.string.playback_resume_from, time), time)
 }
 
 internal fun FilesItem.showsPlayed(threshold: PlayedThreshold): Boolean =

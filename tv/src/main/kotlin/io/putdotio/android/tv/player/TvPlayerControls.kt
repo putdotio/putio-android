@@ -144,7 +144,7 @@ private fun TvSeekRow(
     val knownDuration = knownDurationMillis(progress.durationMillis, listingDurationMillis)
     val elapsed = playerTime(shownMillis)
     val seekBarDescription = knownDuration?.let {
-        stringResource(R.string.tv_player_seek_bar, elapsed, playerTime(it))
+        stringResource(PlaybackR.string.playback_position_value, elapsed, playerTime(it))
     } ?: elapsed
     TvPlayerTimes(
         elapsed = elapsed,
@@ -247,7 +247,9 @@ private fun TvPlayerCircles(paused: Boolean, focused: TvPlayerControl, modifier:
         )
         TvPlayerCircle(
             icon = if (paused) DesignR.drawable.ic_ph_play_fill else DesignR.drawable.ic_ph_pause_fill,
-            description = stringResource(if (paused) R.string.tv_player_play else R.string.tv_player_pause),
+            description = stringResource(
+                if (paused) PlaybackR.string.playback_play else PlaybackR.string.playback_pause,
+            ),
             focused = focused == TvPlayerControl.PlayPause,
             size = BIG_CIRCLE,
             restAlpha = BIG_CIRCLE_ALPHA,

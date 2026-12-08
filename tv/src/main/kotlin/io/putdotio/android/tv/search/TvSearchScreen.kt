@@ -553,7 +553,7 @@ private fun TvSearchNotice(
                 },
                 modifier = Modifier.paneSection(owner, retryFocus).focusRequester(retryFocus),
             ) {
-                Text(stringResource(R.string.tv_files_retry))
+                Text(stringResource(R.string.tv_state_try_again))
             }
         }
     }
@@ -573,7 +573,7 @@ internal fun TvSearchPaging(
         failed = paging is SearchPaging.Failed,
         loadingMore = stringResource(R.string.tv_search_loading_more),
         error = stringResource(R.string.tv_search_paging_error),
-        retry = stringResource(R.string.tv_files_retry),
+        retry = stringResource(R.string.tv_state_try_again),
         onRetry = onRetry,
         modifier = modifier,
         buttonModifier = buttonModifier

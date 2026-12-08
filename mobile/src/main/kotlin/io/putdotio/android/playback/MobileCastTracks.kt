@@ -37,9 +37,9 @@ internal fun CastRemoteStatus.withSubtitle(textId: Long?): Set<Long> =
 internal fun MobileCastTrackChips(status: CastRemoteStatus?, onSheet: (CastVideoSheet) -> Unit) {
     val tracks = status ?: return
     if (tracks.audioTracks.size > 1) {
-        val labels = castTrackLabels(tracks.audioTracks, stringResource(R.string.mobile_playback_audio_control))
+        val labels = castTrackLabels(tracks.audioTracks, stringResource(PlaybackR.string.playback_audio))
         val current = tracks.audioTracks.indexOfFirst { it.id in tracks.activeTrackIds }.takeIf { it >= 0 }
-            ?.let(labels::get) ?: stringResource(R.string.mobile_playback_audio_control)
+            ?.let(labels::get) ?: stringResource(PlaybackR.string.playback_audio)
         MobilePlayerChip(
             label = current,
             description = stringResource(PlaybackR.string.playback_audio_chip, current),
@@ -48,9 +48,9 @@ internal fun MobileCastTrackChips(status: CastRemoteStatus?, onSheet: (CastVideo
         )
     }
     if (tracks.textTracks.isNotEmpty()) {
-        val labels = castTrackLabels(tracks.textTracks, stringResource(R.string.mobile_playback_subtitles_title))
+        val labels = castTrackLabels(tracks.textTracks, stringResource(PlaybackR.string.playback_subtitles))
         val current = tracks.textTracks.indexOfFirst { it.id in tracks.activeTrackIds }.takeIf { it >= 0 }
-            ?.let(labels::get) ?: stringResource(R.string.mobile_playback_subtitles_disabled)
+            ?.let(labels::get) ?: stringResource(PlaybackR.string.playback_subtitles_off)
         MobilePlayerChip(
             label = current,
             description = stringResource(PlaybackR.string.playback_subtitles_chip, current),
@@ -62,7 +62,7 @@ internal fun MobileCastTrackChips(status: CastRemoteStatus?, onSheet: (CastVideo
 
 @Composable
 internal fun MobileCastAudioSheetContent(status: CastRemoteStatus, onTracks: (Set<Long>) -> Unit) {
-    val labels = castTrackLabels(status.audioTracks, stringResource(R.string.mobile_playback_audio_control))
+    val labels = castTrackLabels(status.audioTracks, stringResource(PlaybackR.string.playback_audio))
     Column(Modifier.selectableGroup()) {
         status.audioTracks.forEachIndexed { index, track ->
             MobileSideSheetOption(
@@ -76,10 +76,10 @@ internal fun MobileCastAudioSheetContent(status: CastRemoteStatus, onTracks: (Se
 
 @Composable
 internal fun MobileCastSubtitlesSheetContent(status: CastRemoteStatus, onTracks: (Set<Long>) -> Unit) {
-    val labels = castTrackLabels(status.textTracks, stringResource(R.string.mobile_playback_subtitles_title))
+    val labels = castTrackLabels(status.textTracks, stringResource(PlaybackR.string.playback_subtitles))
     Column(Modifier.selectableGroup()) {
         MobileSideSheetOption(
-            label = stringResource(R.string.mobile_playback_subtitles_disabled),
+            label = stringResource(PlaybackR.string.playback_subtitles_off),
             selected = status.textTracks.none { it.id in status.activeTrackIds },
             onClick = { onTracks(status.withSubtitle(null)) },
         )

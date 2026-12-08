@@ -1,5 +1,6 @@
 package io.putdotio.android.files
 
+import io.putdotio.android.playback.R as PlaybackR
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -148,8 +149,8 @@ internal class MobileOtherMethod(val method: StreamingMethod, val start: (FilesI
 
 private val StreamingMethod.playWithLabel: Int
     get() = when (this) {
-        StreamingMethod.Hls -> R.string.mobile_files_play_with_standard
-        StreamingMethod.File -> R.string.mobile_files_play_with_direct_play
+        StreamingMethod.Hls -> PlaybackR.string.playback_play_with_standard
+        StreamingMethod.File -> PlaybackR.string.playback_play_with_direct_play
     }
 
 private val StreamingMethod.downloadWithLabel: Int
@@ -840,7 +841,7 @@ internal fun FilesItem.resumeAt(resumes: Boolean, threshold: PlayedThreshold = P
 
 @Composable
 internal fun resumeLabel(seconds: Double, style: TextStyle): AnnotatedString = monoArguments(
-    stringResource(R.string.mobile_files_detail_resume),
+    stringResource(PlaybackR.string.playback_resume_from),
     style.putioMono().toSpanStyle(),
     DateUtils.formatElapsedTime(seconds.toLong()),
 )

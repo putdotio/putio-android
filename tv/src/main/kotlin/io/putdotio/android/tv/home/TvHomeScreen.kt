@@ -542,7 +542,7 @@ private fun TvHomeInlineState(
                     modifier = Modifier.size(TvButtonSize.Regular.icon),
                 )
                 Text(
-                    stringResource(R.string.tv_files_retry),
+                    stringResource(R.string.tv_state_try_again),
                     style = PutioTypeScale.bodySm.copy(fontWeight = FontWeight.Medium),
                 )
             }

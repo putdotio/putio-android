@@ -111,15 +111,12 @@
     <string name="tv_files_empty_message">Files you add to this folder on put.io show up here.</string>
     <string name="tv_files_loading_more">Loading more files</string>
     <string name="tv_files_paging_error">Couldn’t load more files.</string>
-    <string name="tv_files_retry">Try again</string>
     <string name="tv_files_error_title">Couldn’t load your files</string>
     <string name="tv_files_open_folder">Open %1$s</string>
     <string name="tv_files_play_media">Play %1$s</string>
     <string name="tv_files_started">Started</string>
     <string name="tv_files_played">Played</string>
-    <string name="tv_files_detail_resume">Resume from %1$s</string>
     <string name="tv_files_detail_play">Play</string>
-    <string name="tv_files_detail_start_over">Start over</string>
     <string name="tv_files_detail_open">Open</string>
     <string name="tv_files_detail_folder">Folder</string>
     <string name="tv_files_detail_subtitles">Subtitles</string>
@@ -139,9 +136,6 @@
     <string name="tv_files_refresh_error">Couldn’t refresh files.</string>
     <string name="tv_files_sort_error">Couldn’t change sorting.</string>
     <string name="tv_files_reload_error">Couldn’t reload files.</string>
-    <string name="tv_files_action_resume">Resume</string>
-    <string name="tv_files_action_play_standard">Play with Standard</string>
-    <string name="tv_files_action_play_direct">Play with Direct play</string>
     <string name="tv_files_action_vlc">Open in VLC</string>
     <string name="tv_files_action_mark_played">Mark as played</string>
     <string name="tv_files_action_mark_unplayed">Mark as unplayed</string>
@@ -311,11 +305,6 @@
     <string name="tv_account_resume_playback">Resume where you left off</string>
     <string name="tv_account_resume_disable_title">Turn off resume?</string>
     <string name="tv_account_resume_disable_message">This erases every saved playback position and played mark on your account, on all devices.</string>
-    <string name="tv_account_playback_method">Playback method</string>
-    <string name="tv_account_playback_standard">Standard</string>
-    <string name="tv_account_playback_direct">Direct play</string>
-    <string name="tv_account_playback_standard_description">Works on every device. Converted videos play at up to 1080p, stereo.</string>
-    <string name="tv_account_playback_direct_description">Plays the original file, up to 4K and surround, when this device can. Converted otherwise.</string>
     <string name="tv_account_autoplay_next">Autoplay next video</string>
     <string name="tv_account_show_subtitles">Show subtitles</string>
     <string name="tv_account_auto_select_subtitles">Pick matching subtitles</string>
@@ -347,7 +336,6 @@
     <string name="tv_account_device_value">%1$s · %2$s</string>
     <string name="tv_account_about_android_tv">Android TV</string>
     <string name="tv_account_about_player">Player</string>
-    <string name="tv_account_about_player_value" translatable="false">Media3 ExoPlayer</string>
     <string name="tv_account_about_support">Scan to send these details\nto put.io support.</string>
     <string name="tv_account_about_support_description">QR code with these details for support</string>
     <string name="tv_account_settings_loading">Loading account settings</string>
@@ -358,9 +346,7 @@
     <string name="tv_account_refresh_error">Saved, but couldn’t confirm this setting. %1$s</string>
     <string name="tv_account_error_access_denied">This app doesn’t have access to these settings.</string>
     <string name="tv_account_error_route_unavailable">That proxy isn’t available for your account. Choose another one.</string>
-    <string name="tv_account_retry">Try again</string>
     <string name="tv_account_done">Done</string>
-    <string name="tv_account_cancel">Cancel</string>
     <string name="tv_trash_title">Trash</string>
     <string name="tv_trash_restore_all">Restore all</string>
     <string name="tv_trash_empty_action">Empty trash</string>
@@ -373,7 +359,6 @@
     <string name="tv_trash_paging_error">Couldn’t load more items.</string>
     <string name="tv_trash_restore">Restore</string>
     <string name="tv_trash_delete">Delete permanently</string>
-    <string name="tv_trash_ok">OK</string>
     <string name="tv_trash_delete_title">Delete permanently?</string>
     <string name="tv_trash_delete_message">“%1$s” will be removed from trash right away. This can’t be undone.</string>
     <string name="tv_trash_empty_title_confirm">Empty trash?</string>
@@ -445,40 +430,15 @@
     </plurals>
     <string name="tv_trash_delete_selected_inconclusive">Couldn’t confirm every item left trash yet. Check again in a moment.</string>
     <string name="tv_player_loading">Loading</string>
-    <string name="tv_player_buffering">Buffering…</string>
-    <string name="tv_player_stalled">Playback stalled</string>
-    <string name="tv_player_seek_bar">%1$s of %2$s</string>
     <string name="tv_player_error_title">Couldn’t play this file</string>
     <string name="tv_player_error_crash">Playback error</string>
-    <string name="tv_player_connection_lost">Connection lost</string>
     <string name="tv_player_error_link_expired_title">Playback link expired</string>
     <string name="tv_player_error_link_expired">Try again to get a fresh link.</string>
-    <string name="tv_player_error_forbidden">You don’t have access to this file.</string>
     <string name="tv_player_error_rejected">put.io couldn’t prepare this file for playback.</string>
-    <string name="tv_player_cant_play_title">Can’t play this here</string>
-    <string name="tv_player_cant_play_message">This format needs another player.</string>
     <string name="tv_player_open_in_vlc">Open in VLC</string>
-    <string name="tv_player_play_in_vlc">Play in VLC now</string>
-    <string name="tv_player_retry">Try again</string>
-    <string name="tv_player_conversion_title">Converting to MP4</string>
     <string name="tv_player_conversion_message">It keeps going if you leave, and playback starts when it’s done.</string>
-    <string name="tv_player_conversion_completed">Conversion finished. Check again to play.</string>
-    <string name="tv_player_conversion_failed">Conversion failed. Try again later.</string>
-    <string name="tv_player_conversion_unavailable">This video can’t be converted.</string>
-    <string name="tv_player_conversion_unknown">Conversion status is unavailable.</string>
     <string name="tv_player_conversion_percent">%1$d%%</string>
-    <string name="tv_player_conversion_queued">Waiting to convert…</string>
-    <string name="tv_player_conversion_status_failed">Can’t check conversion status. Check your internet connection.</string>
-    <string name="tv_player_convert_again">Convert again</string>
-    <string name="tv_player_check_again">Check again</string>
-    <string name="tv_player_unsupported_title">Can’t play this here</string>
     <string name="tv_player_unsupported_video_message">This TV can’t play the original file, and it has no converted version.</string>
-    <string name="tv_player_up_next">Up next</string>
-    <string name="tv_player_up_next_in">Up next in %1$s</string>
     <string name="tv_player_up_next_countdown">Playing in %1$s</string>
-    <string name="tv_player_play_now">Play now</string>
-    <string name="tv_player_subtitles">Subtitles</string>
     <string name="tv_player_speed">Speed</string>
-    <string name="tv_player_subtitles_off">Off</string>
-    <string name="tv_player_speed_value">%1$s×</string>
 </resources>

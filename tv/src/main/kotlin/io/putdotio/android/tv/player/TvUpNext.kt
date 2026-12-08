@@ -1,5 +1,6 @@
 package io.putdotio.android.tv.player
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -146,8 +147,8 @@ private fun TvUpNextCard(
         ) {
             val secondary = MaterialTheme.colorScheme.onSurfaceVariant
             Text(
-                text = upNext.folderName?.let { stringResource(R.string.tv_player_up_next_in, it) }
-                    ?: stringResource(R.string.tv_player_up_next),
+                text = upNext.folderName?.let { stringResource(PlaybackR.string.playback_up_next_in, it) }
+                    ?: stringResource(PlaybackR.string.playback_up_next),
                 style = PutioTypeScale.tvMeta.copy(fontSize = UP_NEXT_HEADER_SIZE, lineHeight = UP_NEXT_HEADER_LINE)
                     .withFullLineBox(),
                 color = secondary,
@@ -200,7 +201,7 @@ private fun TvUpNextCard(
                         contentDescription = null,
                         modifier = Modifier.size(TvButtonSize.Card.icon),
                     )
-                    Text(stringResource(R.string.tv_player_play_now), style = PutioTypeScale.tvLabel)
+                    Text(stringResource(PlaybackR.string.playback_play_now), style = PutioTypeScale.tvLabel)
                 }
                 TvButton(onClick = onCancel, size = TvButtonSize.Card, style = TvButtonStyle.Text) {
                     Text(stringResource(R.string.tv_dialog_cancel), style = PutioTypeScale.tvLabel)

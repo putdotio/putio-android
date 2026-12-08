@@ -733,7 +733,7 @@ private fun TvFilesDeleteStatus(
                 text = stringResource(
                     if (reloading) R.string.tv_files_delete_reload_error else R.string.tv_files_delete_unknown,
                 ),
-                action = stringResource(if (reloading) R.string.tv_files_retry else R.string.tv_files_check_status),
+                action = stringResource(if (reloading) R.string.tv_state_try_again else R.string.tv_files_check_status),
                 onAction = { onEvent(FilesBrowserEvent.Retry) },
                 handBack = noticeFocus,
             )
@@ -963,7 +963,7 @@ private fun TvFilesOperationStatus(
     if (failed != null) {
         TvFilesNotice(
             text = stringResource(failed.tvHeaderError()),
-            action = stringResource(R.string.tv_files_retry),
+            action = stringResource(R.string.tv_state_try_again),
             onAction = { onEvent(FilesBrowserEvent.Retry) },
             error = true,
             handBack = noticeFocus,
@@ -997,7 +997,7 @@ internal fun TvFilesPaging(
         failed = paging is FilesPaging.Failed,
         loadingMore = stringResource(R.string.tv_files_loading_more),
         error = stringResource(R.string.tv_files_paging_error),
-        retry = stringResource(R.string.tv_files_retry),
+        retry = stringResource(R.string.tv_state_try_again),
         onRetry = { if (enabled) onEvent(FilesBrowserEvent.Retry) },
         modifier = modifier,
         buttonModifier = buttonModifier,

@@ -1,5 +1,6 @@
 package io.putdotio.android.account
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -608,7 +609,7 @@ private class AccountRows(
         val change = { candidate: AndroidAppConfigChange? -> candidate is AndroidAppConfigChange.PlaybackMethod }
         ChoiceSegment(
             segment = segment,
-            title = R.string.mobile_settings_playback_method,
+            title = PlaybackR.string.playback_method,
             icon = R.drawable.ic_ph_film_strip,
             value = stringResource(preferences.streamingMethod.labelResource()),
             enabled = configEnabled,

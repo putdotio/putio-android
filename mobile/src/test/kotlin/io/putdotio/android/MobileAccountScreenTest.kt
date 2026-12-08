@@ -873,7 +873,7 @@ class MobileAccountAboutTest {
         compose.onNodeWithTag(MOBILE_APP_INFO_TAG).assertIsDisplayed()
         compose.onNodeWithText("Android API level").assertIsDisplayed()
         compose.onNodeWithText("Phone").assertIsDisplayed()
-        compose.onNodeWithText("Media3").assertIsDisplayed()
+        compose.onNodeWithText("Media3 ExoPlayer").assertIsDisplayed()
         compose.onAllNodesWithTag(MOBILE_ABOUT_COPIED_TAG).assertCountEquals(0)
 
         val clipboard = ApplicationProvider.getApplicationContext<Context>()

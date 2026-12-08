@@ -1,5 +1,6 @@
 package io.putdotio.android.tv.player
 
+import io.putdotio.android.playback.R as PlaybackR
 import android.content.ContextWrapper
 import android.content.res.Resources
 import android.view.KeyEvent as AndroidKeyEvent
@@ -52,7 +53,6 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.putdotio.android.R
 import io.putdotio.android.design.PutioDesignTokens
 import io.putdotio.android.design.PutioTvTheme
 import io.putdotio.android.playback.SUBTITLE_CUES_TAG
@@ -326,14 +326,14 @@ class TvPlayerRecompositionTest {
         val base = compose.activity.resources
         return object : Resources(base.assets, base.displayMetrics, base.configuration) {
             override fun getString(id: Int): String {
-                if (id == R.string.tv_player_audio || id == R.string.tv_player_subtitles_off) {
+                if (id == PlaybackR.string.playback_audio || id == PlaybackR.string.playback_subtitles_off) {
                     counter.incrementAndGet()
                 }
                 return super.getString(id)
             }
 
             override fun getString(id: Int, vararg formatArgs: Any?): String {
-                if (id == R.string.tv_player_speed_value) counter.incrementAndGet()
+                if (id == PlaybackR.string.playback_speed_value) counter.incrementAndGet()
                 return super.getString(id, *formatArgs)
             }
         }

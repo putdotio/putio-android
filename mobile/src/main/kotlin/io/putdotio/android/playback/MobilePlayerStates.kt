@@ -1,5 +1,6 @@
 package io.putdotio.android.playback
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -78,7 +79,7 @@ internal fun MobilePlaybackFailureState(
     val needsAnotherPlayer = failure is PlaybackFailure.MediaUnsupported
     val baseMessage = when {
         !video -> message
-        needsAnotherPlayer -> stringResource(R.string.mobile_playback_cant_play_message)
+        needsAnotherPlayer -> stringResource(PlaybackR.string.playback_cant_play_message)
         failure.playerFault -> stringResource(R.string.mobile_playback_error_player)
         else -> message
     }
@@ -99,7 +100,7 @@ internal fun MobilePlaybackFailureState(
     MobilePlayerStateBox {
         PutioEmptyState(
             glyph = PutioEmptyGlyph.CantPlay,
-            headline = if (needsAnotherPlayer) stringResource(R.string.mobile_playback_cant_play_title) else title,
+            headline = if (needsAnotherPlayer) stringResource(PlaybackR.string.playback_cant_play_title) else title,
             message = resolvedMessage,
             action = when {
                 failure.retryable -> {
@@ -150,7 +151,7 @@ internal fun MobileConversionState(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                stringResource(R.string.mobile_playback_conversion_title),
+                stringResource(PlaybackR.string.playback_conversion_title),
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() },
@@ -183,8 +184,8 @@ private fun MobileConversionActions(
 ) {
     val action = when (conversion.action) {
         PlaybackConversionAction.RetryStatusCheck -> R.string.mobile_action_retry to onRefresh
-        PlaybackConversionAction.ConvertAgain -> R.string.mobile_playback_convert_again to onStart
-        PlaybackConversionAction.CheckAgain -> R.string.mobile_playback_check_again to onRefresh
+        PlaybackConversionAction.ConvertAgain -> PlaybackR.string.playback_convert_again to onStart
+        PlaybackConversionAction.CheckAgain -> PlaybackR.string.playback_check_again to onRefresh
         null -> null
     }
     if (action != null || onPlayInVlc != null || onCancel != null) Spacer(Modifier.height(14.dp))
@@ -196,7 +197,7 @@ private fun MobileConversionActions(
         )
     }
     if (onPlayInVlc != null) {
-        MobilePlayerStateAction(stringResource(R.string.mobile_playback_play_in_vlc), onClick = onPlayInVlc)
+        MobilePlayerStateAction(stringResource(PlaybackR.string.playback_play_in_vlc), onClick = onPlayInVlc)
     }
     if (onCancel != null) {
         MobilePlayerStateAction(stringResource(R.string.mobile_action_cancel), onClick = onCancel)
@@ -216,7 +217,7 @@ private fun MobileConversionProgress(state: PlaybackConversionState) {
         )
         if (state == PlaybackConversionState.Queued) {
             Text(
-                stringResource(R.string.mobile_playback_conversion_queued),
+                stringResource(PlaybackR.string.playback_conversion_queued),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -241,7 +242,7 @@ private fun MobileConversionProgress(state: PlaybackConversionState) {
 @Composable
 private fun PlaybackContent.Conversion.message(running: Boolean): String =
     when {
-        statusCheckFailed -> stringResource(R.string.mobile_playback_conversion_status_failed)
+        statusCheckFailed -> stringResource(PlaybackR.string.playback_conversion_status_failed)
         running -> stringResource(R.string.mobile_playback_conversion_message)
         else -> state.message()
     }
@@ -305,7 +306,7 @@ private fun MobileBufferingNotice(ringShown: Boolean, modifier: Modifier) {
             )
         }
         Text(
-            stringResource(R.string.mobile_playback_buffering),
+            stringResource(PlaybackR.string.playback_buffering),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
@@ -337,7 +338,7 @@ private fun MobilePlaybackStalledState(
         MobilePlayerStateBox {
             PutioEmptyState(
                 glyph = PutioEmptyGlyph.CantPlay,
-                headline = stringResource(R.string.mobile_playback_stalled),
+                headline = stringResource(PlaybackR.string.playback_stalled),
                 message = stringResource(R.string.mobile_state_error_message),
                 action = {
                     MobilePlayerStateAction(
@@ -394,10 +395,10 @@ private fun PlaybackConversionState.message(): String =
         PlaybackConversionState.Queued,
         is PlaybackConversionState.Converting,
         -> stringResource(R.string.mobile_playback_conversion_message)
-        PlaybackConversionState.Completed -> stringResource(R.string.mobile_playback_conversion_completed)
-        PlaybackConversionState.Failed -> stringResource(R.string.mobile_playback_conversion_failed)
-        PlaybackConversionState.NotAvailable -> stringResource(R.string.mobile_playback_conversion_unavailable)
-        is PlaybackConversionState.Unknown -> stringResource(R.string.mobile_playback_conversion_unknown)
+        PlaybackConversionState.Completed -> stringResource(PlaybackR.string.playback_conversion_completed)
+        PlaybackConversionState.Failed -> stringResource(PlaybackR.string.playback_conversion_failed)
+        PlaybackConversionState.NotAvailable -> stringResource(PlaybackR.string.playback_conversion_unavailable)
+        is PlaybackConversionState.Unknown -> stringResource(PlaybackR.string.playback_conversion_unknown)
     }
 
 @StringRes
@@ -406,7 +407,7 @@ private fun PlaybackFailure.messageResource(): Int =
         is PlaybackFailure.MediaCredentialUnavailable -> R.string.mobile_playback_error_credential
         is PlaybackFailure.MediaUnsupported -> R.string.mobile_playback_error_media_unsupported
         is PlaybackFailure.Putio -> failure.mobileStateMessageResource(
-            accessDenied = R.string.mobile_playback_error_forbidden,
+            accessDenied = PlaybackR.string.playback_error_forbidden,
             notFound = R.string.mobile_state_error_not_found,
         )
     }
@@ -429,7 +430,7 @@ internal fun PlaybackContent.Failed.errorTitle(mediaType: PlaybackMediaType): In
 @StringRes
 internal fun PlaybackFailure.errorTitle(mediaType: PlaybackMediaType): Int =
     when {
-        putioFailure is PutioFailure.NetworkUnavailable -> R.string.mobile_playback_error_connection_lost
+        putioFailure is PutioFailure.NetworkUnavailable -> PlaybackR.string.playback_connection_lost
         mediaType == PlaybackMediaType.AUDIO -> R.string.mobile_playback_error_title_audio
         else -> R.string.mobile_playback_error_title
     }

@@ -1,5 +1,6 @@
 package io.putdotio.android.playback
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -445,7 +446,7 @@ private fun MobileVideoTransport(
             }
             val circle = MaterialTheme.colorScheme.scrim.copy(alpha = VIDEO_PLAY_CIRCLE_ALPHA)
             val label = stringResource(
-                if (playPause.showPlay) R.string.mobile_now_playing_play else R.string.mobile_now_playing_pause,
+                if (playPause.showPlay) PlaybackR.string.playback_play else PlaybackR.string.playback_pause,
             )
             MobileTooltip(label) {
                 FilledIconButton(
@@ -547,7 +548,7 @@ internal fun MobileProgressSlider(
         LaunchedEffect(changingProgressEnabled, durationMs) { dragging = false }
         val progress = if (dragging) position else currentPositionProgress
         val description = stringResource(
-            R.string.mobile_playback_position_value,
+            PlaybackR.string.playback_position_value,
             android.text.format.DateUtils.formatElapsedTime(progressToPosition(progress).coerceAtLeast(0) / 1_000),
             android.text.format.DateUtils.formatElapsedTime(durationMs.coerceAtLeast(0) / 1_000),
         )

@@ -1,5 +1,6 @@
 package io.putdotio.android.tv.player
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -102,15 +103,15 @@ internal fun TvConversionScreen(
     val polling = state == PlaybackConversionState.Queued || state is PlaybackConversionState.Converting
     val running = !conversion.statusCheckFailed && (conversion.starting || polling)
     val action = when (conversion.action) {
-        PlaybackConversionAction.RetryStatusCheck -> R.string.tv_player_retry to onRefresh
-        PlaybackConversionAction.ConvertAgain -> R.string.tv_player_convert_again to onStartConversion
-        PlaybackConversionAction.CheckAgain -> R.string.tv_player_check_again to onRefresh
-        null -> (R.string.tv_player_check_again to onRefresh).takeIf { polling }
+        PlaybackConversionAction.RetryStatusCheck -> R.string.tv_state_try_again to onRefresh
+        PlaybackConversionAction.ConvertAgain -> PlaybackR.string.playback_convert_again to onStartConversion
+        PlaybackConversionAction.CheckAgain -> PlaybackR.string.playback_check_again to onRefresh
+        null -> (PlaybackR.string.playback_check_again to onRefresh).takeIf { polling }
     }
     TvPlayerStateFrame(target, dimmed = true) {
         TvEmptyState(
             glyph = null,
-            headline = stringResource(R.string.tv_player_conversion_title),
+            headline = stringResource(PlaybackR.string.playback_conversion_title),
             message = conversion.message(running),
             action = action?.let { (label, onClick) ->
                 TvEmptyStateAction(
@@ -122,7 +123,7 @@ internal fun TvConversionScreen(
             },
             secondaryAction = onPlayInVlc?.let { onClick ->
                 TvEmptyStateAction(
-                    label = stringResource(R.string.tv_player_play_in_vlc),
+                    label = stringResource(PlaybackR.string.playback_play_in_vlc),
                     onClick = onClick,
                     icon = R.drawable.ic_ph_traffic_cone,
                 )
@@ -181,7 +182,7 @@ private fun TvConversionProgress(percent: Double?, queued: Boolean) {
         }
         val line = when {
             percent != null -> stringResource(R.string.tv_player_conversion_percent, percent.roundToInt())
-            queued -> stringResource(R.string.tv_player_conversion_queued)
+            queued -> stringResource(PlaybackR.string.playback_conversion_queued)
             else -> null
         }
         if (line != null) {
@@ -204,7 +205,7 @@ private fun TvConversionProgress(percent: Double?, queued: Boolean) {
 @Composable
 private fun PlaybackContent.Conversion.message(running: Boolean): String =
     when {
-        statusCheckFailed -> stringResource(R.string.tv_player_conversion_status_failed)
+        statusCheckFailed -> stringResource(PlaybackR.string.playback_conversion_status_failed)
         running -> stringResource(R.string.tv_player_conversion_message)
         else -> state.message()
     }
@@ -215,10 +216,10 @@ private fun PlaybackConversionState.message(): String =
         PlaybackConversionState.Queued,
         is PlaybackConversionState.Converting,
         -> stringResource(R.string.tv_player_conversion_message)
-        PlaybackConversionState.Completed -> stringResource(R.string.tv_player_conversion_completed)
-        PlaybackConversionState.Failed -> stringResource(R.string.tv_player_conversion_failed)
-        PlaybackConversionState.NotAvailable -> stringResource(R.string.tv_player_conversion_unavailable)
-        is PlaybackConversionState.Unknown -> stringResource(R.string.tv_player_conversion_unknown)
+        PlaybackConversionState.Completed -> stringResource(PlaybackR.string.playback_conversion_completed)
+        PlaybackConversionState.Failed -> stringResource(PlaybackR.string.playback_conversion_failed)
+        PlaybackConversionState.NotAvailable -> stringResource(PlaybackR.string.playback_conversion_unavailable)
+        is PlaybackConversionState.Unknown -> stringResource(PlaybackR.string.playback_conversion_unknown)
     }
 
 @Composable
@@ -232,7 +233,7 @@ internal fun TvPlaybackFailureScreen(
     val cantPlay = failure is PlaybackFailure.MediaUnsupported
     val lead = when {
         failure.retryable -> TvEmptyStateAction(
-            label = stringResource(R.string.tv_player_retry),
+            label = stringResource(R.string.tv_state_try_again),
             onClick = onRetry,
             icon = R.drawable.ic_ph_arrows_clockwise,
         )
@@ -244,7 +245,7 @@ internal fun TvPlaybackFailureScreen(
             glyph = if (cantPlay) PutioEmptyGlyph.NoResults else PutioEmptyGlyph.CouldNotLoad,
             headline = stringResource(failure.headlineResource()),
             message = if (cantPlay) {
-                stringResource(R.string.tv_player_cant_play_message)
+                stringResource(PlaybackR.string.playback_cant_play_message)
             } else {
                 failure.apiReason
                     ?: failure.putioFailure?.takeIf { it.isUnknown }?.tvUnknownLine()
@@ -270,10 +271,10 @@ internal fun TvPlaybackStalledScreen(
         TvEmptyState(
             claimFocus = !sheetOpen,
             glyph = PutioEmptyGlyph.CouldNotLoad,
-            headline = stringResource(R.string.tv_player_stalled),
+            headline = stringResource(PlaybackR.string.playback_stalled),
             message = stringResource(R.string.tv_error_network),
             action = TvEmptyStateAction(
-                label = stringResource(R.string.tv_player_retry),
+                label = stringResource(R.string.tv_state_try_again),
                 onClick = onRetry,
                 icon = R.drawable.ic_ph_arrows_clockwise,
             ),
@@ -294,7 +295,7 @@ internal fun TvUnsupportedScreen(
     TvPlayerStateFrame(target, dimmed = true) {
         TvEmptyState(
             glyph = PutioEmptyGlyph.NoResults,
-            headline = stringResource(R.string.tv_player_unsupported_title),
+            headline = stringResource(PlaybackR.string.playback_cant_play_title),
             message = stringResource(R.string.tv_player_unsupported_video_message)
                 .takeIf { target.mediaType == PlaybackMediaType.VIDEO },
             action = vlc ?: tvGoBackAction(onBack),
@@ -318,9 +319,9 @@ private fun tvGoBackAction(onBack: () -> Unit): TvEmptyStateAction =
 @StringRes
 private fun PlaybackFailure.headlineResource(): Int =
     when {
-        this is PlaybackFailure.MediaUnsupported -> R.string.tv_player_cant_play_title
+        this is PlaybackFailure.MediaUnsupported -> PlaybackR.string.playback_cant_play_title
         this is PlaybackFailure.MediaCredentialUnavailable -> R.string.tv_player_error_link_expired_title
-        putioFailure is PutioFailure.NetworkUnavailable -> R.string.tv_player_connection_lost
+        putioFailure is PutioFailure.NetworkUnavailable -> PlaybackR.string.playback_connection_lost
         putioFailure is PutioFailure.Unexpected -> R.string.tv_player_error_crash
         else -> R.string.tv_player_error_title
     }
@@ -329,9 +330,9 @@ private fun PlaybackFailure.headlineResource(): Int =
 private fun PlaybackFailure.messageResource(): Int =
     when (this) {
         is PlaybackFailure.MediaCredentialUnavailable -> R.string.tv_player_error_link_expired
-        is PlaybackFailure.MediaUnsupported -> R.string.tv_player_cant_play_message
+        is PlaybackFailure.MediaUnsupported -> PlaybackR.string.playback_cant_play_message
         is PlaybackFailure.Putio -> when {
-            failure is PutioFailure.AccessDenied -> R.string.tv_player_error_forbidden
+            failure is PutioFailure.AccessDenied -> PlaybackR.string.playback_error_forbidden
             else -> failure.tvCopy()?.line ?: R.string.tv_player_error_rejected
         }
     }

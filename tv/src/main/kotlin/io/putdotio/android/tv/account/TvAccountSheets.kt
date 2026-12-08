@@ -1,5 +1,6 @@
 package io.putdotio.android.tv.account
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -159,13 +160,13 @@ internal fun TvTunnelRouteSheet(
                         onClick = onDismiss,
                         style = TvButtonStyle.Text,
                         modifier = Modifier.focusRequesterIf(!retryable, initialFocus),
-                    ) { Text(stringResource(R.string.tv_account_cancel)) }
+                    ) { Text(stringResource(R.string.tv_dialog_cancel)) }
                     if (retryable) {
                         TvButton(
                             onClick = { attempt += 1 },
                             style = TvButtonStyle.Filled,
                             modifier = Modifier.focusRequester(initialFocus),
-                        ) { Text(stringResource(R.string.tv_account_retry)) }
+                        ) { Text(stringResource(R.string.tv_state_try_again)) }
                     }
                 }
             }
@@ -177,7 +178,7 @@ internal fun TvTunnelRouteSheet(
                         onClick = onDismiss,
                         style = TvButtonStyle.Text,
                         modifier = Modifier.focusRequester(initialFocus),
-                    ) { Text(stringResource(R.string.tv_account_cancel)) }
+                    ) { Text(stringResource(R.string.tv_dialog_cancel)) }
                 }
             }
         }
@@ -202,7 +203,7 @@ internal fun TvPlaybackMethodSheet(
     returnFocus: FocusRequester?,
 ) {
     TvChoiceSheet(
-        title = stringResource(R.string.tv_account_playback_method),
+        title = stringResource(PlaybackR.string.playback_method),
         choices = StreamingMethod.entries.map {
             TvSheetChoice(it, stringResource(it.tvLabel()), stringResource(it.tvDescription()))
         },

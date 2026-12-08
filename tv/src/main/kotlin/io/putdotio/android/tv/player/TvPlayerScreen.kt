@@ -1,5 +1,6 @@
 package io.putdotio.android.tv.player
 
+import io.putdotio.android.playback.R as PlaybackR
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import android.os.Build
@@ -424,8 +425,8 @@ private fun TvActiveReadyPlayer(
             manifestSubtitleUris = player::manifestSubtitleUris,
         )
     }
-    val subtitlesFailed by rememberUpdatedState(stringResource(R.string.tv_player_subtitles_failed))
-    val audioFailed by rememberUpdatedState(stringResource(R.string.tv_player_audio_failed))
+    val subtitlesFailed by rememberUpdatedState(stringResource(PlaybackR.string.playback_subtitles_failed))
+    val audioFailed by rememberUpdatedState(stringResource(PlaybackR.string.playback_audio_failed))
     val currentOnPlayerFailure by rememberUpdatedState(onPlayerFailure)
     val currentOnOriginalRejected by rememberUpdatedState(onOriginalRejected)
     val currentOnFirstFrame by rememberUpdatedState(onFirstFrame)
@@ -973,7 +974,7 @@ private class TvStageState(
 
     @get:StringRes
     val message: Int? = when {
-        stall == PlaybackStall.Buffering -> R.string.tv_player_buffering
+        stall == PlaybackStall.Buffering -> PlaybackR.string.playback_buffering
         starting -> R.string.tv_player_loading
         else -> null
     }

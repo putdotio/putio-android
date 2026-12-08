@@ -1,5 +1,6 @@
 package io.putdotio.android.playback
 
+import io.putdotio.android.playback.R as PlaybackR
 import android.app.Activity
 import android.app.PendingIntent
 import android.app.RemoteAction
@@ -238,13 +239,13 @@ private class PictureInPictureActions(context: Context) {
         context,
         ACTION_PICTURE_IN_PICTURE_PLAY,
         DesignR.drawable.ic_ph_play_fill,
-        context.getString(R.string.mobile_now_playing_play),
+        context.getString(PlaybackR.string.playback_play),
     )
     private val pause = remoteAction(
         context,
         ACTION_PICTURE_IN_PICTURE_PAUSE,
         DesignR.drawable.ic_ph_pause_fill,
-        context.getString(R.string.mobile_now_playing_pause),
+        context.getString(PlaybackR.string.playback_pause),
     )
     private val forward = remoteAction(
         context,
