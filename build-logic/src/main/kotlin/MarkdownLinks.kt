@@ -141,7 +141,7 @@ object MarkdownLinks {
     private val HEADING_LINK = Regex("""!?\[([^\]]*)]\([^)]*\)""")
     private val HTML_TAG = Regex("""<[^>]+>""")
     private val HTML_ANCHOR = Regex("""<a\s+(?:id|name)="([^"]+)"""")
-    private val UNDERSCORE_EMPHASIS = Regex("""(?<![\p{L}\p{N}_])(_{1,2})(?=\S)(.+?)(?<=\S)\1(?![\p{L}\p{N}_])""")
+    private val UNDERSCORE_EMPHASIS = Regex("""(?<![\p{L}\p{N}_\\])(_{1,2})(?=\S)(.+?)(?<=[^\s\\])\1(?![\p{L}\p{N}_])""")
     private val SLUG_DROPPED = Regex("""[^\p{L}\p{M}\p{N}\p{Pc} -]""")
     private val URL_SCHEME = Regex("""^[A-Za-z][A-Za-z0-9+.-]*:""")
     private val REPOSITORY_URL =

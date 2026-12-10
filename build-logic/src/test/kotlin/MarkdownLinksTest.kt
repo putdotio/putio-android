@@ -117,7 +117,9 @@ class MarkdownLinksTest {
 
             ## _private
 
-            [Setup](#optional-setup) [Init](#init-and-snake_case-and-my_var) [Private](#_private)
+            ## \_escaped\_
+
+            [Setup](#optional-setup) [Init](#init-and-snake_case-and-my_var) [Private](#_private) [Escaped](#_escaped_)
         """.trimIndent()
 
         MarkdownLinks.checkLinks(documents("README.md" to readme), paths + "README.md")
