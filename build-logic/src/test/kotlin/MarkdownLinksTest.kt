@@ -107,6 +107,25 @@ class MarkdownLinksTest {
     }
 
     @Test
+    fun emphasisInAHeadingLeavesItsAnchorLikeGitHub() {
+        val readme = """
+            # Readme
+
+            ## _Optional_ setup
+
+            ## __init__ and `snake_case` and my_var
+
+            ## _private
+
+            ## \_escaped\_
+
+            [Setup](#optional-setup) [Init](#init-and-snake_case-and-my_var) [Private](#_private) [Escaped](#_escaped_)
+        """.trimIndent()
+
+        MarkdownLinks.checkLinks(documents("README.md" to readme), paths + "README.md")
+    }
+
+    @Test
     fun aHeadingInsideAFenceIsNotAnAnchor() {
         assertRejected(
             "[Fenced](AGENTS.md#not-a-heading)\n",
