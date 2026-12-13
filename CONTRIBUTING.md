@@ -3,8 +3,9 @@
 ## Setup
 
 Requires JDK 21, Node (from `.node-version`), pnpm (from `package.json`),
-`python3`, and Homebrew on macOS. Run `./scripts/bootstrap.sh` once per
-machine; its header lists the remaining tool preconditions.
+`python3`, and Homebrew on macOS. Run `./scripts/bootstrap.sh` in each new
+clone or worktree. It sets `sdk.dir` in `local.properties`, installs the locked
+Node tools, and fetches the [locked fonts](design/brand-fonts.lock.json).
 
 Only live and authenticated proof lanes need the `devs-auto` put.io CLI profile.
 

@@ -68,7 +68,7 @@ jobs:
               - '!**/*.md'
               - '!{.agents,.claude,docs,.github/ISSUE_TEMPLATE}/**'
               - '!.github/workflows/!(ci.yml)'
-              - '!{LICENSE,NOTICE,renovate.json,.worktreeinclude,.github/actionlint.yaml,.github/zizmor.yml}'
+              - '!{LICENSE,NOTICE,renovate.json,.github/actionlint.yaml,.github/zizmor.yml}'
               - '!{package.json,pnpm-lock.yaml,.node-version}'
             design:
               - 'DESIGN.md'
