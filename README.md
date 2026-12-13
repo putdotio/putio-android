@@ -15,6 +15,14 @@
   </p>
 </div>
 
+## Install
+
+Get the app from [Google Play](https://play.google.com/store/apps/details?id=io.put.putio).
+
+## Use
+
+Sign in with your put.io account to browse, search, and stream your files.
+
 <p align="center">
   <img src="./mobile/src/main/play/listings/en-US/graphics/phone-screenshots/1.png" width="32%" alt="Files on a phone">
   <img src="./mobile/src/main/play/listings/en-US/graphics/phone-screenshots/3.png" width="32%" alt="Search on a phone">
@@ -25,14 +33,6 @@
   <img src="./mobile/src/main/play/listings/en-US/graphics/phone-screenshots/2.png" width="49%" alt="Video playback on a phone">
   <img src="./mobile/src/main/play/listings/en-US/graphics/tv-screenshots/1.png" width="49%" alt="Files on Android TV">
 </p>
-
-## Install
-
-Get the app from [Google Play](https://play.google.com/store/apps/details?id=io.put.putio).
-
-## Use
-
-Sign in with your put.io account to browse, search, and stream your files.
 
 - **Mobile:** Files, Search, History, Transfers, Trash, and Account; offline
   Downloads; video and audio playback, Cast, and original-file playback where
