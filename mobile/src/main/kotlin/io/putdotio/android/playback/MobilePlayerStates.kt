@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +46,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -53,6 +56,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.PlaybackException
 import io.putdotio.android.MobileEmptyState
 import io.putdotio.android.MobileErrorState
@@ -61,11 +65,37 @@ import io.putdotio.android.R
 import io.putdotio.android.design.PutioEmptyGlyph
 import io.putdotio.android.design.PutioEmptyState
 import io.putdotio.android.design.putioMono
+import io.putdotio.android.downloads.validatedNetwork
 import io.putdotio.android.mobileReportedMessage
 import io.putdotio.android.mobileStateMessageResource
 import io.putdotio.android.mobileUnknownMessage
 import io.putdotio.sdk.files.PlaybackConversionState
 import kotlin.math.roundToInt
+
+@Composable
+private fun DownloadedVideoFailure(onRetry: () -> Unit, onPlayOnline: () -> Unit) {
+    val context = LocalContext.current
+    val online by remember(context) { validatedNetwork(context) }.collectAsStateWithLifecycle(false)
+    MobilePlayerStateBox {
+        PutioEmptyState(
+            glyph = PutioEmptyGlyph.CantPlay,
+            headline = stringResource(R.string.mobile_playback_error_title),
+            message = stringResource(R.string.mobile_playback_error_download),
+        ) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                MobilePlayerStateAction(stringResource(R.string.mobile_action_retry), onClick = onRetry)
+                if (online) {
+                    TextButton(onClick = onPlayOnline) {
+                        Text(
+                            stringResource(R.string.mobile_playback_play_online),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 internal fun MobilePlaybackFailureState(
@@ -74,7 +104,12 @@ internal fun MobilePlaybackFailureState(
     onRetry: () -> Unit,
     video: Boolean = false,
     onOpenInVlc: (() -> Unit)? = null,
+    onPlayOnline: (() -> Unit)? = null,
 ) {
+    if (onPlayOnline != null) {
+        DownloadedVideoFailure(onRetry, onPlayOnline)
+        return
+    }
     val message = failure.apiReason ?: stringResource(failure.messageResource())
     val needsAnotherPlayer = failure is PlaybackFailure.MediaUnsupported
     val baseMessage = when {

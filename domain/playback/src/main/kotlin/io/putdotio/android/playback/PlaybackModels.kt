@@ -16,7 +16,10 @@ public data class PlaybackTarget(
     val durationSeconds: Double? = null,
     val posterUrl: String? = null,
     val method: StreamingMethod? = null,
+    val sourcePolicy: PlaybackSourcePolicy = PlaybackSourcePolicy.Automatic,
 )
+
+public enum class PlaybackSourcePolicy { Automatic, DownloadOnly, StreamOnly }
 
 public enum class PlaybackMediaType {
     VIDEO,
@@ -105,6 +108,10 @@ public data class PlaybackState internal constructor(
 ) {
     public val convertedForCast: Boolean get() = castFallbackTarget != null
 
+    public val canPlayOnline: Boolean
+        get() = target.sourcePolicy == PlaybackSourcePolicy.DownloadOnly &&
+            content is PlaybackContent.Failed && content.failure.retryable
+
     public val offersOriginal: Boolean
         get() = switchedToConverted && castFallbackTarget == null && target.mediaType == PlaybackMediaType.VIDEO &&
             (content as? PlaybackContent.Ready)
@@ -117,6 +124,8 @@ public sealed interface PlaybackEvent {
     public data object Restart : PlaybackEvent
 
     public data object Retry : PlaybackEvent
+
+    public data object PlayOnline : PlaybackEvent
 
     public data object RefreshConversion : PlaybackEvent
 
@@ -232,7 +241,7 @@ public object PlaybackReducer {
     ): PlaybackTransition =
         when (event) {
             PlaybackEvent.Resume, PlaybackEvent.Restart -> state.chooseResume(restart = event == PlaybackEvent.Restart)
-            PlaybackEvent.Retry -> state.retry()
+            PlaybackEvent.Retry, PlaybackEvent.PlayOnline -> state.retry(online = event == PlaybackEvent.PlayOnline)
             PlaybackEvent.RefreshConversion -> state.refreshConversion(start = false)
             PlaybackEvent.StartConversion -> state.refreshConversion(start = true)
             PlaybackEvent.PlayerEnded -> state.playerEnded()
@@ -269,8 +278,9 @@ private fun PlaybackState.playerFailed(event: PlaybackEvent.PlayerFailed): Playb
         return PlaybackTransition(this, consumed = false)
     }
     val positionMillis = event.resumePositionMillis.coerceAtLeast(0L)
-    val refetchesExpiredLink = content is PlaybackContent.Ready &&
-        target.mediaType == PlaybackMediaType.VIDEO &&
+    val video = content is PlaybackContent.Ready && target.mediaType == PlaybackMediaType.VIDEO
+    val downloadedVideo = video && content.offline
+    val refetchesExpiredLink = video && !downloadedVideo &&
         event.failure is PlaybackFailure.MediaCredentialUnavailable &&
         linkRefetchedAtMillis.let { it == null || abs(positionMillis - it) > SAME_LINK_WINDOW_MILLIS }
     return if (refetchesExpiredLink) {
@@ -287,6 +297,7 @@ private fun PlaybackState.playerFailed(event: PlaybackEvent.PlayerFailed): Playb
     } else {
         PlaybackTransition(
             copy(
+                target = if (downloadedVideo) target.copy(sourcePolicy = PlaybackSourcePolicy.DownloadOnly) else target,
                 content = PlaybackContent.Failed(event.failure),
                 resumePositionMillis = positionMillis,
             ),
@@ -296,7 +307,9 @@ private fun PlaybackState.playerFailed(event: PlaybackEvent.PlayerFailed): Playb
 
 private const val SAME_LINK_WINDOW_MILLIS = 5_000L
 
-private fun PlaybackState.retry(): PlaybackTransition {
+private fun PlaybackState.retry(online: Boolean): PlaybackTransition {
+    if (online && !canPlayOnline) return PlaybackTransition(this, consumed = false)
+    val retryTarget = if (online) target.copy(sourcePolicy = PlaybackSourcePolicy.StreamOnly) else target
     val requestId = PlaybackRequestId(nextRequestValue)
     return when (content) {
         is PlaybackContent.Conversion if content.refreshRequestId != null ->
@@ -307,11 +320,12 @@ private fun PlaybackState.retry(): PlaybackTransition {
         ->
             PlaybackTransition(
                 state = copy(
+                    target = retryTarget,
                     content = PlaybackContent.Loading(requestId),
                     nextRequestValue = nextRequestValue + 1,
                     linkRefetchedAtMillis = null,
                 ),
-                effect = PlaybackEffect.Resolve(target, requestId, convertedOnly),
+                effect = PlaybackEffect.Resolve(retryTarget, requestId, convertedOnly),
             )
 
         is PlaybackContent.NextFailed ->

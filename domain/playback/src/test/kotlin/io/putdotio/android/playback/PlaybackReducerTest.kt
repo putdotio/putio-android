@@ -64,6 +64,20 @@ class PlaybackReducerTest {
     }
 
     @Test
+    fun aDownloadedVideoDoesNotRefetchExpiredCredentialsOrOfferStreamingForUnsupportedMedia() {
+        val local = readyState().copy(content = PlaybackContent.Ready(playbackSource(), offline = true))
+        val expired = PlaybackFailure.MediaCredentialUnavailable(IllegalStateException("expired"))
+        val failed = PlaybackReducer.reduce(local, PlaybackEvent.PlayerFailed(expired, 42L))
+        assertNull(failed.effect)
+        assertTrue(failed.state.canPlayOnline)
+
+        val unsupported = PlaybackFailure.MediaUnsupported(IllegalStateException("unsupported"))
+        val terminal = PlaybackReducer.reduce(local, PlaybackEvent.PlayerFailed(unsupported, 42L))
+        assertFalse(terminal.state.canPlayOnline)
+        assertFalse(PlaybackReducer.reduce(terminal.state, PlaybackEvent.PlayOnline).consumed)
+    }
+
+    @Test
     fun liveSessionPlayerFailureUsesExistingRecoveryAndNextRequestId() {
         val audio = Target.copy(mediaType = PlaybackMediaType.AUDIO)
         val attached = PlaybackReducer.start(audio, PlaybackStartup.AttachAudioSession)

@@ -1,10 +1,12 @@
 package io.putdotio.android
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.view.ViewCompat
@@ -47,7 +50,9 @@ import io.putdotio.android.playback.DefaultMobilePlayerFactory
 import io.putdotio.android.playback.MobilePlayerFactory
 import io.putdotio.android.playback.MobilePlayerScreen
 import io.putdotio.android.playback.PlaybackContent
+import io.putdotio.android.playback.PlaybackFailure
 import io.putdotio.android.playback.PlaybackMediaType
+import io.putdotio.android.playback.PlaybackSourcePolicy
 import io.putdotio.android.playback.PlaybackState
 import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.playback.SubtitleTrackIdentity
@@ -91,6 +96,69 @@ class MobileFullscreenVideoProofTest {
     @get:Rule val rules: RuleChain = RuleChain.outerRule(optIn).around(compose)
 
     @Before fun checkAccessibility() = compose.enableAccessibilityChecks()
+
+    @Test
+    fun downloadedVideoRecoveryOffersStreamingOnlyWhenConnected() {
+        assumeTrue("Start offline and reconnect after capture", arguments.getString("putio.video.reconnect") == "true")
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.serviceInfo = automation.serviceInfo.apply {
+            flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE
+        }
+        val target = PlaybackTarget(
+            FilesItemId(9_154_001), "Northbound.mkv", sourcePolicy = PlaybackSourcePolicy.DownloadOnly,
+        )
+        val failure = PlaybackFailure.Putio(PutioFailure.Unexpected(java.io.IOException("Cache read failed")))
+        val state = playbackState(target, PlaybackContent.Failed(failure), nextRequestValue = 2)
+        var retries = 0
+        var streams = 0
+        showBars(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+        compose.setContent {
+            PutioTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    MobilePlayerScreen(
+                        state = state,
+                        onRetry = { retries++ },
+                        onPlayOnline = { streams++ },
+                        onPlayerFailure = { _, _ -> error("Unexpected playback") },
+                        onBack = {},
+                    )
+                }
+            }
+        }
+        awaitWindow(Configuration.ORIENTATION_LANDSCAPE, barsVisible = false)
+        compose.onNodeWithText("Try the downloaded copy again.").assertExists()
+        val online = compose.onNodeWithText("Play online")
+        online.assertDoesNotExist()
+        val retry = compose.onNodeWithText("Try again")
+        retry.performScrollTo().assertIsDisplayed()
+        screenshot("download-offline")
+        online.assertDoesNotExist()
+        focusAction("Try again")
+        retry.performClick()
+        compose.waitUntil(30_000) { compose.onAllNodes(hasText("Play online")).fetchSemanticsNodes().isNotEmpty() }
+        online.assertIsDisplayed()
+        screenshot("download-online")
+        focusAction("Play online")
+        online.performClick()
+        compose.runOnIdle {
+            assertEquals(1, retries)
+            assertEquals(1, streams)
+        }
+    }
+
+    private fun AccessibilityNodeInfo.actionNamed(label: String): AccessibilityNodeInfo? {
+        if (text?.toString() == label) return generateSequence(this) { it.parent }.firstOrNull { it.isClickable }
+        return (0 until childCount).firstNotNullOfOrNull { getChild(it)?.actionNamed(label) }
+    }
+
+    private fun focusAction(label: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val root = requireNotNull(automation.rootInActiveWindow)
+        val action = requireNotNull(root.actionNamed(label)) { "Missing accessible button: $label" }
+        if (action.isAccessibilityFocused) return
+        assertTrue(action.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
+        compose.waitUntil(5_000) { action.refresh() && action.isAccessibilityFocused }
+    }
 
     @Test
     fun landscapePlaybackUsesDirectControlsAndRestoresThePreviousWindow() {

@@ -36,6 +36,7 @@ import io.putdotio.android.auth.MobileAuthState
 import io.putdotio.android.auth.MobileOAuthRuntime
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.playback.SOURCE_MKV
+import io.putdotio.android.playback.PlaybackSourcePolicy
 import io.putdotio.android.playback.renewingDownloadTokens
 import io.putdotio.sdk.account.AccountDownloadToken
 import io.putdotio.sdk.errors.PutioException
@@ -128,15 +129,24 @@ internal class MobileDownloadCache private constructor(context: Context) {
     }
 
     fun playbackFactory(
+        policy: PlaybackSourcePolicy = PlaybackSourcePolicy.Automatic,
         userId: () -> Long = {
             resolvePlaybackUserId(
                 authState = authState,
                 awaitSessionSettled = { sessionSettled.await(SESSION_SETTLE_TIMEOUT_SECONDS, TimeUnit.SECONDS) },
             )
         },
-    ): DataSource.Factory =
-        cacheFactory(userId, upstreamFactory.renewingDownloadTokens { downloadToken?.renewedAfter(it) })
-            .setCacheWriteDataSinkFactory(null)
+    ): DataSource.Factory {
+        val network = upstreamFactory.renewingDownloadTokens { downloadToken?.renewedAfter(it) }
+        return when (policy) {
+            PlaybackSourcePolicy.Automatic -> cacheFactory(userId, network).setCacheWriteDataSinkFactory(null)
+            PlaybackSourcePolicy.DownloadOnly -> CacheDataSource.Factory()
+                .setCache(cache)
+                .setCacheKeyFactory(UserScopedCacheKeys(userId))
+                .setCacheWriteDataSinkFactory(null)
+            PlaybackSourcePolicy.StreamOnly -> network
+        }
+    }
 
     private fun cacheFactory(userId: () -> Long, upstream: DataSource.Factory): CacheDataSource.Factory =
         CacheDataSource.Factory()

@@ -1,14 +1,17 @@
 package io.putdotio.android.downloads
 
+import io.putdotio.android.PutioFailure
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.files.PlayedThreshold
 import io.putdotio.android.playback.PlaybackCastMedia
+import io.putdotio.android.playback.PlaybackFailure
 import io.putdotio.android.playback.PlaybackMediaType
 import io.putdotio.android.playback.PlaybackNeighbours
 import io.putdotio.android.playback.PlaybackNextResult
 import io.putdotio.android.playback.PlaybackRepository
 import io.putdotio.android.playback.PlaybackRepositoryResult
 import io.putdotio.android.playback.PlaybackResolution
+import io.putdotio.android.playback.PlaybackSourcePolicy
 import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.settings.AccountSettingsState
 import io.putdotio.android.settings.StreamingMethod
@@ -20,6 +23,7 @@ import io.putdotio.sdk.files.PlaybackSourceKind
 import io.putdotio.sdk.files.PlaybackStreamFormat
 import io.putdotio.sdk.files.PlaybackSubtitles
 import io.putdotio.sdk.files.PutioCredentialUrl
+import java.io.FileNotFoundException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -82,8 +86,18 @@ internal class OfflinePlaybackRepository(
     override suspend fun resolve(
         target: PlaybackTarget,
         convertedOnly: Boolean,
-    ): PlaybackRepositoryResult<PlaybackResolution> =
-        downloadFor(target, convertedOnly)?.let { serve(it) } ?: delegate.resolve(target, convertedOnly)
+    ): PlaybackRepositoryResult<PlaybackResolution> {
+        if (target.sourcePolicy != PlaybackSourcePolicy.StreamOnly) {
+            downloadFor(target, convertedOnly)?.let { return serve(it) }
+        }
+        return if (target.sourcePolicy == PlaybackSourcePolicy.DownloadOnly) {
+            PlaybackRepositoryResult.Failure(
+                PlaybackFailure.Putio(PutioFailure.Unexpected(FileNotFoundException("Download unavailable"))),
+            )
+        } else {
+            delegate.resolve(target, convertedOnly)
+        }
+    }
 
     private suspend fun downloadFor(target: PlaybackTarget, convertedOnly: Boolean): DownloadEntry? {
         val state = downloads.value

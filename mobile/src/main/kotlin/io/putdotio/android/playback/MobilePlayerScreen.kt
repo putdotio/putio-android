@@ -145,6 +145,7 @@ internal fun MobilePlayerScreen(
     cast: MobileCastController? = null,
     castMedia: MobileCastMediaLoader? = null,
     onCastEnded: (() -> Unit)? = null,
+    onPlayOnline: () -> Unit = {},
 ) {
     var landscapeVideo by rememberSaveable { mutableStateOf(false) }
     val preferences = rememberRetainedPlayerPreferences(state.target.fileId.value)
@@ -255,6 +256,7 @@ internal fun MobilePlayerScreen(
                         onRetry = onRetry,
                         video = isVideo,
                         onOpenInVlc = onOpenInVlc,
+                        onPlayOnline = onPlayOnline.takeIf { state.canPlayOnline },
                     )
             }
 
@@ -352,6 +354,7 @@ private fun MobileReadyContent(
         MobileReadyPlayer(
             source = ready?.source,
             offline = ready?.offline == true,
+            sourcePolicy = state.target.sourcePolicy,
             useStartFrom = ready?.useStartFrom == true,
             playedAtOpen = ready?.playedAtOpen == true,
             fileId = state.target.fileId.value,
@@ -431,6 +434,7 @@ internal fun MobilePlayerFrameBar(title: String, onBack: () -> Unit, modifier: M
 private fun MobileReadyPlayer(
     source: PlaybackSource?,
     offline: Boolean,
+    sourcePolicy: PlaybackSourcePolicy,
     useStartFrom: Boolean,
     playedAtOpen: Boolean,
     fileId: Long,
@@ -511,8 +515,10 @@ private fun MobileReadyPlayer(
     val currentSubtitleStartupPolicy = rememberUpdatedState(subtitleStartupPolicy)
     val currentPreferences = rememberUpdatedState(preferences)
     val ownsPlayer = sessionPlayer == null
-    val player = remember(context, lifecycle, playerFactory, playerGeneration.intValue, mediaType, sessionPlayer) {
-        sessionPlayer ?: playerFactory.create(context, mediaType)
+    val player = remember(
+        context, lifecycle, playerFactory, playerGeneration.intValue, mediaType, sessionPlayer, sourcePolicy,
+    ) {
+        sessionPlayer ?: playerFactory.create(context, mediaType, sourcePolicy)
     }
     val isAudio = mediaType == PlaybackMediaType.AUDIO
     val playerState = remember(player) {

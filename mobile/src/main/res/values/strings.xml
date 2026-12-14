@@ -141,6 +141,8 @@
     <string name="mobile_playback_unsupported_message">Choose a video or audio file to start playback.</string>
     <string name="mobile_playback_unsupported_video_message">This device can’t play the original file, and it has no converted version.</string>
     <string name="mobile_playback_error_title">Couldn’t play this video</string>
+    <string name="mobile_playback_error_download">Try the downloaded copy again.</string>
+    <string name="mobile_playback_play_online">Play online</string>
     <string name="mobile_playback_error_title_audio">Couldn’t play this audio</string>
     <string name="mobile_playback_error_player">Couldn’t play the video. Try again.</string>
     <string name="mobile_playback_conversion_start_failed">Couldn’t convert video</string>

@@ -618,6 +618,7 @@ private fun MobilePlaybackRoute(
     MobilePlayerScreen(
         state = state,
         onRetry = { controller.dispatch(PlaybackEvent.Retry) },
+        onPlayOnline = { controller.dispatch(PlaybackEvent.PlayOnline) },
         onRefreshConversion = { controller.dispatch(PlaybackEvent.RefreshConversion) },
         onStartConversion = { controller.dispatch(PlaybackEvent.StartConversion) },
         onPlayerFailure = { failure, positionMillis ->

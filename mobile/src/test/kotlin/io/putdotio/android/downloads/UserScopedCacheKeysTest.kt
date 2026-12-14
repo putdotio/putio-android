@@ -20,7 +20,9 @@ import io.putdotio.android.auth.MobileAuthSessionId
 import io.putdotio.android.auth.MobileAuthState
 import io.putdotio.android.auth.MobileOAuthRuntime
 import io.putdotio.android.files.FilesItemId
+import io.putdotio.android.playback.PlaybackSourcePolicy
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -32,6 +34,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -182,6 +185,13 @@ class UserScopedCacheKeysTest {
                 MobileAuthSessionId(1L),
             )
             assertEquals("alice-bytes", readString(defaultFactory, uri))
+            val local = downloads.playbackFactory(PlaybackSourcePolicy.DownloadOnly)
+            val stream = downloads.playbackFactory(PlaybackSourcePolicy.StreamOnly)
+            assertEquals("alice-bytes", readString(local, uri))
+            assertEquals("network-stream", readString(stream, uri))
+            assertEquals("alice-bytes", readString(local, uri))
+            downloads.cache.removeResource(aliceKey)
+            assertThrows(IOException::class.java) { readString(local, uri) }
 
             currentState = MobileAuthState.SignedIn(
                 MobileAccount(90402L, "bob", "bob@example.com"),

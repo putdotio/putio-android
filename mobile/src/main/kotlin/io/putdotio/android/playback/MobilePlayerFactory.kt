@@ -20,6 +20,12 @@ internal fun interface MobilePlayerFactory {
         mediaType: PlaybackMediaType,
     ): Media3Player
 
+    fun create(
+        context: android.content.Context,
+        mediaType: PlaybackMediaType,
+        policy: PlaybackSourcePolicy,
+    ): Media3Player = create(context, mediaType)
+
     fun reportableItem(item: MediaItem, useStartFrom: Boolean, playedAtOpen: Boolean = false): MediaItem = item
 
     fun observePositions(context: android.content.Context, player: Media3Player): Closeable = Closeable {}
@@ -90,14 +96,18 @@ internal object DefaultMobilePlayerFactory : MobilePlayerFactory {
         return Closeable { MediaController.releaseFuture(future) }
     }
 
+    override fun create(context: android.content.Context, mediaType: PlaybackMediaType): Media3Player =
+        create(context, mediaType, PlaybackSourcePolicy.Automatic)
+
     @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
     override fun create(
         context: android.content.Context,
         mediaType: PlaybackMediaType,
+        policy: PlaybackSourcePolicy,
     ): Media3Player {
         val dataSource = DefaultDataSource.Factory(
             context,
-            MobileDownloadCache.get(context).playbackFactory(),
+            MobileDownloadCache.get(context).playbackFactory(policy),
         )
         return playbackExoPlayer(
             context,

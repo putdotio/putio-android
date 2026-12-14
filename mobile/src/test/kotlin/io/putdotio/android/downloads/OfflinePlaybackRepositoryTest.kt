@@ -2,6 +2,9 @@ package io.putdotio.android.downloads
 
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.files.FilesItemId
+import io.putdotio.android.playback.PlaybackContent
+import io.putdotio.android.playback.PlaybackController
+import io.putdotio.android.playback.PlaybackEvent
 import io.putdotio.android.playback.PlaybackFailure
 import io.putdotio.android.playback.PlaybackNextResult
 import io.putdotio.android.playback.PlaybackRepository
@@ -16,6 +19,7 @@ import io.putdotio.sdk.files.PutioFileType
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -110,6 +114,55 @@ class OfflinePlaybackRepositoryTest {
         assertTrue(ready.subtitlesHidden)
         assertEquals(PlaybackSubtitles.None, ready.source.subtitles)
         assertTrue(ready.source.url.value.endsWith("max_subtitle_count=0"))
+    }
+
+    @Test
+    fun downloadedVideoRetriesStayLocalAndOnlyPlayOnlineSwitchesToStreaming() = runBlocking {
+        for (artifact in DownloadArtifact.entries) {
+            val downloads = downloadsOf(completed().copy(artifact = artifact))
+            val saved = downloads.value
+            var available = true
+            val repository = OfflinePlaybackRepository(
+                downloads, delegate, testDownloadFilesApi, localCopyAvailable = { available },
+            )
+            delegateCalls.clear()
+            delegateResult = offline
+            PlaybackController(target, repository, this).use { controller ->
+                yield()
+                val ready = controller.state.value.content as PlaybackContent.Ready
+                assertTrue(ready.offline)
+                assertFalse(controller.dispatch(PlaybackEvent.PlayOnline))
+                val failed = PlaybackEvent.PlayerFailed(offline.failure, 12_000L)
+                repeat(2) {
+                    assertTrue(controller.dispatch(failed))
+                    assertTrue(controller.state.value.canPlayOnline)
+                    assertTrue(controller.dispatch(PlaybackEvent.Retry))
+                    yield()
+                    assertEquals(ready, controller.state.value.content)
+                }
+                controller.dispatch(failed)
+                available = false
+                repeat(2) {
+                    assertTrue(controller.dispatch(PlaybackEvent.Retry))
+                    yield()
+                    assertTrue(controller.state.value.canPlayOnline)
+                }
+                assertTrue(delegateCalls.isEmpty())
+                available = true
+                assertTrue(controller.dispatch(PlaybackEvent.PlayOnline))
+                yield()
+                assertTrue(controller.state.value.content is PlaybackContent.Failed)
+                assertFalse(controller.state.value.canPlayOnline)
+                assertEquals(saved, downloads.value)
+                delegateResult = PlaybackRepositoryResult.Success(PlaybackResolution.Ready(ready.source))
+                controller.dispatch(PlaybackEvent.Retry)
+                yield()
+                assertFalse((controller.state.value.content as PlaybackContent.Ready).offline)
+                assertEquals(12_000L, controller.state.value.resumePositionMillis)
+                assertEquals(2, delegateCalls.size)
+                assertEquals(saved, downloads.value)
+            }
+        }
     }
 
     @Test
