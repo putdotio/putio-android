@@ -393,7 +393,11 @@ internal fun resolvePlaybackUserId(
 internal class UserScopedCacheKeys(private val userId: () -> Long) : CacheKeyFactory {
     constructor(userId: Long) : this({ userId })
 
-    override fun buildCacheKey(dataSpec: DataSpec): String = "u${userId()}|${dataSpec.uri.withoutOauthToken()}"
+    override fun buildCacheKey(dataSpec: DataSpec): String = prefix(userId()) + dataSpec.uri.withoutOauthToken()
+
+    companion object {
+        fun prefix(userId: Long): String = "u$userId|"
+    }
 }
 
 internal fun Uri.withoutOauthToken(): Uri {

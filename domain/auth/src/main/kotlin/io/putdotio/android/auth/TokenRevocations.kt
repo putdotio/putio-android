@@ -47,7 +47,7 @@ public class PutioAuthTokenRevoker(
 }
 
 public interface TokenRevocations {
-    public suspend fun revoke(accessToken: AccessToken)
+    public suspend fun revoke(accessToken: AccessToken): Boolean
 
     public suspend fun keep(accessToken: AccessToken, store: suspend () -> Unit): Boolean
 
@@ -72,8 +72,8 @@ public class PendingTokenRevocations(
     private val jobLock = Any()
     private var retryJob: Job? = null
 
-    override suspend fun revoke(accessToken: AccessToken) {
-        slotMutex.withLock {
+    override suspend fun revoke(accessToken: AccessToken): Boolean {
+        val persisted = slotMutex.withLock {
             val held = slots.associateWith { slot ->
                 try {
                     slot.load()
@@ -89,11 +89,14 @@ public class PendingTokenRevocations(
             slot.writtenAt = ++writes
             try {
                 slot.store.write(accessToken)
+                true
             } catch (_: AuthTokenStorageException) {
                 // SAFETY: a failed write keeps the in-memory copy, which retries until this process ends.
+                false
             }
         }
         restartRetries()
+        return persisted
     }
 
     override suspend fun keep(accessToken: AccessToken, store: suspend () -> Unit): Boolean =

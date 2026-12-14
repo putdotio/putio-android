@@ -143,6 +143,7 @@ class MobileAuthStorageRecoveryTest {
         val storage = ScriptedKeystoreTokenStorage(preferences)
         val store = storage.store
         val controller = MobileAuthController(
+            exits = FakeExits(),
             oauthConfiguration = MobileOAuthConfiguration.Configured("9001"),
             tokenStore = store,
             oauthAttempts = OAuthAttempts(

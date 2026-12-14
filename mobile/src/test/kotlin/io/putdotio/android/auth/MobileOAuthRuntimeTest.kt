@@ -33,6 +33,7 @@ class MobileOAuthRuntimeTest {
         val failure = IllegalStateException("access_token=secret")
         val reportedFailure = CompletableDeferred<Exception>()
         val controller = MobileAuthController(
+            exits = FakeExits(),
             oauthConfiguration = MobileOAuthConfiguration.Configured("9677"),
             tokenStore = FakeAuthTokenStore(null),
             oauthAttempts = OAuthAttempts(FailingPendingOAuthAttemptStore(failure)),
@@ -161,6 +162,7 @@ class MobileOAuthRuntimeTest {
     ) {
         var sessionsLeft = 0
         val controller = MobileAuthController(
+            exits = FakeExits(),
             oauthConfiguration = MobileOAuthConfiguration.Configured("9677"),
             tokenStore = FakeAuthTokenStore(checkNotNull(AccessToken.parse("token"))),
             oauthAttempts = OAuthAttempts(

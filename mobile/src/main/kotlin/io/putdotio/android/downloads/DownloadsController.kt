@@ -7,7 +7,6 @@ import io.putdotio.sdk.files.PutioFileType
 import java.io.Closeable
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
@@ -262,22 +261,6 @@ internal class DownloadsController(
         return true
     }
 
-    suspend fun removeAll() {
-        if (synchronized(lock) { closed }) return
-        enqueue {
-            val fileIds = synchronized(lock) {
-                val current = mutableState.value
-                val ids = store.entries.value.mapTo(mutableSetOf()) { it.fileId }
-                mutableState.value = current.copy(removal = null, removing = current.removing + ids)
-                ids
-            }
-            for (fileId in fileIds) {
-                runBestEffort { store.find(fileId)?.let { store.upsert(it.copy(removing = true)) } }
-            }
-            for (fileId in fileIds) runBestEffort { engine.remove(fileId) }
-        }.join()
-    }
-
     private fun setPaused(event: DownloadsEvent): Boolean {
         val paused = event is DownloadsEvent.Pause
         val fileIds = (event as? DownloadsEvent.Pause)?.fileIds ?: (event as? DownloadsEvent.Resume)?.fileIds.orEmpty()
@@ -398,7 +381,3 @@ private class SpeedWatch {
 private const val NANOS_PER_MILLI = 1_000_000L
 private const val DIRECT_PLAY_LOOKUP_PARALLELISM = 4
 private val PROGRESS_INTERVAL = 1.seconds
-
-private inline fun runBestEffort(block: () -> Unit) {
-    runCatching(block).onFailure { if (it is CancellationException) throw it }
-}

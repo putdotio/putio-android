@@ -21,6 +21,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.putdotio.android.auth.AccessToken
 import io.putdotio.android.auth.AuthTokenStore
 import io.putdotio.android.auth.MobileAccount
+import io.putdotio.android.auth.FakeExits
 import io.putdotio.android.auth.MobileAuthController
 import io.putdotio.android.auth.MobileAuthState
 import io.putdotio.android.auth.MobileOAuthConfiguration
@@ -303,6 +304,7 @@ private class TrashSessionRootFixture(
         override suspend fun clear() { token = null }
     }
     val authController = MobileAuthController(
+        exits = FakeExits(),
         oauthConfiguration = MobileOAuthConfiguration.fromClientId("9677"),
         tokenStore = tokenStore,
         oauthAttempts = OAuthAttempts(

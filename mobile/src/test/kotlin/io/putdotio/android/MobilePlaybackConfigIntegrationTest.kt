@@ -18,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.putdotio.android.auth.KeystoreAuthTokenStore
 import io.putdotio.android.auth.MobileAccount
+import io.putdotio.android.auth.FakeExits
 import io.putdotio.android.auth.MobileAuthController
 import io.putdotio.android.auth.MobileAuthSessionId
 import io.putdotio.android.auth.MobileAuthState
@@ -168,6 +169,7 @@ private class PlaybackConfigRootFixture(
     private val transfers = own(MobileTransfersViewModel(authState))
     private val trash = own(MobileTrashViewModel(authState))
     private val authController = MobileAuthController(
+        exits = FakeExits(),
         oauthConfiguration = MobileOAuthConfiguration.fromClientId("9677"),
         tokenStore = KeystoreAuthTokenStore(application),
         oauthAttempts = OAuthAttempts(SharedPreferencesPendingOAuthAttemptStore(application)),

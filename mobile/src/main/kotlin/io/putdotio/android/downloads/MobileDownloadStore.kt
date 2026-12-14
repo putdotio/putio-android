@@ -1,6 +1,8 @@
 package io.putdotio.android.downloads
 
+import android.annotation.SuppressLint
 import android.content.Context
+import java.io.IOException
 import android.content.SharedPreferences
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
@@ -85,6 +87,15 @@ internal class MobileDownloadStore internal constructor(
             val next = mutableEntries.value.filterNot { it.fileId == fileId }
             preferences.edit { putString(key, next.toJson(unreadable)) }
             mutableEntries.value = next
+        }
+    }
+
+    @SuppressLint("ApplySharedPref", "UseKtx")
+    suspend fun clearForExit() = withContext(ioDispatcher) {
+        synchronized(lock) {
+            if (!preferences.edit().remove(key).commit()) throw IOException("Could not clear downloads")
+            unreadable = emptyList()
+            mutableEntries.value = emptyList()
         }
     }
 

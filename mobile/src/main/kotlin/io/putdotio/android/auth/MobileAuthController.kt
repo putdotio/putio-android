@@ -1,5 +1,6 @@
 package io.putdotio.android.auth
 
+import java.io.IOException
 import io.putdotio.android.AccountStorage
 import io.putdotio.android.account.InactiveAccountNotice
 import kotlinx.coroutines.NonCancellable
@@ -90,6 +91,7 @@ internal enum class OAuthCallbackHandlingResult {
 internal class MobileAuthController(
     private val oauthConfiguration: MobileOAuthConfiguration,
     private val tokenStore: AuthTokenStore,
+    private val exits: MobileExits,
     private val oauthAttempts: OAuthAttempts,
     private val sessionGateway: AuthSessionGateway,
     private val tokenRevocations: TokenRevocations,
@@ -102,6 +104,7 @@ internal class MobileAuthController(
 
     private var sessionToken: AccessToken? = null
 
+    private var unrecorded: MobileExit? = null
     private var storedSessionUnread = false
 
     val state: StateFlow<MobileAuthState> = mutableState.asStateFlow()
@@ -114,6 +117,7 @@ internal class MobileAuthController(
 
         mutableState.value = MobileAuthState.RestoringSession
         tokenRevocations.resume()
+        if (resumeExit()) return@withLock
         try {
             val accessToken = readStoredToken() ?: return@withLock
             configureSession(accessToken)
@@ -129,7 +133,10 @@ internal class MobileAuthController(
         val signedOutState = mutableState.value as? MobileAuthState.SignedOut
             ?: return@withLock OAuthLaunchResult.NotAllowed
         if (signedOutState.reason == MobileSignedOutReason.SecureStorageUnavailable) {
-            withContext(NonCancellable) { clearLocalSession() }
+            if (resumeExit() && mutableState.value == StorageFailure) {
+                return@withLock OAuthLaunchResult.StorageUnavailable
+            }
+            if (mutableState.value == StorageFailure) withContext(NonCancellable) { clearLocalSession() }
         }
 
         val configuration = oauthConfiguration as? MobileOAuthConfiguration.Configured
@@ -177,6 +184,9 @@ internal class MobileAuthController(
 
     suspend fun handleOAuthCallback(rawCallbackUri: String?): OAuthCallbackHandlingResult =
         operationMutex.withLock {
+            if (mutableState.value == MobileAuthState.Initializing && resumeExit()) {
+                return@withLock OAuthCallbackHandlingResult.REJECTED
+            }
             if (!mutableState.value.canHandleOAuthAttempt()) {
                 rejectCallbackWithoutPendingAttempt()
                 return@withLock OAuthCallbackHandlingResult.REJECTED
@@ -226,6 +236,9 @@ internal class MobileAuthController(
 
     internal suspend fun completeDeviceLink(accessToken: AccessToken): Boolean = operationMutex.withLock {
         val signedOutState = mutableState.value as? MobileAuthState.SignedOut ?: return@withLock false
+        if (signedOutState == StorageFailure && resumeExit() && mutableState.value == StorageFailure) {
+            return@withLock false
+        }
         val browserPending = try {
             oauthAttempts.readUnexpired() != null
         } catch (_: PendingOAuthAttemptStorageException) {
@@ -233,7 +246,7 @@ internal class MobileAuthController(
         }
         if (browserPending) return@withLock false
         withContext(NonCancellable) {
-            if (signedOutState.reason == MobileSignedOutReason.SecureStorageUnavailable) clearLocalSession()
+            if (mutableState.value == StorageFailure) clearLocalSession()
             persistAndValidateToken(accessToken, SessionValidationSource.DEVICE_LINK)
         }
         true
@@ -256,6 +269,7 @@ internal class MobileAuthController(
 
     suspend fun retrySecureStorage(): Boolean = operationMutex.withLock {
         if (mutableState.value != StorageFailure) return@withLock false
+        if (resumeExit()) return@withLock mutableState.value != StorageFailure
         if (storedSessionUnread) {
             retryStoredSession()
         } else {
@@ -325,12 +339,56 @@ internal class MobileAuthController(
         true
     }
 
-    suspend fun logout(): Unit = operationMutex.withLock {
-        mutableState.value = MobileAuthState.SigningOut
-        withContext(NonCancellable) {
-            (sessionToken ?: storedTokenOrNull())?.let { tokenRevocations.revoke(it) }
-            finishClear(clearLocalSession(), reason = null)
+    suspend fun logout(expected: MobileAuthSessionId? = null, removeDownloads: Boolean = false) =
+        operationMutex.withLock {
+            val current = mutableState.value as? MobileAuthState.SignedIn
+            if (expected != null && current?.sessionId != expected) return@withLock
+            if (current == null) {
+                finishPendingSignIn(null)
+                return@withLock
+            }
+            val token = checkNotNull(sessionToken)
+            unrecorded = MobileExit.forSession(current.account.userId, removeDownloads, token)
+            resumeExit()
+            Unit
         }
+
+    private suspend fun resumeExit(): Boolean = withContext(NonCancellable) {
+        try {
+            val exit = unrecorded?.also {
+                exits.record(it)
+                unrecorded = null
+            } ?: exits.read() ?: return@withContext false
+            val token = sessionToken ?: tokenStore.read()
+            if (token != null && !exit.matches(token)) {
+                exits.clear()
+                return@withContext false
+            }
+            mutableState.value = MobileAuthState.SigningOut
+            clearConfiguredSession()
+            if (exit.removeDownloads) exits.removeDownloads(exit.userId)
+            if (token != null && !tokenRevocations.revoke(token)) throw AuthTokenStorageException("queue revocation")
+            if (!clearLocalSession(detached = true, clearToken = token != null)) {
+                throw AuthTokenStorageException("clear session")
+            }
+            exits.clear()
+            mutableState.value = MobileAuthState.SignedOut()
+        } catch (_: IOException) {
+            exitFailed()
+        } catch (_: AuthTokenStorageException) {
+            exitFailed()
+        } catch (error: CancellationException) {
+            exitFailed()
+            throw error
+        }
+        true
+    }
+
+    private fun exitFailed() {
+        val unread = mutableState.value == MobileAuthState.RestoringSession ||
+            mutableState.value == MobileAuthState.Initializing || storedSessionUnread
+        clearConfiguredSession()
+        failStorage(storedSessionUnread = unread)
     }
 
     private suspend fun persistAndValidateToken(accessToken: AccessToken, source: SessionValidationSource) {
@@ -432,30 +490,23 @@ internal class MobileAuthController(
         sessionGateway.clearAccessToken()
     }
 
-    private suspend fun storedTokenOrNull(): AccessToken? =
-        try {
-            tokenStore.read()
-        } catch (_: AuthTokenStorageException) {
-            null
-        }
-
-    private suspend fun clearLocalSession(): Boolean {
+    private suspend fun clearLocalSession(detached: Boolean = false, clearToken: Boolean = true): Boolean {
         clearAccountLocalState()
         val accountCleared = validatedAccounts.clear()
         val storageCleared = try {
-            tokenStore.clear()
+            if (clearToken) tokenStore.clear()
             true
         } catch (_: AuthTokenStorageException) {
             false
         }
         val pendingAttemptCleared = oauthAttempts.clear()
-        clearConfiguredSession()
+        if (!detached) clearConfiguredSession()
         return accountCleared && storageCleared && pendingAttemptCleared
     }
 
     private suspend fun finishPendingSignIn(reason: MobileSignedOutReason?): Boolean {
         val currentState = mutableState.value
-        if (!currentState.canHandleOAuthAttempt()) {
+        if (!currentState.canHandleOAuthAttempt() || currentState == MobileAuthState.Initializing && resumeExit()) {
             return false
         }
 
@@ -502,4 +553,3 @@ private fun MobileAuthState.canHandleOAuthAttempt(): Boolean =
     this == MobileAuthState.Initializing ||
         this == MobileAuthState.AwaitingOAuthCallback ||
         this is MobileAuthState.SignedOut && reason != MobileSignedOutReason.SecureStorageUnavailable
-

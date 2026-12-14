@@ -34,6 +34,7 @@ class StaleOAuthCallbackTest {
             PutioConfig(clientId = configuration.clientId, clientName = MOBILE_OAUTH_CLIENT_NAME),
         )
         val controller = MobileAuthController(
+            exits = StoredMobileExits(context),
             oauthConfiguration = configuration,
             tokenStore = tokenStore,
             oauthAttempts = OAuthAttempts(pendingStore),
@@ -101,7 +102,7 @@ class StaleOAuthCallbackTest {
 }
 
 private object UnusedTokenRevocations : TokenRevocations {
-    override suspend fun revoke(accessToken: AccessToken) = Unit
+    override suspend fun revoke(accessToken: AccessToken) = true
 
     override suspend fun keep(accessToken: AccessToken, store: suspend () -> Unit): Boolean {
         store()

@@ -4,7 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import java.util.ArrayDeque
 
 public object NoTokenRevocations : TokenRevocations {
-    override suspend fun revoke(accessToken: AccessToken): Unit = Unit
+    override suspend fun revoke(accessToken: AccessToken): Boolean = true
 
     override suspend fun keep(accessToken: AccessToken, store: suspend () -> Unit): Boolean {
         store()

@@ -16,6 +16,7 @@ internal class AuthControllerFixture(
     val pendingAttemptStore: FakePendingOAuthAttemptStore = FakePendingOAuthAttemptStore(),
     revocations: RevocationScript = RevocationScript(),
 ) {
+    val exits = FakeExits()
     val validatedAccounts = FakeValidatedAccounts()
     val clock = FakeOAuthAttemptClock(NOW_EPOCH_MILLIS)
     val tokenStore = FakeAuthTokenStore(storedToken?.let { checkNotNull(AccessToken.parse(it)) })
@@ -26,6 +27,7 @@ internal class AuthControllerFixture(
     var accountLocalStateClears = 0
     private val newController = {
         MobileAuthController(
+            exits = exits,
             oauthConfiguration = configuration,
             tokenStore = tokenStore,
             oauthAttempts = OAuthAttempts(pendingAttemptStore, stateGenerator, clock),

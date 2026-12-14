@@ -223,6 +223,7 @@ class MobileSessionCacheCleanupTest {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined).also { scopes += it }
         var lastClearJob: Job? = null
         val controller = MobileAuthController(
+            exits = FakeExits(),
             oauthConfiguration = MobileOAuthConfiguration.Configured("9677"),
             tokenStore = FakeAuthTokenStore(checkNotNull(AccessToken.parse("stored-token"))),
             oauthAttempts = OAuthAttempts(FakePendingOAuthAttemptStore()),

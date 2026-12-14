@@ -117,7 +117,7 @@ class PendingTokenRevocationsTest {
         val revoker = ScriptedTokenRevoker(TokenRevocationResult.UNAVAILABLE, TokenRevocationResult.REVOKED)
         val revocations = PendingTokenRevocations(listOf(store), InMemoryAuthTokenStore(), revoker, this)
 
-        revocations.revoke(TOKEN)
+        assertFalse(revocations.revoke(TOKEN))
         testScheduler.advanceUntilIdle()
 
         assertEquals(listOf(TOKEN.reveal(), TOKEN.reveal()), revoker.attempts)

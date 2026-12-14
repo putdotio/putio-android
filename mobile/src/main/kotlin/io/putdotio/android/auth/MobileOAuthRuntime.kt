@@ -193,6 +193,7 @@ internal class MobileOAuthRuntime(
             val tokenStore = KeystoreAuthTokenStore(context)
             val downloadToken = MediaDownloadToken.from(putioClient)
             val authController = MobileAuthController(
+                exits = StoredMobileExits(context),
                 oauthConfiguration = oauthConfiguration,
                 tokenStore = tokenStore,
                 oauthAttempts = OAuthAttempts(SharedPreferencesPendingOAuthAttemptStore(context)),

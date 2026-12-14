@@ -138,8 +138,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import io.putdotio.android.playback.PlaybackRepositoryResult
 
@@ -387,9 +385,6 @@ private fun SignedInMobileSession(
         { authController.rejectAuthoritativeSession(sessionId) }
     }
     val appContext = LocalContext.current.applicationContext
-    val signOut = remember(authController, sessionId, downloadsController) {
-        MobileSignOut(authController, sessionId, downloadsController)
-    }
     val playbackRepository = remember(
         runtime,
         appConfigController,
@@ -594,7 +589,7 @@ private fun SignedInMobileSession(
             onDismissNavigationFailure = searchHistorySession::dismissNavigationFailure,
             onSignOut = { removeDownloads ->
                 MobilePlaybackService.stop(appContext)
-                signOut.start(rootScope, removeDownloads)
+                rootScope.launch { authController.logout(sessionId, removeDownloads) }
             },
         )
     }
@@ -705,25 +700,6 @@ private fun SavedPositionEffects(
     LaunchedEffect(continueWatching, filesRepository, sessionId) {
         if (continueWatching?.recheckAfterDeletes(filesRepository::resolveItem) != null) {
             authController.rejectAuthoritativeSession(sessionId)
-        }
-    }
-}
-
-private class MobileSignOut(
-    private val authController: MobileAuthController,
-    private val sessionId: MobileAuthSessionId,
-    private val downloads: DownloadsController?,
-) {
-    private val started = AtomicBoolean(false)
-
-    fun start(scope: CoroutineScope, removeDownloads: Boolean) {
-        if (!started.compareAndSet(false, true)) return
-        scope.launch {
-            withContext(NonCancellable) {
-                if (removeDownloads) downloads?.removeAll()
-                val current = authController.state.value
-                if (current is MobileAuthState.SignedIn && current.sessionId == sessionId) authController.logout()
-            }
         }
     }
 }
