@@ -20,7 +20,7 @@ internal fun interface MobilePlayerFactory {
         mediaType: PlaybackMediaType,
     ): Media3Player
 
-    fun create(
+    fun createWithSourcePolicy(
         context: android.content.Context,
         mediaType: PlaybackMediaType,
         policy: PlaybackSourcePolicy,
@@ -60,6 +60,16 @@ internal fun interface MobilePlayerFactory {
         }
 }
 
+internal fun MobilePlayerFactory.create(
+    context: android.content.Context,
+    mediaType: PlaybackMediaType,
+    policy: PlaybackSourcePolicy,
+): Media3Player = when (policy) {
+    PlaybackSourcePolicy.Automatic -> create(context, mediaType)
+    PlaybackSourcePolicy.DownloadOnly, PlaybackSourcePolicy.StreamOnly ->
+        createWithSourcePolicy(context, mediaType, policy)
+}
+
 // A failed detach must not take the caller's coroutine or composition down with it.
 @Suppress("TooGenericExceptionCaught", "SwallowedException")
 internal fun Closeable.closeQuietly() {
@@ -97,10 +107,10 @@ internal object DefaultMobilePlayerFactory : MobilePlayerFactory {
     }
 
     override fun create(context: android.content.Context, mediaType: PlaybackMediaType): Media3Player =
-        create(context, mediaType, PlaybackSourcePolicy.Automatic)
+        createWithSourcePolicy(context, mediaType, PlaybackSourcePolicy.Automatic)
 
     @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
-    override fun create(
+    override fun createWithSourcePolicy(
         context: android.content.Context,
         mediaType: PlaybackMediaType,
         policy: PlaybackSourcePolicy,
