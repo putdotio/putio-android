@@ -12,4 +12,4 @@ On Android TV:
 • Browse, search and play your files with the remote
 • Continue watching from the Watch Next row and find files with system search
 
-Your watch positions sync with put.io on every device.
+Pick up where you left off
