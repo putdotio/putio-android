@@ -107,7 +107,7 @@ class MobileFullscreenVideoProofTest {
         val target = PlaybackTarget(
             FilesItemId(9_154_001), "Northbound.mkv", sourcePolicy = PlaybackSourcePolicy.DownloadOnly,
         )
-        val failure = PlaybackFailure.Putio(PutioFailure.Unexpected(java.io.IOException("Cache read failed")))
+        val failure = PlaybackFailure.Putio(PutioFailure.NetworkUnavailable(java.io.IOException("Media unavailable")))
         val state = playbackState(target, PlaybackContent.Failed(failure), nextRequestValue = 2)
         var retries = 0
         var streams = 0

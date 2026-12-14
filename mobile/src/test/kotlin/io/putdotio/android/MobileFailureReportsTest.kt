@@ -204,6 +204,27 @@ class MobileFailureReportsTest {
     }
 
     @Test
+    fun missingDownloadReportsTheResolutionFailureAndKeepsTheRetryHint() {
+        val failure = PutioFailure.Unexpected(java.io.FileNotFoundException("missing"))
+        RecordingDiagnostics.nextId = ERROR_ID
+        compose.setBuiltContent {
+            PutioTheme {
+                MobilePlaybackFailureState(
+                    title = "Couldn’t play this video",
+                    failure = PlaybackFailure.Putio(failure),
+                    onRetry = {},
+                    video = true,
+                    onPlayOnline = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText("Try the downloaded copy again.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Error id: $ERROR_ID", substring = true).assertIsDisplayed()
+        assertEquals("unexpected", RecordingDiagnostics.captured.single().code)
+    }
+
+    @Test
     fun playbackFailureRespectsRecordedPlayerFaultAndCapturesResolutionUnknown() {
         val audioFault = PutioFailure.Unexpected(
             PlaybackException("audio", null, PlaybackException.ERROR_CODE_DECODER_INIT_FAILED),

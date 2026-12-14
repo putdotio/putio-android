@@ -73,14 +73,14 @@ import io.putdotio.sdk.files.PlaybackConversionState
 import kotlin.math.roundToInt
 
 @Composable
-private fun DownloadedVideoFailure(onRetry: () -> Unit, onPlayOnline: () -> Unit) {
+private fun DownloadedVideoFailure(message: String, onRetry: () -> Unit, onPlayOnline: () -> Unit) {
     val context = LocalContext.current
     val online by remember(context) { validatedNetwork(context) }.collectAsStateWithLifecycle(false)
     MobilePlayerStateBox {
         PutioEmptyState(
             glyph = PutioEmptyGlyph.CantPlay,
             headline = stringResource(R.string.mobile_playback_error_title),
-            message = stringResource(R.string.mobile_playback_error_download),
+            message = message,
         ) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 MobilePlayerStateAction(stringResource(R.string.mobile_action_retry), onClick = onRetry)
@@ -107,7 +107,8 @@ internal fun MobilePlaybackFailureState(
     onPlayOnline: (() -> Unit)? = null,
 ) {
     if (onPlayOnline != null) {
-        DownloadedVideoFailure(onRetry, onPlayOnline)
+        val hint = stringResource(R.string.mobile_playback_error_download)
+        DownloadedVideoFailure(failure.formattedMessage(hint, includeUnreported = true), onRetry, onPlayOnline)
         return
     }
     val message = failure.apiReason ?: stringResource(failure.messageResource())

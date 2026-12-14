@@ -42,7 +42,7 @@ internal fun PlaybackState.originalRejected(event: PlaybackEvent.OriginalRejecte
         return PlaybackTransition(this, consumed = false)
     }
     val requestId = PlaybackRequestId(nextRequestValue)
-    val convertedTarget = if (cast) target.copy(method = StreamingMethod.Hls) else target
+    val convertedTarget = if (cast) target.forCastVideo() else target
     return PlaybackTransition(
         state = copy(
             target = convertedTarget,
@@ -63,7 +63,7 @@ internal fun PlaybackState.castEnded(): PlaybackTransition {
     return when {
         original == null -> PlaybackTransition(this, consumed = false)
         content.leftPlayback -> PlaybackTransition(copy(castFallbackTarget = null))
-        else -> reopen(target.copy(method = original.method))
+        else -> reopen(target.copy(method = original.method, sourcePolicy = original.sourcePolicy))
     }
 }
 

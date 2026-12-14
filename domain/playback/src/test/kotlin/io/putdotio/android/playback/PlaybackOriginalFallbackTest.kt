@@ -315,6 +315,17 @@ class PlaybackOriginalFallbackTest {
         assertEquals(PlaybackEffect.Resolve(standard, PlaybackRequestId(2L), convertedOnly = true), rejected.effect)
     }
 
+    @Test
+    fun castingAfterALocalRetryStreamsForTheReceiverThenReturnsToTheDownload() {
+        val local = Video.copy(sourcePolicy = PlaybackSourcePolicy.DownloadOnly)
+        val playing = ready(source(PlaybackSourceKind.ORIGINAL), offline = true, target = local)
+        val cast = PlaybackReducer.reduce(playing, rejectedBy(PlaybackFallbackReason.CastReceiver))
+        val receiver = Video.copy(method = StreamingMethod.Hls, sourcePolicy = PlaybackSourcePolicy.StreamOnly)
+        assertEquals(PlaybackEffect.Resolve(receiver, PlaybackRequestId(2L), convertedOnly = true), cast.effect)
+        val restored = PlaybackReducer.reduce(cast.state, PlaybackEvent.CastEnded)
+        assertEquals(PlaybackEffect.Resolve(local, PlaybackRequestId(3L)), restored.effect)
+    }
+
     private fun rejectedBy(reason: PlaybackFallbackReason) = PlaybackEvent.OriginalRejected(reason, 1_000L)
 
     private fun resolved(resolution: PlaybackResolution) =

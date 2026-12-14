@@ -36,7 +36,6 @@ import io.putdotio.android.R
 import io.putdotio.android.design.R as DesignR
 import io.putdotio.android.settings.AccountSettingsState
 import io.putdotio.android.settings.AndroidAppConfigState
-import io.putdotio.android.settings.StreamingMethod
 import io.putdotio.sdk.files.PlaybackSource
 import io.putdotio.sdk.files.PlaybackSourceKind
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,7 +65,7 @@ private suspend fun PlaybackRepository.resolveForCast(
     target: PlaybackTarget,
 ): PlaybackRepositoryResult<PlaybackResolution> =
     if (target.mediaType == PlaybackMediaType.VIDEO) {
-        resolve(target.copy(method = StreamingMethod.Hls), convertedOnly = true)
+        resolve(target.forCastVideo(), convertedOnly = true)
     } else {
         resolve(target)
     }

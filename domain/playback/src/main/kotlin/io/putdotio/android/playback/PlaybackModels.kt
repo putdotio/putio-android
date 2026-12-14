@@ -17,7 +17,15 @@ public data class PlaybackTarget(
     val posterUrl: String? = null,
     val method: StreamingMethod? = null,
     val sourcePolicy: PlaybackSourcePolicy = PlaybackSourcePolicy.Automatic,
-)
+) {
+    public fun forCastVideo(): PlaybackTarget = copy(
+        method = StreamingMethod.Hls,
+        sourcePolicy = when (sourcePolicy) {
+            PlaybackSourcePolicy.DownloadOnly -> PlaybackSourcePolicy.StreamOnly
+            else -> sourcePolicy
+        },
+    )
+}
 
 public enum class PlaybackSourcePolicy { Automatic, DownloadOnly, StreamOnly }
 
