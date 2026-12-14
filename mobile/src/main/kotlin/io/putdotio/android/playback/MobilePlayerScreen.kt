@@ -518,7 +518,11 @@ private fun MobileReadyPlayer(
     val player = remember(
         context, lifecycle, playerFactory, playerGeneration.intValue, mediaType, sessionPlayer, sourcePolicy,
     ) {
-        sessionPlayer ?: playerFactory.create(context, mediaType, sourcePolicy)
+        sessionPlayer ?: when (sourcePolicy) {
+            PlaybackSourcePolicy.Automatic -> playerFactory.create(context, mediaType)
+            PlaybackSourcePolicy.DownloadOnly, PlaybackSourcePolicy.StreamOnly ->
+                playerFactory.create(context, mediaType, sourcePolicy)
+        }
     }
     val isAudio = mediaType == PlaybackMediaType.AUDIO
     val playerState = remember(player) {
