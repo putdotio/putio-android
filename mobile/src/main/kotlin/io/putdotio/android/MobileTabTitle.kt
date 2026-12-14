@@ -30,6 +30,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.putdotio.android.design.putioMono
@@ -124,7 +125,7 @@ private fun TabSummaryText(summary: AnnotatedString, modifier: Modifier) {
     )
 }
 
-internal data class SummaryPart(val template: String, val value: String)
+internal data class SummaryPart(val template: String, val value: String, val compactUnit: Boolean = false)
 
 internal fun summaryOf(parts: List<SummaryPart>, mono: SpanStyle): AnnotatedString? =
     parts.takeIf { it.isNotEmpty() }?.let {
@@ -136,7 +137,12 @@ internal fun summaryOf(parts: List<SummaryPart>, mono: SpanStyle): AnnotatedStri
                     append(part.template)
                 } else {
                     append(part.template.substring(0, slot))
+                    val start = length
                     appendMonoValue(part.value, mono)
+                    if (part.compactUnit) {
+                        val space = part.value.indexOf(' ')
+                        if (space >= 0) addStyle(COLLAPSED_SPACE, start + space, start + space + 1)
+                    }
                     append(part.template.substring(slot + VALUE_SLOT.length))
                 }
             }
@@ -192,6 +198,7 @@ internal fun downloadsSummaryParts(context: Context, storageBytes: Long, freeByt
         add(SummaryPart(
             context.getString(R.string.mobile_downloads_storage, VALUE_SLOT),
             formatFileSize(storageBytes),
+            compactUnit = storageBytes == 0L,
         ))
         freeBytes?.let {
             add(SummaryPart(
@@ -212,5 +219,6 @@ internal fun downloadsSummary(state: DownloadsState, mono: SpanStyle): Annotated
     return summaryOf(downloadsSummaryParts(context, state.storageBytes, freeBytes), mono)
 }
 
+private val COLLAPSED_SPACE = SpanStyle(textGeometricTransform = TextGeometricTransform(scaleX = 0f))
 private const val VALUE_SLOT = "%1\$s"
 private val TOP_APP_BAR_HEIGHT = 64.dp
