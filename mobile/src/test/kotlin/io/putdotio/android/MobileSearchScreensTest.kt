@@ -49,6 +49,7 @@ import io.putdotio.android.search.RecentSearchEdit
 import io.putdotio.android.search.SearchContent
 import io.putdotio.android.search.SearchFilter
 import io.putdotio.android.search.SearchPaging
+import io.putdotio.android.search.SearchRequestId
 import io.putdotio.android.search.SearchState
 import io.putdotio.android.search.SearchTerm
 import io.putdotio.android.search.SearchTotal
@@ -74,6 +75,90 @@ import io.putdotio.android.search.MOBILE_SEARCH_RESULTS_TAG
 import io.putdotio.android.search.MobileHistoryOverflow
 import io.putdotio.android.search.MobileHistoryScreen
 import io.putdotio.android.search.MobileSearchScreen
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "en-rUS")
+class MobileSearchFilterTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val chosen = mutableListOf<SearchFilter>()
+    private var search by mutableStateOf(searchState("", SearchContent.Idle, emptyList(), 1L))
+    private var retries = 0
+    private val term = SearchTerm("cassini ring scans")
+    private val firstPage = SearchContent.Empty(term, SearchPaging.Available(FilesCursor("next")))
+    private val empty = SearchContent.Empty(term, SearchPaging.Complete)
+
+    @org.junit.Before
+    fun showSearch() {
+        compose.setBuiltContent {
+            PutioTheme {
+                MobileSearchScreen(
+                    searchState = search,
+                    recentSearchFailure = null,
+                    onSearchResult = {},
+                    onSearchNextPage = {},
+                    onSearchRetry = { retries++ },
+                    onRecentSearch = {},
+                    onRecentEdit = {},
+                    onRecentRetry = {},
+                    onFilterSelected = chosen::add,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun incompletePagesOfferRecoveryOnlyForTheFailedRequest() {
+        val cursor = FilesCursor("next")
+        val failure = PutioFailure.NetworkUnavailable(java.io.IOException("offline"))
+        val pending = listOf(
+            SearchContent.Loading(term, SearchRequestId(1L)),
+            firstPage,
+            empty.copy(paging = SearchPaging.Loading(cursor, SearchRequestId(2L))),
+            empty.copy(paging = SearchPaging.Failed(cursor, failure)),
+        )
+        for (content in pending) {
+            search = searchState(term.value, content, emptyList(), 3L, filter = SearchFilter.Videos)
+            compose.onNodeWithText("Show all results").assertDoesNotExist()
+            compose.onNodeWithText("Nothing matches").assertDoesNotExist()
+        }
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
+    fun aTypeChipSearchesThatTypeAndNothingFoundAtAllDropsTheChips() {
+        compose.onNodeWithText("All").assertIsSelected()
+        compose.onNodeWithText("Videos").performClick()
+        assertEquals(listOf(SearchFilter.Videos), chosen)
+
+        search = searchState(term.value, firstPage, emptyList(), 1L)
+        compose.onNodeWithTag(MOBILE_SEARCH_FILTERS_TAG).assertExists()
+        val titles = mapOf(
+            SearchFilter.Folders to "No matching folders",
+            SearchFilter.Videos to "No matching videos",
+            SearchFilter.Audio to "No matching audio",
+            SearchFilter.Images to "No matching images",
+            SearchFilter.Documents to "No matching documents",
+            SearchFilter.Subtitles to "No matching subtitles",
+        )
+        for ((filter, title) in titles) {
+            search = searchState(term.value, empty, emptyList(), 4L, filter = filter)
+            compose.onNodeWithTag(MOBILE_SEARCH_FILTERS_TAG).assertExists()
+            compose.onNodeWithText(title).assertIsDisplayed()
+            compose.onNodeWithText("Try searching all file types.").assertIsDisplayed()
+            compose.onNodeWithText("Show all results").performClick()
+        }
+        assertEquals(listOf(SearchFilter.Videos) + List(titles.size) { SearchFilter.All }, chosen)
+        search = searchState("cassini ring scans", empty, emptyList(), 1L)
+        compose.onNodeWithTag(MOBILE_SEARCH_FILTERS_TAG).assertDoesNotExist()
+        compose.onNodeWithText("Show all results").assertDoesNotExist()
+        compose.onNodeWithText("Nothing matches").assertIsDisplayed()
+        compose.onNodeWithText("No files or folders named “cassini ring scans”. Try fewer words.").assertIsDisplayed()
+    }
+}
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -127,43 +212,6 @@ class MobileSearchScreensTest {
         compose.onAllNodesWithText("2").assertCountEquals(0)
         compose.onAllNodesWithText("Files", useUnmergedTree = true).assertCountEquals(2)
         compose.onAllNodesWithText("Low Tide", useUnmergedTree = true).assertCountEquals(2)
-    }
-
-    @Test
-    fun aTypeChipSearchesThatTypeAndNothingFoundAtAllDropsTheChips() {
-        val chosen = mutableListOf<SearchFilter>()
-        var search by mutableStateOf(searchState(SearchContent.Idle))
-        compose.setBuiltContent {
-            PutioTheme {
-                MobileSearchScreen(
-                    searchState = search,
-                    recentSearchFailure = null,
-                    onSearchResult = {},
-                    onSearchNextPage = {},
-                    onSearchRetry = {},
-                    onRecentSearch = {},
-                    onRecentEdit = {},
-                    onRecentRetry = {},
-                    onFilterSelected = chosen::add,
-                )
-            }
-        }
-
-        compose.onNodeWithText("All").assertIsSelected()
-        compose.onNodeWithText("Videos").performClick()
-        assertEquals(listOf(SearchFilter.Videos), chosen)
-
-        val term = SearchTerm("cassini ring scans")
-        val firstPage = SearchContent.Empty(term, SearchPaging.Available(FilesCursor("next")))
-        search = searchState("cassini ring scans", firstPage, emptyList(), 1L)
-        compose.onNodeWithTag(MOBILE_SEARCH_FILTERS_TAG).assertExists()
-        val empty = SearchContent.Empty(SearchTerm("cassini ring scans"), SearchPaging.Complete)
-        search = searchState("cassini ring scans", empty, emptyList(), 1L, filter = SearchFilter.Videos)
-        compose.onNodeWithTag(MOBILE_SEARCH_FILTERS_TAG).assertExists()
-        search = searchState("cassini ring scans", empty, emptyList(), 1L)
-        compose.onNodeWithTag(MOBILE_SEARCH_FILTERS_TAG).assertDoesNotExist()
-        compose.onNodeWithText("Nothing matches").assertIsDisplayed()
-        compose.onNodeWithText("No files or folders named “cassini ring scans”. Try fewer words.").assertIsDisplayed()
     }
 
     @Test

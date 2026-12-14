@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -345,9 +346,9 @@ private fun MobileSearchEmpty(
 ) {
     val paging = content.paging
     LoadNextPageNow(nextPage = paging as? SearchPaging.Available, onLoadNextPage = onNextPage)
-    Box(modifier = modifier.fillMaxSize()) {
-        if (paging == SearchPaging.Complete || filter == SearchFilter.All) {
-            val filtered = filter != SearchFilter.All
+    val filtered = filter != SearchFilter.All
+    Box(modifier = if (filtered) modifier.fillMaxSize().imePadding() else modifier.fillMaxSize()) {
+        if (paging == SearchPaging.Complete || !filtered) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 40.dp).verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
