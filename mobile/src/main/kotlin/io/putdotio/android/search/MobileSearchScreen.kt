@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import io.putdotio.android.LoadNextPageNearEnd
 import io.putdotio.android.LoadNextPageNow
 import io.putdotio.android.MobileEmptyState
+import io.putdotio.android.MobileRetryButton
 import io.putdotio.android.MobileErrorState
 import io.putdotio.android.RetryWhenOnline
 import io.putdotio.android.isUnreachable
@@ -121,7 +123,9 @@ internal fun MobileSearchScreen(
             is SearchContent.Debouncing, is SearchContent.Loading ->
                 MobileFilesSkeleton(fill, description = stringResource(R.string.mobile_search_loading))
             is SearchContent.Empty ->
-                MobileSearchEmpty(content.term, content.paging, onSearchNextPage, onSearchRetry, fill)
+                MobileSearchEmpty(content, searchState.filter, onSearchNextPage, onSearchRetry, fill) {
+                    onFilterSelected(SearchFilter.All)
+                }
             is SearchContent.Ready ->
                 MobileSearchResults(
                     content = content,
@@ -148,10 +152,14 @@ internal fun MobileSearchScreen(
 
 @Composable
 private fun MobileSearchFilters(selected: SearchFilter, onSelect: (SearchFilter) -> Unit) {
+    val scroll = rememberScrollState()
+    LaunchedEffect(selected) {
+        if (selected == SearchFilter.All) scroll.scrollTo(0)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scroll)
             .padding(horizontal = 16.dp)
             .testTag(MOBILE_SEARCH_FILTERS_TAG),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -314,31 +322,55 @@ private fun MobileRecentHeader(onClear: () -> Unit) {
     }
 }
 
+@get:StringRes
+private val SearchFilter.emptyTitle: Int
+    get() = when (this) {
+        SearchFilter.All -> R.string.mobile_search_no_results_title
+        SearchFilter.Folders -> R.string.mobile_search_no_matching_folders
+        SearchFilter.Videos -> R.string.mobile_search_no_matching_videos
+        SearchFilter.Audio -> R.string.mobile_search_no_matching_audio
+        SearchFilter.Images -> R.string.mobile_search_no_matching_images
+        SearchFilter.Documents -> R.string.mobile_search_no_matching_documents
+        SearchFilter.Subtitles -> R.string.mobile_search_no_matching_subtitles
+    }
+
 @Composable
 private fun MobileSearchEmpty(
-    term: SearchTerm,
-    paging: SearchPaging,
+    content: SearchContent.Empty,
+    filter: SearchFilter,
     onNextPage: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onShowAll: () -> Unit,
 ) {
+    val paging = content.paging
     LoadNextPageNow(nextPage = paging as? SearchPaging.Available, onLoadNextPage = onNextPage)
     Box(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 40.dp),
-            propagateMinConstraints = true,
-        ) {
+        if (paging == SearchPaging.Complete || filter == SearchFilter.All) {
+            val filtered = filter != SearchFilter.All
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 40.dp).verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
                 PutioEmptyState(
                     glyph = PutioEmptyGlyph.NoResults,
-                    headline = stringResource(R.string.mobile_search_no_results_title),
-                    message = noResultsMessage(term),
+                    headline = stringResource(filter.emptyTitle),
+                    message = if (filtered) {
+                        AnnotatedString(stringResource(R.string.mobile_search_try_all_types))
+                    } else {
+                        noResultsMessage(content.term)
+                    },
+                    action = if (filtered) {
+                        {
+                            MobileRetryButton(
+                                onClick = onShowAll,
+                                label = stringResource(R.string.mobile_search_show_all_results),
+                            )
+                        }
+                    } else {
+                        null
+                    },
                 )
             }
         }

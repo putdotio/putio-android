@@ -360,6 +360,14 @@
     <string name="mobile_search_clear_recent">Clear</string>
     <string name="mobile_search_remove_named">Remove %1$s from recent searches</string>
     <string name="mobile_search_recent_error_title">Couldn’t update recent searches</string>
+    <string name="mobile_search_no_matching_folders">No matching folders</string>
+    <string name="mobile_search_no_matching_videos">No matching videos</string>
+    <string name="mobile_search_no_matching_audio">No matching audio</string>
+    <string name="mobile_search_no_matching_images">No matching images</string>
+    <string name="mobile_search_no_matching_documents">No matching documents</string>
+    <string name="mobile_search_no_matching_subtitles">No matching subtitles</string>
+    <string name="mobile_search_try_all_types">Try searching all file types.</string>
+    <string name="mobile_search_show_all_results">Show all results</string>
     <string name="mobile_search_no_results_title">Nothing matches</string>
     <string name="mobile_search_no_results_message">No files or folders named “%1$s”. Try fewer words.</string>
     <string name="mobile_search_open_result">Open %1$s</string>
