@@ -27,11 +27,11 @@ internal fun Candidate.verifyInternal(track: Track, bundles: List<Bundle>): Trac
     return release
 }
 
-internal fun Candidate.verifyTag(tag: String, target: String, versionName: String, fingerprint: String, ledger: String) {
+internal fun Candidate.verifyTag(tag: String, target: String, versionName: String, fingerprint: String, active: Candidate?) {
     check(tag == this.tag && sha == target && version == versionName && certificate == fingerprint) {
         "Candidate tag, commit, version or upload certificate changed"
     }
-    check(ledger == "verified-through ${codes.tv}") { "Stale or unresolved Play upload" }
+    check(active == this && channel == Channel.CHARCOAL) { "Stale or unresolved Play upload" }
 }
 
 internal class PlayPromotion(private val api: AndroidPublisher) {
@@ -78,14 +78,17 @@ abstract class PlayPromotionTask : DefaultTask() {
             else -> error("Unsupported track")
         }
         val percent = if (env("HALT").toBooleanStrict()) null else env("ROLLOUT_PERCENT").toInt()
-        val ledger = GitHubPlayLedger(env("GH_TOKEN"))
-        PlayPromotion(publisher()).apply(candidate, percent) {
-            val state = ledger.read().value
-            if (candidate == null) {
-                check(state.matches(Regex("verified-through [1-9][0-9]*"))) { "Unresolved upload" }
-            } else {
-                candidate.verifyTag(env("CANDIDATE_TAG"), env("CANDIDATE_SHA"), env("VERSION"), env("PLAY_UPLOAD_CERT_SHA256"), state)
-            }
+        val store = DistributionStore(GitHubPlayLedger(env("GH_TOKEN")))
+        val run = runId()
+        fun validate(state: Distribution) {
+            candidate?.verifyTag(env("CANDIDATE_TAG"), env("CANDIDATE_SHA"), env("VERSION"), env("PLAY_UPLOAD_CERT_SHA256"), state.candidate)
         }
+        store.change { state -> validate(state); state.acquire(run) }
+        PlayPromotion(publisher()).apply(candidate, percent) {
+            val current = store.current()
+            check(current.writer == run)
+            validate(current)
+        }
+        store.change { it.release(run) }
     }
 }

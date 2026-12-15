@@ -1,0 +1,70 @@
+name: Google Play Recovery
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        required: true
+        default: inspect
+        options: [inspect, confirm-delivery, abandon-upload, confirm-release, cancel-candidate, finish-inspection]
+      revision:
+        description: Exact ledger revision from inspect
+        type: string
+      tv_code:
+        description: TV code of the pending upload or active candidate
+        type: string
+      run:
+        description: Run and attempt from inspect for an interrupted promotion
+        type: string
+      confirmed:
+        description: I stopped the writer, reconciled both bundles and checked the requested outcome in Play
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: play-delivery
+  queue: max
+
+jobs:
+  recover:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          validate-wrappers: true
+          cache-disabled: true
+      - name: Mint a putio-ci token for recovery
+        id: ledger
+        if: ${{ inputs.operation != 'inspect' && inputs.confirmed }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+      - name: Inspect or reconcile the recorded attempt
+        env:
+          PLAY_RECOVERY: ${{ inputs.operation }}
+          EXPECTED_REVISION: ${{ inputs.revision }}
+          EXPECTED_TV_CODE: ${{ inputs.tv_code }}
+          EXPECTED_RUN: ${{ inputs.run }}
+          OWNER_CONFIRMED: ${{ inputs.confirmed }}
+          GH_TOKEN: ${{ steps.ledger.outputs.token || github.token }}
+          ANDROID_PUBLISHER_CREDENTIALS: ${{ inputs.confirmed && startsWith(inputs.operation, 'confirm-') && secrets.PLAY_SERVICE_ACCOUNT_JSON || '' }}
+        run: ./gradlew --no-daemon --no-configuration-cache :mobile:recoverPlayDelivery

@@ -24,36 +24,12 @@ internal data class PlayAttempt(val run: String, val sha: String, val version: S
         require(sha.matches(Regex("[0-9a-f]{40}")))
         require(version.matches(Regex("""[1-9]\d{0,3}\.(0|[1-9]\d?)\.(0|[1-9]\d{0,2})""")))
     }
-
-    fun reservation(codes: PlayCodes) = "${codes.mobile} ${codes.tv} $run $sha $version"
 }
 
 internal interface PlayLedger {
     data class Entry(val revision: String, val value: String)
     fun read(): Entry
     fun replace(previous: Entry, value: String)
-}
-
-internal class PlayAllocator(private val ledger: PlayLedger, private val attempt: PlayAttempt) {
-    fun reserve(): PlayCodes {
-        val current = ledger.read()
-        val highest = Regex("""verified-through ([1-9]\d*)""").matchEntire(current.value)
-            ?.groupValues?.get(1)?.toIntOrNull()
-            ?: error("Missing verified floor or unresolved Play upload. Reconcile before reserving.")
-        val codes = PlayCodes(Math.incrementExact(highest))
-        ledger.replace(current, "reserved ${attempt.reservation(codes)}")
-        return codes
-    }
-
-    fun claim(codes: PlayCodes) = transition(codes, "reserved", "uploading ${attempt.reservation(codes)}")
-
-    fun confirm(codes: PlayCodes) = transition(codes, "uploading", "verified-through ${codes.tv}")
-
-    private fun transition(codes: PlayCodes, expected: String, next: String) {
-        val current = ledger.read()
-        check(current.value == "$expected ${attempt.reservation(codes)}") { "Stale Play reservation" }
-        ledger.replace(current, next)
-    }
 }
 
 internal class GitHubPlayLedger(
@@ -74,7 +50,7 @@ internal class GitHubPlayLedger(
     override fun replace(previous: PlayLedger.Entry, value: String) {
         val body = buildJsonObject {
             put("branch", branch)
-            put("message", "chore(play): $value")
+            put("message", "chore(play): update distribution state")
             put("sha", previous.revision)
             put("content", Base64.getEncoder().encodeToString("$value\n".encodeToByteArray()))
         }

@@ -20,6 +20,7 @@ internal data class Candidate(
     val mobileHash: String,
     val tvHash: String,
     val certificate: String,
+    val channel: Channel = Channel.CHARCOAL,
 ) {
     init {
         require(sha.matches(Regex("[0-9a-f]{40}")))
@@ -28,14 +29,14 @@ internal data class Candidate(
     }
 
     val tag get() = "play-candidate/${codes.tv}"
-    val receipt get() = "charcoal $sha $version ${codes.mobile} $mobileHash ${codes.tv} $tvHash $certificate"
+    val receipt get() = "${channel.name.lowercase()} $sha $version ${codes.mobile} $mobileHash ${codes.tv} $tvHash $certificate"
 
     companion object {
-        fun parse(text: String): Candidate {
+        fun parse(text: String, expected: Channel = Channel.CHARCOAL): Candidate {
             val fields = text.split(" ")
             require(fields.size == 8)
-            val candidate = Candidate(fields[1], fields[2], PlayCodes(fields[3].toInt()), fields[4], fields[6], fields[7])
-            require(candidate.receipt == text) { "Expected a canonical Charcoal receipt" }
+            val candidate = Candidate(fields[1], fields[2], PlayCodes(fields[3].toInt()), fields[4], fields[6], fields[7], expected)
+            require(candidate.receipt == text) { "Expected a canonical $expected receipt" }
             return candidate
         }
     }
@@ -61,15 +62,18 @@ internal fun signedBundleHash(bundle: File, certificate: String): String {
     return hash.digest().joinToString("") { "%02x".format(it) }
 }
 
-abstract class RecordCandidateTask : DefaultTask() {
+abstract class PlayUploadTask : DefaultTask() {
     @get:InputDirectory abstract val bundles: DirectoryProperty
     @get:Input abstract val artwork: Property<String>
     @get:Input abstract val mobileCode: Property<Int>
     @get:Input abstract val version: Property<String>
 
     @TaskAction
-    fun record() {
-        require(artwork.get() == "charcoal") { "Only Charcoal can become a candidate" }
+    fun upload() {
+        val channel = Channel.valueOf(artwork.get().uppercase())
+        val run = attempt(version.get())
+        val notes = env("PLAY_NOTES").trim()
+        require(notes.length in 1..500)
         val certificate = requireNotNull(System.getenv("PLAY_UPLOAD_CERT_SHA256"))
         val files = bundles.get().asFile.listFiles().orEmpty().filter { it.extension == "aab" }
         val codes = PlayCodes(mobileCode.get())
@@ -80,11 +84,14 @@ abstract class RecordCandidateTask : DefaultTask() {
             return signedBundleHash(file, certificate)
         }
         val candidate = Candidate(
-            requireNotNull(System.getenv("GITHUB_SHA")), version.get(), codes,
-            hash("mobile", codes.mobile), hash("tv", codes.tv), certificate,
+            run.sha, version.get(), codes, hash("mobile", codes.mobile), hash("tv", codes.tv), certificate, channel,
         )
-        File(requireNotNull(System.getenv("GITHUB_ENV"))).appendText(
-            "CANDIDATE_TAG=${candidate.tag}\nCANDIDATE_RECEIPT=${candidate.receipt}\n",
-        )
+        val ci = PlayCI(env("CI_TOKEN"))
+        val store = DistributionStore(GitHubPlayLedger(env("GH_TOKEN")))
+        val pending = checkNotNull(store.current().pending)
+        check(pending.attempt == run && pending.codes == codes && pending.channel == channel && pending.progress == Progress.RESERVED)
+        PlayDelivery(publisher(), store).upload(
+            run, candidate, files.single { it.name.startsWith("mobile-") }, files.single { it.name.startsWith("tv-") }, notes,
+        ) { check(ci.green(run.sha)) { "Main moved or push CI is no longer green" } }
     }
 }

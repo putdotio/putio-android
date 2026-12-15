@@ -22,7 +22,7 @@ permissions: {}
 
 concurrency:
   group: play-delivery
-  cancel-in-progress: false
+  queue: max
 
 defaults:
   run:
@@ -120,6 +120,7 @@ jobs:
     timeout-minutes: 60
     environment: release
     permissions:
+      actions: read
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -142,12 +143,6 @@ jobs:
       # Release bundles fail without every locked font.
       - name: Fetch brand fonts
         run: ./scripts/sync-brand-fonts.sh --no-daemon
-      - name: Copy the What's new file
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          mkdir -p mobile/src/main/play/release-notes/en-US
-          cp "play/whats-new/$VERSION/en-US.txt" mobile/src/main/play/release-notes/en-US/internal.txt
       - name: Mint a putio-ci token for the code ledger
         if: ${{ !inputs.dry_run }}
         id: ledger
@@ -162,8 +157,9 @@ jobs:
         if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
+          CI_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
-        run: ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" :mobile:reservePlayCodes
+        run: ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" -PplayArtwork=charcoal :mobile:reservePlayCodes
       - name: Write the upload key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -187,6 +183,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
+          CI_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
@@ -204,23 +201,7 @@ jobs:
               exit 1
             fi
           done
+          PLAY_NOTES="$(cat "play/whats-new/$VERSION/en-US.txt")"
+          export PLAY_NOTES
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
-            -PplayArtwork=charcoal -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:publishProductionReleaseBundle --release-status completed
-      - name: Tag the exact candidate
-        if: ${{ !inputs.dry_run }}
-        env:
-          GH_TOKEN: ${{ steps.ledger.outputs.token }}
-        run: |
-          object="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/tags" \
-            -f tag="${CANDIDATE_TAG:?}" -f object="$GITHUB_SHA" -f type=commit \
-            -f message="${CANDIDATE_RECEIPT:?}" --jq .sha)"
-          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-            -f ref="refs/tags/$CANDIDATE_TAG" -f sha="$object" --silent
-      - name: Confirm the committed pair
-        if: ${{ !inputs.dry_run }}
-        env:
-          VERSION: ${{ inputs.version }}
-          GH_TOKEN: ${{ steps.ledger.outputs.token }}
-        run: |
-          ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
-            -PplayArtwork=charcoal -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:confirmPlayCodes
+            -PplayArtwork=charcoal -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:uploadPlayPair

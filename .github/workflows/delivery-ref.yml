@@ -61,10 +61,18 @@ jobs:
             exit 1
           fi
 
-          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$RUN_SHA&event=push&status=success" --jq .total_count)"
-          if [ "$passed" = 0 ]; then
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$RUN_SHA&event=push&branch=main&per_page=1")"
+          if ! jq -e --arg sha "$RUN_SHA" '.workflow_runs[0] |
+            .head_branch == "main" and .head_sha == $sha and .event == "push" and
+            .status == "completed" and .conclusion == "success"' <<< "$runs" >/dev/null; then
             echo "CI has not passed on $RUN_SHA; wait for its push run or rerun it" >&2
             exit 1
           fi
 
+          if [ -z "$VERSION" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/contents/play-codes?ref=play-state" \
+              -H 'Accept: application/vnd.github.raw+json' |
+              jq -e '(.baseline | test("^[0-9a-f]{40}$")) and (.highest | type == "number")
+                and (has("writer") or has("pending") | not)' >/dev/null
+          fi
           echo "sha=$RUN_SHA" >> "$GITHUB_OUTPUT"

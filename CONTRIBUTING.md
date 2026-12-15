@@ -53,20 +53,53 @@ signing inputs, lint and profiles. Preview codes are never upload authority.
 
 Before the first real upload, the owner must stop other uploaders and verify the
 highest code ever uploaded for `io.put.putio` across all tracks and artifacts,
-including inactive builds. On a dedicated `play-state` branch, create a
-`play-codes` file containing one line: `verified-through N`. Replace `N` with
-the greater of that verified maximum and `3000001`. The first mobile code is
-`N + 1`, TV is `N + 2`. Restrict writes to the owner and delivery app. Never
-reset the branch or restore a previous file revision.
+including inactive builds and spent reservations. Verify the full main commit
+of the last confirmed distribution. Resolve older candidates before initializing.
+On the dedicated `play-state` branch, create `play-codes` with this single
+compact line, substituting the higher of the verified maximum and `3000001`
+for `N` and the confirmed commit for `SHA`:
 
-If the workflow stops at `reserved` or `uploading`, stop writers and inspect the
-recorded run and attempt, commit, version and both codes. Check Play's bundles,
-edits and committed track. Resolve outstanding edits and partial delivery first.
-If the result is uncertain, leave the record in place. Once reconciled, the
-owner can replace that exact revision with `verified-through N`, counting both
-reserved codes as spent even if neither reached Play. Include any higher code
-found in Play. For a missing ledger, recover its history and reconcile before
-allowing writes. Never rerun an upload to repair a missing tag.
+```text
+{"highest":N,"baseline":"SHA"}
+```
+
+For a first installation only, set `BASE` and `HIGHEST` to the verified values.
+From a current checkout:
+
+```bash
+git merge-base --is-ancestor "$BASE" origin/main
+gh api --method POST repos/putdotio/putio-android/git/refs \
+  -f ref=refs/heads/play-state -f sha="$(git rev-parse origin/main)" --silent
+state=$(jq -cn --argjson highest "$HIGHEST" --arg baseline "$BASE" \
+  '{highest:$highest,baseline:$baseline}')
+gh api --method PUT repos/putdotio/putio-android/contents/play-codes \
+  -f branch=play-state -f message='chore(play): initialize verified distribution' \
+  -f content="$(printf '%s\n' "$state" | openssl base64 -A)" --silent
+```
+
+Stop on any error. Restrict writes to the owner and delivery app. Never reset
+the branch or restore an old revision. For a missing ledger recover its history
+first. Migrate `verified-through N` only after checking ledger history and the
+Play Console. Never initialize over a pending upload.
+
+## Recover Play delivery
+
+Run [Play Recovery](.github/workflows/play-recovery.yml) on main with `inspect`.
+Stop the old writer. Compare the recorded attempt, both hashes, open edits and
+the committed track with Play. Supply the exact inspected revision and confirm
+the result. Leave ambiguous state paused.
+
+- `confirm-delivery` checks both committed bundles in a fresh edit. It repairs
+  a missing candidate tag without uploading again.
+- `abandon-upload` needs the pending TV code. First discard uncommitted edits
+  and establish that the pair did not ship. Both codes stay spent.
+- `finish-inspection` needs the interrupted promotion run and attempt, joined by
+  a hyphen. Resolve the production result first. This only unlocks the writer.
+- `confirm-release` needs the candidate TV code. Verify publication in Play
+  Console, including review completion. The workflow checks the production pair.
+  Upload, submission, rejection and a halted rollout all leave nightlies paused.
+- `cancel-candidate` needs the active TV code. Use only after withdrawing the
+  release. It resumes nightlies without rolling back the distribution baseline.
 
 ## Promote a candidate
 
