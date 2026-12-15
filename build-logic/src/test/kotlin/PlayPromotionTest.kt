@@ -153,4 +153,15 @@ class PlayPromotionTest {
         assertThrows(NoSuchElementException::class.java) { promotion.apply(null, 40) {} }
         assertFalse(calls.any { "internal" in it || "bundles" in it })
     }
+
+    @Test fun completingARolloutReplacesThePreviousCompletedRelease() {
+        production = """{"track":"production","releases":[
+            {"versionCodes":["10","11"],"status":"completed"},
+            {"versionCodes":["12","13"],"status":"inProgress","userFraction":0.2}
+        ]}"""
+        promotion.apply(null, 100) {}
+        assertEquals(listOf("12", "13"), updated().getValue("versionCodes").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("completed", updated().getValue("status").jsonPrimitive.content)
+        assertFalse("userFraction" in updated())
+    }
 }

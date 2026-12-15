@@ -59,7 +59,7 @@ internal class PlayPromotion(private val api: AndroidPublisher) {
         }
         when (percent) {
             null -> target.status = "halted"
-            100 -> target.setStatus("completed").setUserFraction(null)
+            100 -> production.releases = listOf(target.setStatus("completed").setUserFraction(null))
             else -> target.setStatus("inProgress").setUserFraction(percent / 100.0)
         }
         edits.tracks().update(PLAY_PACKAGE, id, "production", production).execute()
