@@ -1,7 +1,5 @@
 import com.google.api.client.googleapis.json.GoogleJsonResponseException
-import com.google.api.client.http.javanet.NetHttpTransport
-import com.google.api.client.json.gson.GsonFactory
-import com.google.api.services.androidpublisher.AndroidPublisher
+import com.google.api.client.http.HttpExecuteInterceptor
 import com.sun.net.httpserver.HttpServer
 import java.io.File
 import java.net.InetSocketAddress
@@ -20,8 +18,12 @@ import org.junit.Test
 class PlayPromotionTest {
     private val candidate = Candidate("f".repeat(40), "3.0.0", PlayCodes(4000001), "a".repeat(64), "b".repeat(64), "c".repeat(64))
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-    private val api = AndroidPublisher.Builder(NetHttpTransport(), GsonFactory.getDefaultInstance(), null)
-        .setRootUrl("http://127.0.0.1:${server.address.port}/").setApplicationName("fixture").build()
+    private val uploadTimeouts = mutableListOf<Int>()
+    private val api = publisherBuilder { request ->
+        request.interceptor = HttpExecuteInterceptor {
+            if (it.url.rawPath.startsWith("/upload/")) uploadTimeouts.add(it.readTimeout)
+        }
+    }.setRootUrl("http://127.0.0.1:${server.address.port}/").build()
     private val promotion = PlayPromotion(api)
     private val calls = CopyOnWriteArrayList<String>()
     private val updates = CopyOnWriteArrayList<String>()
@@ -116,6 +118,7 @@ class PlayPromotionTest {
 
     @Test fun acknowledgedDeliveryAdvancesOnlyAfterFreshTrackRead() {
         distribute()
+        assertEquals(listOf(120_000, 120_000), uploadTimeouts)
         assertEquals(candidate, state.candidate)
         assertEquals(candidate.sha, state.baseline)
         assertEquals(listOf(candidate), tags)

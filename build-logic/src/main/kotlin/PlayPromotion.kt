@@ -1,3 +1,4 @@
+import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.androidpublisher.AndroidPublisher
@@ -12,9 +13,14 @@ import org.gradle.api.tasks.TaskAction
 internal fun publisher(): AndroidPublisher {
     val credentials = ServiceAccountCredentials.fromStream(requireNotNull(System.getenv("ANDROID_PUBLISHER_CREDENTIALS")).byteInputStream())
         .createScoped("https://www.googleapis.com/auth/androidpublisher")
-    return AndroidPublisher.Builder(NetHttpTransport(), GsonFactory.getDefaultInstance(), HttpCredentialsAdapter(credentials))
-        .setApplicationName("putio-android").build()
+    return publisherBuilder(HttpCredentialsAdapter(credentials)).build()
 }
+
+internal fun publisherBuilder(auth: HttpRequestInitializer): AndroidPublisher.Builder =
+    AndroidPublisher.Builder(NetHttpTransport(), GsonFactory.getDefaultInstance()) { request ->
+        auth.initialize(request)
+        request.readTimeout = 120_000
+    }.setApplicationName("putio-android")
 
 internal fun Candidate.verifyInternal(track: Track, bundles: List<Bundle>): TrackRelease {
     check(track.track == "internal")
