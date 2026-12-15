@@ -153,16 +153,15 @@ internal fun PutioApp(runtime: TvAuthRuntime, launchRequests: TvLaunchRequests) 
     }
 
     PutioTvTheme {
-        if (authState == TvAuthState.Initializing || authState == TvAuthState.RestoringSession ||
-            (authState as? TvAuthState.ValidatingSession)?.source == TvSessionValidationSource.RESTORE
-        ) {
-            Moonrise(MoonriseIdentity.valueOf(BuildConfig.ARTWORK), stringResource(R.string.tv_session_checking), television = true)
-            return@PutioTvTheme
-        }
         when (val state = authState) {
-            TvAuthState.Initializing, TvAuthState.RestoringSession -> Unit
-            is TvAuthState.ValidatingSession ->
-                TvStartupScreen(stringResource(R.string.tv_session_checking))
+            TvAuthState.Initializing, TvAuthState.RestoringSession, is TvAuthState.ValidatingSession -> {
+                val message = stringResource(R.string.tv_session_checking)
+                if (state is TvAuthState.ValidatingSession && state.source != TvSessionValidationSource.RESTORE) {
+                    TvStartupScreen(message)
+                } else {
+                    Moonrise(MoonriseIdentity.valueOf(BuildConfig.ARTWORK), message, television = true)
+                }
+            }
             TvAuthState.SigningOut -> TvStartupScreen(stringResource(R.string.tv_session_signing_out))
             is TvAuthState.ValidationUnavailable ->
                 TvOfflineScreen(onTryNow = { scope.launch { authController.retryValidation() } })

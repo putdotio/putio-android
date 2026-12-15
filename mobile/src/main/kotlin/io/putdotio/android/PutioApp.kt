@@ -126,20 +126,19 @@ private fun MobileAuthRoot(
     LaunchedEffect(authController) {
         authController.restoreSession()
     }
-    if (authState == MobileAuthState.Initializing || authState == MobileAuthState.RestoringSession ||
-        (authState as? MobileAuthState.ValidatingSession)?.source == SessionValidationSource.RESTORE
-    ) {
-        val label = if (authState is MobileAuthState.ValidatingSession) R.string.mobile_auth_validating else R.string.mobile_auth_restoring
-        Moonrise(MoonriseIdentity.valueOf(BuildConfig.ARTWORK), stringResource(label), television = false)
-        return
-    }
     when (val state = authState) {
         MobileAuthState.Initializing,
         MobileAuthState.RestoringSession,
-        -> Unit
-
-        is MobileAuthState.ValidatingSession ->
-            MobileLoadingState(stringResource(R.string.mobile_auth_validating))
+        is MobileAuthState.ValidatingSession,
+        -> {
+            val validation = state as? MobileAuthState.ValidatingSession
+            if (validation != null && validation.source != SessionValidationSource.RESTORE) {
+                MobileLoadingState(stringResource(R.string.mobile_auth_validating))
+            } else {
+                val label = if (validation == null) R.string.mobile_auth_restoring else R.string.mobile_auth_validating
+                Moonrise(MoonriseIdentity.valueOf(BuildConfig.ARTWORK), stringResource(label), television = false)
+            }
+        }
 
         MobileAuthState.SigningOut ->
             MobileLoadingState(stringResource(R.string.mobile_auth_signing_out))
