@@ -5,6 +5,8 @@ plugins {
 dependencies {
     compileOnly(libs.aboutlibraries.gradle.plugin)
     compileOnly(libs.android.gradle.plugin)
+    compileOnly(libs.android.aapt.proto)
+    compileOnly(libs.protobuf.java)
     compileOnly(libs.detekt.gradle.plugin)
     compileOnly(libs.sentry.gradle.plugin)
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")

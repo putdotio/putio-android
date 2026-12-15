@@ -44,6 +44,30 @@ depends on it.
 - **Baseline profiles:** to generate them locally, run
   `scripts/generate-baseline-profile.sh [mobile|tv] [<serial>]`.
 
+## Play version codes
+
+Local builds keep their version-derived codes. To check both production bundle
+manifests offline, run `./gradlew -PplayMobileCode=3000002 :mobile:syncPlayBundles`.
+The [Internal workflow](.github/workflows/play-internal.yml) dry run also checks
+signing inputs, lint and profiles. Preview codes are never upload authority.
+
+Before the first real upload, the owner must stop other uploaders and verify the
+highest code ever uploaded for `io.put.putio` across all tracks and artifacts,
+including inactive builds. On a dedicated `play-state` branch, create a
+`play-codes` file containing one line: `verified-through N`. Replace `N` with
+the greater of that verified maximum and `3000001`. The first mobile code is
+`N + 1`, TV is `N + 2`. Restrict writes to the owner and delivery app. Never
+reset the branch or restore a previous file revision.
+
+If the workflow stops at `reserved` or `uploading`, stop writers and inspect the
+recorded run and attempt, commit, version and both codes. Check Play's bundles,
+edits and committed track. Resolve outstanding edits and partial delivery first.
+If the result is uncertain, leave the record in place. Once reconciled, the
+owner can replace that exact revision with `verified-through N`, counting both
+reserved codes as spent even if neither reached Play. Include any higher code
+found in Play. For a missing ledger, recover its history and reconcile before
+allowing writes. Never rerun an upload to repair a missing tag.
+
 ## Pull Requests
 
 Open pull requests against `main` using the

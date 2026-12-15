@@ -132,9 +132,13 @@ val tvPlayBundleFiles = configurations.resolvable("tvPlayBundleFiles") {
     attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage::class.java, PlayBundles.USAGE))
 }
 
+val playCode = providers.gradleProperty("playMobileCode").map(String::toInt)
+val playVersion = requireNotNull(android.defaultConfig.versionName)
 val playBundles = tasks.register<SyncPlayBundlesTask>("syncPlayBundles") {
     description = "Collect the mobile and TV production bundles for one Google Play release"
-    dependsOn("requireBaselineProfiles", ":tv:requireBaselineProfiles", "bundleProductionRelease", ":tv:bundleProductionRelease")
+    dependsOn("bundleProductionRelease", ":tv:bundleProductionRelease")
+    mobileCode.set(playCode)
+    versionName.set(playVersion)
     tvBundle.from(tvPlayBundleFiles)
     outputDirectory.set(layout.buildDirectory.dir("play-bundles"))
 }
@@ -152,8 +156,21 @@ play {
     artifactDir.set(layout.buildDirectory.dir("play-bundles"))
 }
 
+val checkedPlayBundles = tasks.register("checkPlayBundles") {
+    dependsOn(playBundles, "requireBaselineProfiles", ":tv:requireBaselineProfiles", "lintProductionRelease", ":tv:lintProductionRelease")
+}
+
+PlayCodesTask.Operation.entries.forEach { action ->
+    tasks.register<PlayCodesTask>("${action.name.lowercase()}PlayCodes") {
+        operation.set(action)
+        version.set(playVersion)
+        mobileCode.set(playCode)
+        if (action == PlayCodesTask.Operation.CLAIM) dependsOn(checkedPlayBundles)
+    }
+}
+
 tasks.matching { it.name == "publishProductionReleaseBundle" }.configureEach {
-    dependsOn(playBundles, "lintProductionRelease", ":tv:lintProductionRelease")
+    dependsOn("claimPlayCodes")
 }
 
 val launchSmokeTest = "io.putdotio.android.LaunchSmokeTest#shellLaunchesStaysResumedAndRenders"

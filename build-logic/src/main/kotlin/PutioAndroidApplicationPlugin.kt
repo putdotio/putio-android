@@ -151,6 +151,12 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
             }
 
             onVariants { variant ->
+                if (variant.name == "productionRelease") {
+                    providers.gradleProperty("playMobileCode").orNull?.let { value ->
+                        val codes = PlayCodes(value.toInt())
+                        variant.outputs.single().versionCode.set(if (path == ":mobile") codes.mobile else codes.tv)
+                    }
+                }
                 val launcherManifest = tasks.register<VerifyLauncherManifestTask>(
                     "verify${variant.name.replaceFirstChar(Char::titlecase)}LauncherManifest",
                 ) {

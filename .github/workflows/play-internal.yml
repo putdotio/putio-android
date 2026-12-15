@@ -13,7 +13,7 @@ on:
         required: true
         type: string
       dry_run:
-        description: Upload both bundles to a Google Play edit and validate it, without committing
+        description: Build and check both bundles with preview codes, without contacting Play or reserving codes
         required: false
         type: boolean
         default: true
@@ -148,32 +148,55 @@ jobs:
         run: |
           mkdir -p mobile/src/main/play/release-notes/en-US
           cp "play/whats-new/$VERSION/en-US.txt" mobile/src/main/play/release-notes/en-US/internal.txt
+      - name: Mint a putio-ci token for the code ledger
+        if: ${{ !inputs.dry_run }}
+        id: ledger
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+      - name: Reserve the next pair
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ steps.ledger.outputs.token }}
+          VERSION: ${{ inputs.version }}
+        run: ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" :mobile:reservePlayCodes
       - name: Write the upload key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           base64 --decode <<< "$ANDROID_KEYSTORE_BASE64" > "$RUNNER_TEMP/upload.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
       # Without the configuration cache, so no signing password lands on disk.
-      - name: Build, sign and upload
+      - name: Build and check preview bundles
+        if: ${{ inputs.dry_run }}
         env:
           VERSION: ${{ inputs.version }}
-          DRY_RUN: ${{ inputs.dry_run }}
-          ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           PUTIO_SENTRY_DSN: ${{ vars.PUTIO_SENTRY_DSN }}
-          SENTRY_AUTH_TOKEN: ${{ !inputs.dry_run && secrets.SENTRY_AUTH_TOKEN || '' }}
-          SENTRY_PROJECT: ${{ !inputs.dry_run && vars.SENTRY_PROJECT || '' }}
         run: |
-          required=(ANDROID_PUBLISHER_CREDENTIALS PUTIO_SENTRY_DSN)
-          no_commit=()
-          if [ "$DRY_RUN" = true ]; then
-            no_commit=(--no-commit)
-          else
-            required+=(SENTRY_AUTH_TOKEN SENTRY_PROJECT)
-          fi
+          ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
+            -PplayMobileCode=3000002 :mobile:checkPlayBundles
+      - name: Build, sign and upload
+        if: ${{ !inputs.dry_run }}
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ steps.ledger.outputs.token }}
+          ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PUTIO_SENTRY_DSN: ${{ vars.PUTIO_SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+        run: |
+          required=(ANDROID_PUBLISHER_CREDENTIALS PUTIO_SENTRY_DSN SENTRY_AUTH_TOKEN SENTRY_PROJECT PLAY_MOBILE_CODE)
           for name in "${required[@]}"; do
             if [ -z "${!name}" ]; then
               echo "The release Environment must set $name" >&2
@@ -181,7 +204,15 @@ jobs:
             fi
           done
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
-            :mobile:publishProductionReleaseBundle --release-status completed "${no_commit[@]}"
+            -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:publishProductionReleaseBundle --release-status completed
+      - name: Confirm the committed pair
+        if: ${{ !inputs.dry_run }}
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ steps.ledger.outputs.token }}
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
+            -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:confirmPlayCodes
 
   tag:
     name: Tag the uploaded commit
