@@ -44,7 +44,11 @@ class PlayPromotionTest {
         }
     })
     private val tags = mutableListOf<Candidate>()
-    private val delivery = PlayDelivery(api, store) { tags.add(it) }
+    private var loseTag = false
+    private val delivery = PlayDelivery(api, store) {
+        if (it !in tags) tags.add(it)
+        check(!loseTag) { "Missing tag acknowledgement" }
+    }
 
     init {
         server.createContext("/upload/androidpublisher/v3/applications/io.put.putio/edits/edit1/bundles") { exchange ->
@@ -124,6 +128,22 @@ class PlayPromotionTest {
         assertTrue(tags.isEmpty())
         assertTrue(state.nightlyAllowed)
         assertEquals(candidate.sha, state.baseline)
+    }
+
+    @Test fun interruptionsAfterTagCreationOnlyRepeatTrackVerification() {
+        loseTag = true
+        val before = state.baseline
+        assertThrows(IllegalStateException::class.java) { distribute() }
+        assertEquals(Progress.COMMITTING, state.pending?.progress)
+        assertEquals(before, state.baseline)
+        assertFalse(state.nightlyAllowed)
+        assertThrows(IllegalStateException::class.java) { distribute() }
+        loseTag = false
+        delivery.confirm(candidate)
+        assertEquals(candidate, state.candidate)
+        assertEquals(2, calls.count { it == "GET /edit1/tracks/internal" })
+        assertEquals(2, uploadCount)
+        assertEquals(1, calls.count { it == "POST /edit1:commit" })
     }
 
     @Test fun partialUploadPausesUntilReconciled() {

@@ -84,4 +84,52 @@ class DistributionTest {
             assertThrows(RuntimeException::class.java) { Distribution.decode(bad) }
         }
     }
+
+    @Test fun delayedWritesCannotUndoAReplacementOrCancelTheNextCandidate() {
+        val active = start.reserve(Channel.CHARCOAL, run).claim(run, pair, "edit")
+            .advance(run, Progress.READY).advance(run, Progress.MOBILE).advance(run, Progress.TV).distributed(pair)
+        val actions = listOf<(Distribution) -> Distribution>(
+            { it.endCandidate(pair.codes.tv) },
+            { it.reserve(Channel.CHARCOAL, rival) },
+            { it.reserve(Channel.STARFIELD, run) },
+            { it.acquire(rival.run) },
+        )
+        data class Write(val before: Distribution, val after: Distribution)
+        data class Race(val state: Distribution, val unread: Set<Int>, val writes: List<Write>)
+        val visited = mutableSetOf<Race>()
+        val outcomes = mutableSetOf<Distribution>()
+        fun explore(race: Race) {
+            if (!visited.add(race)) return
+            val state = race.state
+            if (race.unread.isEmpty() && race.writes.isEmpty()) outcomes.add(state)
+            for (index in race.unread) {
+                val change = try {
+                    listOf(Write(state, actions[index](state)))
+                } catch (_: IllegalStateException) {
+                    emptyList()
+                }
+                explore(race.copy(unread = race.unread - index, writes = race.writes + change))
+            }
+            for (write in race.writes) {
+                var current = state
+                val ledger = object : PlayLedger {
+                    override fun read() = PlayLedger.Entry(current.encode(), current.encode())
+                    override fun replace(previous: PlayLedger.Entry, value: String) {
+                        if (previous == read()) current = Distribution.decode(value)
+                    }
+                }
+                ledger.replace(PlayLedger.Entry(write.before.encode(), write.before.encode()), write.after.encode())
+                if (!state.idle) assertEquals(state, current)
+                if (state.candidate == null) assertEquals(null, current.candidate)
+                assertTrue(current.highest >= state.highest)
+                assertEquals(active.baseline, current.baseline)
+                explore(race.copy(state = current, writes = race.writes - write))
+            }
+        }
+        explore(Race(active, actions.indices.toSet(), emptyList()))
+        assertTrue(outcomes.any { it.pending?.channel == Channel.STARFIELD })
+        assertTrue(outcomes.any { it.pending?.channel == Channel.CHARCOAL && it.candidate == pair })
+        assertTrue(outcomes.any { it.writer == rival.run })
+        assertTrue(outcomes.any { it.nightlyAllowed })
+    }
 }
