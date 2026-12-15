@@ -160,17 +160,31 @@ val checkedPlayBundles = tasks.register("checkPlayBundles") {
     dependsOn(playBundles, "requireBaselineProfiles", ":tv:requireBaselineProfiles", "lintProductionRelease", ":tv:lintProductionRelease")
 }
 
+val recordCandidate = tasks.register<RecordCandidateTask>("recordPlayCandidate") {
+    dependsOn(checkedPlayBundles)
+    bundles.set(playBundles.flatMap { it.outputDirectory })
+    artwork.set(providers.gradleProperty("playArtwork"))
+    mobileCode.set(playCode)
+    version.set(playVersion)
+}
+
+tasks.register<PlayPromotionTask>("promotePlayCandidate")
+
 PlayCodesTask.Operation.entries.forEach { action ->
     tasks.register<PlayCodesTask>("${action.name.lowercase()}PlayCodes") {
         operation.set(action)
         version.set(playVersion)
         mobileCode.set(playCode)
-        if (action == PlayCodesTask.Operation.CLAIM) dependsOn(checkedPlayBundles)
+        if (action == PlayCodesTask.Operation.CLAIM) dependsOn(recordCandidate)
     }
 }
 
 tasks.matching { it.name == "publishProductionReleaseBundle" }.configureEach {
     dependsOn("claimPlayCodes")
+}
+
+tasks.matching { it.name == "promoteProductionReleaseArtifact" }.configureEach {
+    doFirst { error("Use promotePlayCandidate to verify the pair in the promotion edit") }
 }
 
 val launchSmokeTest = "io.putdotio.android.LaunchSmokeTest#shellLaunchesStaysResumedAndRenders"

@@ -61,6 +61,7 @@ internal fun requireBundleVersion(bundle: File, code: Int, version: String) {
     fun android(name: String) = manifest.attributeList.single {
         it.name == name && it.namespaceUri == "http://schemas.android.com/apk/res/android"
     }
+    check(manifest.attributeList.single { it.name == "package" }.value == PLAY_PACKAGE) { "Unexpected Play package" }
     val actual = android("versionCode").compiledItem.prim.intDecimalValue
     val actualName = android("versionName").value
     check(actual == code && actualName == version) {

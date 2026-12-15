@@ -37,6 +37,8 @@ junit = "4.13.2"
 robolectric = "4.18.1"
 
 [libraries]
+play-api = { module = "com.google.apis:google-api-services-androidpublisher", version = "v3-rev20260706-2.0.0" }
+play-auth = { module = "com.google.auth:google-auth-library-oauth2-http", version = "1.30.0" }
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutlibraries" }
 aboutlibraries-gradle-plugin = { module = "com.mikepenz.aboutlibraries.plugin:aboutlibraries-plugin", version.ref = "aboutlibraries" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }

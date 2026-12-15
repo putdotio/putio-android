@@ -3,6 +3,8 @@ plugins {
 }
 
 dependencies {
+    implementation(libs.play.api)
+    implementation(libs.play.auth)
     compileOnly(libs.aboutlibraries.gradle.plugin)
     compileOnly(libs.android.gradle.plugin)
     compileOnly(libs.android.aapt.proto)

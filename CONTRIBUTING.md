@@ -68,6 +68,21 @@ reserved codes as spent even if neither reached Play. Include any higher code
 found in Play. For a missing ledger, recover its history and reconcile before
 allowing writes. Never rerun an upload to repair a missing tag.
 
+## Promote a candidate
+
+The owner sets `PLAY_UPLOAD_CERT_SHA256` in the release environment to the
+lowercase hexadecimal SHA-256 fingerprint of the **upload** certificate, without
+separators. Protect `play-candidate/*` from updates and deletions. Each successful
+candidate upload creates an annotated `play-candidate/<TV code>` tag. Its
+message binds the commit, version, upload certificate and both signed bundles.
+
+For an older untagged pair or a `v` tag alone, upload and test a replacement
+before promotion. Never infer a receipt from the current track. For Internal,
+enter the version and exact TV code in [Play Release](.github/workflows/play-release.yml).
+If the edit expires or another writer invalidates it, inspect production
+before starting a fresh run. For a staged production rollout, leave both fields
+blank and select `production` to increase the fraction, halt or resume.
+
 ## Pull Requests
 
 Open pull requests against `main` using the

@@ -9,6 +9,10 @@ on:
         required: false
         type: string
         default: ""
+      candidate_tv_code:
+        description: Exact TV code from the candidate tag. Leave blank for production rollout changes.
+        required: false
+        type: string
       from_track:
         description: internal promotes that track's release to production; production changes a staged production rollout, never a completed release
         required: true
@@ -38,6 +42,7 @@ defaults:
 
 jobs:
   release:
+    if: ${{ github.ref == 'refs/heads/main' }}
     name: Release to production
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -48,16 +53,17 @@ jobs:
       - name: Validate inputs
         env:
           VERSION: ${{ inputs.version }}
+          TV_CODE: ${{ inputs.candidate_tv_code }}
           FROM_TRACK: ${{ inputs.from_track }}
           ROLLOUT_PERCENT: ${{ inputs.rollout_percent }}
           HALT: ${{ inputs.halt }}
         run: |
-          if [ "$FROM_TRACK" = production ] && [ -n "$VERSION" ]; then
+          if [ "$FROM_TRACK" = production ] && [ -n "$VERSION$TV_CODE" ]; then
             echo "version needs from_track internal; production runs change the staged release" >&2
             exit 1
           fi
-          if [ "$FROM_TRACK" = internal ] && [ -z "$VERSION" ]; then
-            echo "from_track internal needs the version to promote" >&2
+          if [ "$FROM_TRACK" = internal ] && { [ -z "$VERSION" ] || ! [[ "$TV_CODE" =~ ^[1-9][0-9]{0,9}$ ]]; }; then
+            echo "Internal promotion needs the version and exact TV code" >&2
             exit 1
           fi
           if [ "$HALT" = true ]; then
@@ -73,16 +79,25 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Require the newest internal upload
+      - name: Read the annotated candidate tag
         if: ${{ inputs.from_track == 'internal' }}
         env:
-          VERSION: ${{ inputs.version }}
+          TV_CODE: ${{ inputs.candidate_tv_code }}
         run: |
-          newest="$(git tag --list 'v[0-9]*' --sort=-version:refname | head -n 1)"
-          if [ "$newest" != "v$VERSION" ]; then
-            echo "v$VERSION is not the newest internal upload; $newest is" >&2
+          tag="play-candidate/$TV_CODE"
+          ref="refs/tags/$tag"
+          test "$(git cat-file -t "$ref")" = tag
+          test "$(git for-each-ref --format='%(tag)' "$ref")" = "$tag"
+          receipt="$(git for-each-ref --format='%(contents)' "$ref")"
+          if ! [[ "$receipt" =~ ^[a-z0-9.\ ]+$ ]]; then
+            echo "Invalid candidate receipt" >&2
             exit 1
           fi
+          {
+            echo "CANDIDATE_TAG=$tag"
+            echo "CANDIDATE_SHA=$(git rev-parse "$ref^{commit}")"
+            echo "CANDIDATE_RECEIPT=$receipt"
+          } >> "$GITHUB_ENV"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -91,20 +106,13 @@ jobs:
         with:
           validate-wrappers: true
           cache-disabled: true
-      # Promotion copies every version code in the internal release, so both apps move together.
       - name: Promote or change the rollout
         env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           FROM_TRACK: ${{ inputs.from_track }}
           ROLLOUT_PERCENT: ${{ inputs.rollout_percent }}
           HALT: ${{ inputs.halt }}
-        run: |
-          if [ "$HALT" = true ]; then
-            rollout=(--release-status halted)
-          elif [ "$ROLLOUT_PERCENT" = 100 ]; then
-            rollout=(--release-status completed)
-          else
-            rollout=(--release-status inProgress --user-fraction "0.$(printf '%02d' "$ROLLOUT_PERCENT")")
-          fi
-          ./gradlew --no-daemon :mobile:promoteProductionReleaseArtifact \
-            --from-track "$FROM_TRACK" --promote-track production "${rollout[@]}"
+        run: ./gradlew --no-daemon --no-configuration-cache :mobile:promotePlayCandidate

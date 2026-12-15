@@ -186,6 +186,7 @@ jobs:
         if: ${{ !inputs.dry_run }}
         env:
           VERSION: ${{ inputs.version }}
+          PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
@@ -205,6 +206,16 @@ jobs:
           done
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
             -PplayArtwork=charcoal -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:publishProductionReleaseBundle --release-status completed
+      - name: Tag the exact candidate
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ steps.ledger.outputs.token }}
+        run: |
+          object="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/tags" \
+            -f tag="${CANDIDATE_TAG:?}" -f object="$GITHUB_SHA" -f type=commit \
+            -f message="${CANDIDATE_RECEIPT:?}" --jq .sha)"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/$CANDIDATE_TAG" -f sha="$object" --silent
       - name: Confirm the committed pair
         if: ${{ !inputs.dry_run }}
         env:
@@ -213,41 +224,3 @@ jobs:
         run: |
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
             -PplayArtwork=charcoal -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:confirmPlayCodes
-
-  tag:
-    name: Tag the uploaded commit
-    if: ${{ !inputs.dry_run }}
-    needs: [ref, upload]
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    environment: release
-    permissions: {}
-    steps:
-      - name: Mint a putio-ci token for tagging
-        id: token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: ${{ github.event.repository.name }}
-          permission-contents: write
-      - name: Create v${{ inputs.version }}
-        env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
-          VERSION: ${{ inputs.version }}
-          SHA: ${{ needs.ref.outputs.sha }}
-        run: |
-          tag="v$VERSION"
-          # gh prints a 404's body to stdout, so only its exit status says whether the tag exists.
-          if ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" 2>/dev/null)"; then
-            existing="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$(jq -r .object.sha <<< "$ref")")"
-            if [ "$(jq -r .object.type <<< "$ref")" != tag ] || [ "$(jq -r .object.sha <<< "$existing")" != "$SHA" ]; then
-              echo "$tag already exists for another commit" >&2
-              exit 1
-            fi
-          else
-            object="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/tags" -f tag="$tag" -f object="$SHA" -f type=commit \
-              -f message="put.io Android $VERSION" | jq -r .sha)"
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$object" > /dev/null
-          fi
