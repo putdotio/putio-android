@@ -2,11 +2,9 @@
 <lint>
     <!-- English-only at launch is a recorded program decision (#14 i18n row). -->
     <issue id="MissingTranslation" severity="ignore" />
-    <!-- The nightly launcher icon is putio-design art (app-icon-nightly-stars.png)
-         shipped as provided, full-bleed like the production vector icon; modern
-         launchers apply their own mask. -->
     <issue id="IconLauncherShape">
-        <ignore path="**/src/nightly/res/**" />
+        <ignore path="**/src/starfield/res/*/putio_icon.png" />
+        <ignore path="**/src/blueprint/res/*/putio_icon.png" />
     </issue>
     <!-- The mobile adaptive icon's art (72dp) and the legacy icon (48dp) are the same locked
          putio-design PNG downscaled by the sync, so where their pixel sizes meet

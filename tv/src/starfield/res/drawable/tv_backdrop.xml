@@ -1,0 +1,18 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <size android:width="320dp" android:height="180dp" />
+            <solid android:color="#050505" />
+        </shape>
+    </item>
+    <item android:width="320dp" android:height="180dp">
+        <bitmap android:src="@drawable/nightly_starfield" android:tileMode="repeat" />
+    </item>
+    <item android:left="-85dp" android:top="-85dp" android:width="405dp" android:height="265dp">
+        <bitmap android:src="@drawable/nightly_starfield" android:tileMode="repeat" />
+    </item>
+    <item android:drawable="@drawable/nightly_fullmoon" android:gravity="left|bottom"
+        android:width="50dp" android:height="50dp" android:left="17dp" android:bottom="9dp" />
+    <item android:drawable="@drawable/nightly_saucer" android:gravity="right|top"
+        android:width="64dp" android:height="30dp" android:right="16dp" android:top="21dp" />
+</layer-list>

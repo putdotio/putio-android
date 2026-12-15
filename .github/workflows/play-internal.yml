@@ -181,7 +181,7 @@ jobs:
           PUTIO_SENTRY_DSN: ${{ vars.PUTIO_SENTRY_DSN }}
         run: |
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
-            -PplayMobileCode=3000002 :mobile:checkPlayBundles
+            -PplayArtwork=charcoal -PplayMobileCode=3000002 :mobile:checkPlayBundles
       - name: Build, sign and upload
         if: ${{ !inputs.dry_run }}
         env:
@@ -204,7 +204,7 @@ jobs:
             fi
           done
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
-            -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:publishProductionReleaseBundle --release-status completed
+            -PplayArtwork=charcoal -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:publishProductionReleaseBundle --release-status completed
       - name: Confirm the committed pair
         if: ${{ !inputs.dry_run }}
         env:
@@ -212,7 +212,7 @@ jobs:
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
         run: |
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
-            -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:confirmPlayCodes
+            -PplayArtwork=charcoal -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:confirmPlayCodes
 
   tag:
     name: Tag the uploaded commit

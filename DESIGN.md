@@ -456,6 +456,12 @@ transitions into fades and holds animations still.
 
 ## Android TV
 
+Use Blueprint on both apps for debug and local nightly variants. Both Play
+bundles use `productionRelease`: Starfield for dedicated nightlies, Charcoal
+for candidates and production. Keep themed launcher icons monochrome. Match the
+[banner and fallback card](https://design.put.io/preview/01-brand-app-icon.html)
+to the square icon. Prefer real poster artwork when available.
+
 The phone contract translated to a 960x540dp screen and a D-pad: the same
 tokens, type, glyphs, rows, switch, empty-state voice and copy.
 

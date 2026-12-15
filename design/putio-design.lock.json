@@ -2,10 +2,17 @@
   "schemaVersion": 1,
   "package": {
     "name": "@putdotio/design",
-    "version": "5.4.2",
-    "tarball": "https://registry.npmjs.org/@putdotio/design/-/design-5.4.2.tgz",
-    "integrity": "sha512-3lb/xUXfzzZN1qrsr8DTKoAnZMAAVn5QJNG8GzMMyS4HeNP2tWaaz8BjTep+QLo9lRdITc8VZfFnRdampcjj1w=="
+    "version": "5.5.0",
+    "tarball": "https://registry.npmjs.org/@putdotio/design/-/design-5.5.0.tgz",
+    "integrity": "sha512-kcMmSoV9D1OIH1gxmdYQwcpukOaUFi7F/z8/pWbNzwUlGXsjcdwD2a8cPcfyPPNZ0ZLesrGGd8m1wGujk9H2hQ=="
   },
+  "tvLayers": {
+    "blueprint-grid": "cd946d08d97f87cb4ac389e3657b360f291e4d9fd98184d110ea2614818676d4",
+    "nightly-fullmoon": "e487bac382e23320649bc600e14ccd05df8a5d1a5eaab70bdf36b891696324f7",
+    "nightly-saucer": "72e69d860f32443bded4731ce1efbfab2fd9e016d115955ce767d416f88a8429",
+    "nightly-starfield": "cf70c6bbeafdba765a912c5972d1811b33ec4af1078a077e1ae4fe5c050d154d"
+  },
+  "blueprintMark": "bf83d76fc183ac35a6d25ebc27e1c97923d1f202a4518e3eff8f88496816723c",
   "tokens": {
     "asset": "dist/tokens.dtcg.json",
     "sourceSha256": "11f8e8099752c76d3709962d4be34f9a3abfe9c166140bc5d0a417bbb798d18a"
@@ -29,21 +36,21 @@
     ]
   },
   "nightlyIcon": {
-    "asset": "system/assets/app-icon-nightly-stars.png",
-    "sourceSha256": "f51f8b251f08d5f8891c3a20219c00d6199e6006eb71d31316afdf2215a48425",
+    "asset": "system/assets/app-icon-nightly-starfield.png",
+    "sourceSha256": "be72db9b920da0f8a29b061efb618659f6c1d30839ec965126e5285b1f674aa7",
     "outputs": [
-      { "density": "mdpi", "size": 48, "sha256": "d124cfa0561198927e3238072838e6f1843928840aa57b1cea6645dd7a2373d0" },
-      { "density": "hdpi", "size": 72, "sha256": "20eb3963c8efe0f47c2bf501c860c2435693a9526f246e94a097921b3d4998d9" },
-      { "density": "xhdpi", "size": 96, "sha256": "d9fa724b357a678a377b9d20983b30602e672247a4d1a6901ea5171276e13901" },
-      { "density": "xxhdpi", "size": 144, "sha256": "23678473f902504a079ae156610fc9d0a5d675e38b4c2d8513d35cc26a999b9b" },
-      { "density": "xxxhdpi", "size": 192, "sha256": "c350ae4130e59098aa5ab50236242f80f833a030f0f36b4520ba9a272a6f8493" }
+      { "density": "mdpi", "size": 48, "sha256": "0e42cc99ac85befa005431e13bee46ff8d904b4c0807582cab681f552afbee5e" },
+      { "density": "hdpi", "size": 72, "sha256": "679c4ddca4dcc4f0958d4b8a9d4822c09da210e024978a766382d8f9cd6d6085" },
+      { "density": "xhdpi", "size": 96, "sha256": "0ca5fb8c4f5d4b57913783b4194a0b521f4cad0b447c18659ac45c623ded94ee" },
+      { "density": "xxhdpi", "size": 144, "sha256": "080e4e7937ec72b046704fab28706e16e3577664e7e1050aeb7606c0797866f0" },
+      { "density": "xxxhdpi", "size": 192, "sha256": "c736df1b415e97db5a54d9377ece5d29b7a7684a550bb298464217bd25fd680a" }
     ],
     "artOutputs": [
-      { "density": "mdpi", "size": 72, "sha256": "20eb3963c8efe0f47c2bf501c860c2435693a9526f246e94a097921b3d4998d9" },
-      { "density": "hdpi", "size": 108, "sha256": "70bc6cada7b71ec004d3d6e2715c7043a0740ca3e6513b831cda9a64bbab21aa" },
-      { "density": "xhdpi", "size": 144, "sha256": "23678473f902504a079ae156610fc9d0a5d675e38b4c2d8513d35cc26a999b9b" },
-      { "density": "xxhdpi", "size": 216, "sha256": "5e83a3d20f7ca0324f65f49fe20b34546dacddf8b328a98f4bca8d82aa23fdc8" },
-      { "density": "xxxhdpi", "size": 288, "sha256": "a6c5a7aed1aa110e6e00d9e01d6e246f4c6acb82c611664ea62f1c82b6e27c7a" }
+      { "density": "mdpi", "size": 72, "sha256": "679c4ddca4dcc4f0958d4b8a9d4822c09da210e024978a766382d8f9cd6d6085" },
+      { "density": "hdpi", "size": 108, "sha256": "3e5ff4831cf7983a90d09d2cd73ecd5a609cacd5494a15968a9aaeab470bb8d4" },
+      { "density": "xhdpi", "size": 144, "sha256": "080e4e7937ec72b046704fab28706e16e3577664e7e1050aeb7606c0797866f0" },
+      { "density": "xxhdpi", "size": 216, "sha256": "88a531b55e70d63f910a33e8f1de975b699f419c5525efd5972bfdb1f59ef000" },
+      { "density": "xxxhdpi", "size": 288, "sha256": "01780f3ddb575caf00f496f65ab11223aeca0e8866bdba06d4e9a20786eee3d3" }
     ]
   },
   "devIcon": {
@@ -67,11 +74,11 @@
   "wordmark": {
     "asset": "system/assets/logo-retro-dark.svg",
     "sourceSha256": "81ed5dbe0baa5f18f4d200354894cab07e17b541eea4fa4cdc39397a44be3e46",
-    "outputSha256": "736450d847c9d38a79260716909c1f75c9de46b2b9675186d029f1deb88cced3"
+    "outputSha256": "7707abe2f2013b43f042e9040778d95f52a63d83616e8666e790eb5394b2b219"
   },
   "monochromeIcon": {
     "asset": "system/assets/app-icon-monochrome.svg",
     "sourceSha256": "abe4cef155430dcc5d6c1efe8c053cddcbf0bc87f207e001c8f8cc9f0fcf3012",
-    "outputSha256": "f12db2eb4f16cdc6bfa9187bf6ebcab9cccf2b2664f945e08d05e03bcfc16b85"
+    "outputSha256": "787e32bee6a28928b4b53b7a7a4b9990723d0627b38445f8abcf02313b02dde6"
   }
 }

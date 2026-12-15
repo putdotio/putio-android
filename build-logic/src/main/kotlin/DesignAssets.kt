@@ -35,18 +35,25 @@ object DesignAssets {
     const val LAUNCHER_ART_FILE: String = "putio_launcher_art.png"
 
     val PRODUCTION_RES_DIRS: List<String> = listOf("core/design/src/main/res")
-    val NIGHTLY_RES_DIRS: List<String> = listOf("mobile/src/nightly/res", "tv/src/nightly/res")
-    val DEV_RES_DIRS: List<String> = listOf("mobile/src/debug/res")
+    val NIGHTLY_RES_DIRS: List<String> = listOf("mobile/src/starfield/res", "tv/src/starfield/res")
+    val DEV_RES_DIRS: List<String> = listOf("mobile/src/blueprint/res", "tv/src/blueprint/res")
     val PRODUCTION_ART_RES_DIRS: List<String> = listOf("mobile/src/main/res")
-    val NIGHTLY_ART_RES_DIRS: List<String> = listOf("mobile/src/nightly/res")
-    val DEV_ART_RES_DIRS: List<String> = listOf("mobile/src/debug/res")
+    val NIGHTLY_ART_RES_DIRS: List<String> = listOf("mobile/src/starfield/res")
+    val DEV_ART_RES_DIRS: List<String> = listOf("mobile/src/blueprint/res")
+    const val BLUEPRINT_MARK = "tv/src/blueprint/res/drawable/tv_mark.xml"
+    val TV_LAYERS = mapOf(
+        "blueprint-grid" to "tv/src/blueprint/res/drawable-nodpi/blueprint_grid.png",
+        "nightly-starfield" to "tv/src/starfield/res/drawable-nodpi/nightly_starfield.png",
+        "nightly-fullmoon" to "tv/src/starfield/res/drawable-nodpi/nightly_fullmoon.png",
+        "nightly-saucer" to "tv/src/starfield/res/drawable-nodpi/nightly_saucer.png",
+    )
     val LAUNCHER_ICON_DENSITIES: Map<String, Int> =
         mapOf("mdpi" to 48, "hdpi" to 72, "xhdpi" to 96, "xxhdpi" to 144, "xxxhdpi" to 192)
     val LAUNCHER_ART_DENSITIES: Map<String, Int> =
         mapOf("mdpi" to 72, "hdpi" to 108, "xhdpi" to 144, "xxhdpi" to 216, "xxxhdpi" to 288)
 
     val OUTPUT_PATHS: List<String> =
-        listOf(TOKENS_PATH, WORDMARK_PATH, MONOCHROME_ICON_PATH) +
+        listOf(TOKENS_PATH, WORDMARK_PATH, MONOCHROME_ICON_PATH, BLUEPRINT_MARK) + TV_LAYERS.values +
             launcherPaths(PRODUCTION_RES_DIRS + NIGHTLY_RES_DIRS + DEV_RES_DIRS, LAUNCHER_ICON_DENSITIES, LAUNCHER_ICON_FILE) +
             launcherPaths(PRODUCTION_ART_RES_DIRS + NIGHTLY_ART_RES_DIRS + DEV_ART_RES_DIRS, LAUNCHER_ART_DENSITIES, LAUNCHER_ART_FILE)
 
@@ -63,6 +70,7 @@ object DesignAssets {
     private val VERSION = Regex("[0-9]+\\.[0-9]+\\.[0-9]+")
     private val ROOT_FIELDS = setOf(
         "schemaVersion", "package", "tokens", "productionIcon", "nightlyIcon", "devIcon", "wordmark", "monochromeIcon",
+        "tvLayers", "blueprintMark",
     )
 
     data class Package(val name: String, val version: String, val tarball: String, val integrity: String)
@@ -93,12 +101,13 @@ object DesignAssets {
         val wordmarkOutputSha256: String,
         val monochromeIcon: Asset,
         val monochromeIconOutputSha256: String,
+        val tvLayers: Map<String, Asset>,
+        val blueprintMark: String,
     ) {
         val launcherIcons: List<LauncherIcon> get() = listOf(productionIcon, nightlyIcon, devIcon)
 
-        val assets: Set<String>
-            get() = (listOf(tokens) + launcherIcons.map(LauncherIcon::source) + listOf(wordmark, monochromeIcon))
-                .map(Asset::asset).toSet()
+        val sources get() = listOf(tokens, wordmark, monochromeIcon) + launcherIcons.map(LauncherIcon::source) + tvLayers.values
+        val assets get() = sources.map(Asset::asset).toSet()
     }
 
     fun parseLock(json: String): Lock {
@@ -117,7 +126,12 @@ object DesignAssets {
         val (wordmark, rawWordmark) = asset(root.getValue("wordmark"), "wordmark", setOf("outputSha256"))
         val (monochromeIcon, rawMonochromeIcon) =
             asset(root.getValue("monochromeIcon"), "monochromeIcon", setOf("outputSha256"))
+        val layers = root.getValue("tvLayers").objectWithKeys("tvLayers", TV_LAYERS.keys)
         return Lock(
+            tvLayers = TV_LAYERS.entries.associate { (name, path) ->
+                path to Asset("system/assets/$name.png", layers.sha256(name, "tvLayers.$name"))
+            },
+            blueprintMark = root.sha256("blueprintMark", "blueprintMark"),
             pkg = pkg(root.getValue("package")),
             tokens = tokens,
             productionIcon = launcherIcon(
@@ -133,7 +147,8 @@ object DesignAssets {
     }
 
     fun lockedOutputs(lock: Lock): List<Pair<String, String>> =
-        listOf(TOKENS_PATH to lock.tokens.sourceSha256) +
+        listOf(TOKENS_PATH to lock.tokens.sourceSha256, BLUEPRINT_MARK to lock.blueprintMark) +
+            lock.tvLayers.map { (path, asset) -> path to asset.sourceSha256 } +
             lock.launcherIcons.flatMap { icon ->
                 icon.allOutputs.flatMap { output -> output.paths.map { it to output.sha256 } }
             } +
@@ -171,7 +186,7 @@ object DesignAssets {
     ) {
         verifyArchive(lock.pkg, archive)
         val files = unpack(archive)
-        val sources = (listOf(lock.tokens) + lock.launcherIcons.map(LauncherIcon::source) + listOf(lock.wordmark, lock.monochromeIcon))
+        val sources = lock.sources
             .map { it to (files[it.asset] ?: fail("locked package is missing ${it.asset}")) }
         val mismatches = sources.mapNotNull { (asset, data) ->
             val actual = sha256(data)
@@ -181,6 +196,8 @@ object DesignAssets {
         val outputs = linkedMapOf(TOKENS_PATH to source.getValue(lock.tokens))
         lock.launcherIcons.forEach { outputs += renderLauncher(source.getValue(it.source), it) }
         outputs[WORDMARK_PATH] = renderWordmark(source.getValue(lock.wordmark), lock.wordmark.asset, lock.pkg.version)
+        outputs[BLUEPRINT_MARK] = whiteMark(outputs.getValue(WORDMARK_PATH))
+        lock.tvLayers.forEach { (path, asset) -> outputs[path] = source.getValue(asset) }
         outputs[MONOCHROME_ICON_PATH] =
             renderMonochromeIcon(source.getValue(lock.monochromeIcon), lock.monochromeIcon.asset, lock.pkg.version)
         mismatches += lockedOutputs(lock).drop(1).mapNotNull { (path, expected) ->
@@ -207,6 +224,9 @@ object DesignAssets {
             output.paths.map { it to data }
         }.toMap()
     }
+
+    fun whiteMark(vector: ByteArray) = vector.decodeToString()
+        .replace("<vector ", "<vector android:tint=\"#FFFFFFFF\" ").encodeToByteArray()
 
     fun renderWordmark(source: ByteArray, asset: String, version: String): ByteArray =
         renderVector(source, asset, "put.io retro wordmark, @putdotio/design v$version $asset", 4.0)

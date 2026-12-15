@@ -151,6 +151,19 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
             }
 
             onVariants { variant ->
+                val artwork = Artwork.select(
+                    variant.name, providers.gradleProperty("playArtwork").orNull, providers.gradleProperty("playMobileCode").isPresent,
+                )
+                if (artwork != Artwork.CHARCOAL) {
+                    variant.sources.res?.addStaticSourceDirectory("src/${artwork.directory}/res")
+                }
+                tasks.register<VerifyArtworkTask>("verify${variant.name.replaceFirstChar(Char::titlecase)}Artwork") {
+                    dependsOn(":checkDesignAssets", "bundle${variant.name.replaceFirstChar(Char::titlecase)}")
+                    bundle.set(variant.artifacts.get(SingleArtifact.BUNDLE))
+                    identity.set(artwork)
+                    mobile.set(target.path == ":mobile")
+                    root.set(rootProject.layout.projectDirectory)
+                }
                 if (variant.name == "productionRelease") {
                     providers.gradleProperty("playMobileCode").orNull?.let { value ->
                         val codes = PlayCodes(value.toInt())

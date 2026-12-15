@@ -52,7 +52,11 @@ class DesignAssetsTest {
             },
         )
         put("productionIcon", iconLock("system/assets/app-icon-prod-dark.png", productionSource, productionOutputs))
-        put("nightlyIcon", iconLock("system/assets/app-icon-nightly-stars.png", iconSource, iconOutputs))
+        put("nightlyIcon", iconLock("system/assets/app-icon-nightly-starfield.png", iconSource, iconOutputs))
+        put("blueprintMark", DesignAssets.sha256(DesignAssets.whiteMark(wordmark)))
+        put("tvLayers", buildJsonObject {
+            DesignAssets.TV_LAYERS.keys.forEach { put(it, DesignAssets.sha256(it.encodeToByteArray())) }
+        })
         put("devIcon", iconLock("system/assets/app-icon-dev-blueprint.png", devSource, devOutputs))
         put("wordmark", vectorLock(WORDMARK_ASSET, WORDMARK_SVG, wordmark))
         put("monochromeIcon", vectorLock(MONOCHROME_ASSET, MONOCHROME_SVG, monochrome))
@@ -62,6 +66,8 @@ class DesignAssetsTest {
         write(DesignAssets.TOKENS_PATH, tokens)
         renderedIcons().forEach(::write)
         write(DesignAssets.WORDMARK_PATH, wordmark)
+        write(DesignAssets.BLUEPRINT_MARK, DesignAssets.whiteMark(wordmark))
+        DesignAssets.TV_LAYERS.forEach { (name, path) -> write(path, name.encodeToByteArray()) }
         write(DesignAssets.MONOCHROME_ICON_PATH, monochrome)
     }
 
@@ -105,7 +111,9 @@ class DesignAssetsTest {
         listOf(
             DesignAssets.TOKENS_PATH,
             iconPath("xhdpi"),
-            iconPath("xxhdpi", "tv/src/nightly/res"),
+            iconPath("xxhdpi", "tv/src/starfield/res"),
+            iconPath("xxhdpi", "tv/src/blueprint/res"),
+            DesignAssets.TV_LAYERS.getValue("nightly-saucer"),
             iconPath("hdpi", "core/design/src/main/res"),
             DesignAssets.WORDMARK_PATH,
         ).forEach(::assertDriftDetected)
@@ -116,7 +124,7 @@ class DesignAssetsTest {
         root.resolve(iconPath("mdpi")).delete()
         root.resolve(iconPath("xxxhdpi", "core/design/src/main/res")).delete()
 
-        val error = assertFails("missing mobile/src/nightly/res/drawable-mdpi/putio_icon.png") { check(lock()) }
+        val error = assertFails("missing mobile/src/starfield/res/drawable-mdpi/putio_icon.png") { check(lock()) }
         assertTrue(error.message, "missing core/design/src/main/res/drawable-xxxhdpi/putio_icon.png" in error.message!!)
     }
 
@@ -132,8 +140,8 @@ class DesignAssetsTest {
     fun driftedArtAndDevIconsAreRejected() {
         listOf(
             "mobile/src/main/res/drawable-xxhdpi/putio_launcher_art.png",
-            "mobile/src/debug/res/drawable-mdpi/putio_icon.png",
-            "mobile/src/debug/res/drawable-xxxhdpi/putio_launcher_art.png",
+            "mobile/src/blueprint/res/drawable-mdpi/putio_icon.png",
+            "mobile/src/blueprint/res/drawable-xxxhdpi/putio_launcher_art.png",
         ).forEach(::assertDriftDetected)
     }
 
@@ -199,7 +207,7 @@ class DesignAssetsTest {
 
     @Test
     fun syncRejectsUnlockedAssetsWithoutWriting() {
-        val rendered = renderedIcons() + ("mobile/src/nightly/res/drawable-hdpi/putio_icon.png" to "resampled".toByteArray())
+        val rendered = renderedIcons() + ("mobile/src/starfield/res/drawable-hdpi/putio_icon.png" to "resampled".toByteArray())
         val paths = replaceOutputs("previous".toByteArray())
 
         var error = assertFails("unlocked design assets; nothing written") {
@@ -207,7 +215,7 @@ class DesignAssetsTest {
         }
         assertTrue(error.message, "dist/tokens.dtcg.json is ${DesignAssets.sha256("tampered".toByteArray())}" in error.message!!)
         assertTrue(error.message, "drawable-hdpi/putio_icon.png is" in error.message!!)
-        assertFalse(error.message, "app-icon-nightly-stars.png is" in error.message!!)
+        assertFalse(error.message, "app-icon-nightly-starfield.png is" in error.message!!)
         assertUnchanged(paths)
 
         error = assertFails("unlocked design assets; nothing written") {
@@ -215,7 +223,7 @@ class DesignAssetsTest {
         }
         assertTrue(
             error.message,
-            "app-icon-nightly-stars.png is ${DesignAssets.sha256("tampered art".toByteArray())}" in error.message!!,
+            "app-icon-nightly-starfield.png is ${DesignAssets.sha256("tampered art".toByteArray())}" in error.message!!,
         )
         assertUnchanged(paths)
     }
@@ -268,11 +276,11 @@ class DesignAssetsTest {
     private fun archiveFiles(tokens: ByteArray? = null, iconSource: ByteArray? = null): Map<String, ByteArray> = mapOf(
         "dist/tokens.dtcg.json" to (tokens ?: this.tokens),
         "system/assets/app-icon-prod-dark.png" to productionSource,
-        "system/assets/app-icon-nightly-stars.png" to (iconSource ?: this.iconSource),
+        "system/assets/app-icon-nightly-starfield.png" to (iconSource ?: this.iconSource),
         "system/assets/app-icon-dev-blueprint.png" to devSource,
         WORDMARK_ASSET to WORDMARK_SVG,
         MONOCHROME_ASSET to MONOCHROME_SVG,
-    )
+    ) + DesignAssets.TV_LAYERS.keys.associate { "system/assets/$it.png" to it.encodeToByteArray() }
 
     private fun sync(archive: Archive, rendered: Map<String, ByteArray>) {
         DesignAssets.sync(
@@ -340,7 +348,7 @@ class DesignAssetsTest {
         root.resolve(path).apply { parentFile.mkdirs() }.writeBytes(data)
     }
 
-    private fun iconPath(density: String, res: String = "mobile/src/nightly/res"): String =
+    private fun iconPath(density: String, res: String = "mobile/src/starfield/res"): String =
         "$res/drawable-$density/putio_icon.png"
 
     private val JsonElement.jsonObject: JsonObject get() = this as JsonObject

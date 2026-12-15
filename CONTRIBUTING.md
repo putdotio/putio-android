@@ -47,7 +47,7 @@ depends on it.
 ## Play version codes
 
 Local builds keep their version-derived codes. To check both production bundle
-manifests offline, run `./gradlew -PplayMobileCode=3000002 :mobile:syncPlayBundles`.
+manifests offline, run `./gradlew -PplayArtwork=charcoal -PplayMobileCode=3000002 :mobile:syncPlayBundles`.
 The [Internal workflow](.github/workflows/play-internal.yml) dry run also checks
 signing inputs, lint and profiles. Preview codes are never upload authority.
 

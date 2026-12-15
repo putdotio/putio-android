@@ -136,7 +136,7 @@ val playCode = providers.gradleProperty("playMobileCode").map(String::toInt)
 val playVersion = requireNotNull(android.defaultConfig.versionName)
 val playBundles = tasks.register<SyncPlayBundlesTask>("syncPlayBundles") {
     description = "Collect the mobile and TV production bundles for one Google Play release"
-    dependsOn("bundleProductionRelease", ":tv:bundleProductionRelease")
+    dependsOn("verifyProductionReleaseArtwork", ":tv:verifyProductionReleaseArtwork")
     mobileCode.set(playCode)
     versionName.set(playVersion)
     tvBundle.from(tvPlayBundleFiles)
