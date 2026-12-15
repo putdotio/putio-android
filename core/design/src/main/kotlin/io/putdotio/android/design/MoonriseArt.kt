@@ -21,7 +21,6 @@ internal data class NightSky(val stars: Bitmap, val moon: Bitmap, val saucer: Bi
 
 private fun clamp(v: Float) = v.coerceIn(0f, 1f)
 private fun out(v: Float) = (1 - clamp(v)).let { 1 - it * it * it }
-private fun smooth(v: Float) = clamp(v).let { it * it * (3 - 2 * it) }
 
 // The guide specifies the drawing in a 350-unit viewport and seconds, including the seeded offsets.
 @Suppress("MagicNumber")
@@ -37,6 +36,7 @@ internal class MoonriseArt(private val logo: Bitmap, private val sky: NightSky?,
     private val gold = 0xfffdce45.toInt()
     private val bounds = intArrayOf(0, 82, 162, 223, 255, 295, 376)
     private fun noise(i: Int) = (abs(sin(i * 937.47) * 9781.43) % 1).toFloat()
+    private fun smooth(v: Float) = clamp(v).let { it * it * (3 - 2 * it) }
 
     fun draw(canvas: Canvas, identity: MoonriseIdentity, millis: Long, w: Float, h: Float) {
         if (w <= 0 || h <= 0) return
