@@ -105,8 +105,11 @@ class PlayPromotionTest {
 
     @After fun stop() = server.stop(0)
 
-    private fun distribute(pair: Candidate = candidate, validate: () -> Unit = {}) {
-        store.change { it.reserve(pair.channel, owner) }
+    private fun distribute(pair: Candidate = candidate, pin: String = "", validate: () -> Unit = {}) {
+        store.change {
+            if (pair.channel == Channel.STARFIELD) Nightly.reserve(it, owner, it.baseline, pin)
+            else it.reserve(pair.channel, owner)
+        }
         val file = File.createTempFile("offline", ".aab")
         try {
             file.writeText("offline")
@@ -157,11 +160,12 @@ class PlayPromotionTest {
                 assertEquals(baseline, base)
                 listOf("core/design/src/main/res/drawable/putio_wordmark.xml")
             }) return
-            distribute(starfield)
+            distribute(starfield, pin = starfield.sha)
         }
         loseCommit = true
         val failure = assertThrows(GoogleJsonResponseException::class.java) { tick() }
         assertEquals(503, failure.statusCode)
+        assertEquals(starfield.sha, store.current().firstAttempt)
         assertEquals(baseline, store.current().baseline)
         tick()
         assertEquals(2, uploadCount)

@@ -19,8 +19,13 @@ abstract class PlayCodesTask : DefaultTask() {
         val channel = Channel.valueOf(artwork.get().uppercase())
         check(PlayCI(env("CI_TOKEN")).green(run.sha))
         val state = store.change {
-            if (channel == Channel.STARFIELD) check(it.baseline == env("PLAY_BASE"))
-            it.reserve(channel, run)
+            when (channel) {
+                Channel.CHARCOAL -> it.reserve(channel, run)
+                Channel.STARFIELD -> {
+                    check(Nightly.configured(run.sha))
+                    Nightly.reserve(it, run, env("PLAY_BASE"), System.getenv("PLAY_NIGHTLY_FIRST_SHA").orEmpty())
+                }
+            }
         }
         File(env("GITHUB_ENV")).appendText("PLAY_MOBILE_CODE=${checkNotNull(state.pending).codes.mobile}\n")
     }

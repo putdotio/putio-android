@@ -90,17 +90,46 @@ unconfirmed push CI and paused distributions. A successful Starfield pair
 updates the same baseline as Charcoal. It never creates a candidate tag.
 
 Before activation, initialize the ledger and check the release environment,
-upload certificate, signing key, service account and delivery app. Configure
-`SLACK_BOT_TOKEN` as a repository secret and `SLACK_CHANNEL_ID` as a repository
-variable. Verify the shared beta-notes action can use main's workload identity.
-Only the owner enables or disables delivery:
+upload certificate, signing key, service account and delivery app. Verify this
+repository has access to the shared `SLACK_BOT_TOKEN` organization secret
+(selected repositories). Check the `SLACK_CHANNEL_ID` variable and confirm
+the shared beta-notes action can use main's workload identity.
+
+Only the owner arms the first scheduled tick. Leave daily delivery unset or
+false. Review the full SHA of current main and the changes since the confirmed
+baseline. Pin that exact unshipped commit:
+
+```bash
+gh variable set PLAY_NIGHTLY_ENABLED --body false
+gh api repos/putdotio/putio-android/branches/main --jq .commit.sha
+gh variable set PLAY_NIGHTLY_FIRST_SHA --body "$REVIEWED_SHA"
+```
+
+The pin takes precedence over daily delivery. If main moves, the tick skips.
+All normal gates apply. Reservation consumes the pin in the ledger, even if
+the upload fails or is abandoned. Clear the variable after the tick and
+inspect the ledger before doing anything else:
+
+```bash
+gh variable delete PLAY_NIGHTLY_FIRST_SHA
+gh api 'repos/putdotio/putio-android/contents/play-codes?ref=play-state' -H 'Accept: application/vnd.github.raw+json'
+```
+
+Reconcile any interruption before arming another reviewed commit. Confirm
+both Starfield bundles on Internal and the new baseline before enabling daily
+delivery:
 
 ```bash
 gh variable set PLAY_NIGHTLY_ENABLED --body true
+```
+
+To stop delivery, clear any remaining pin and disable the daily schedule:
+
+```bash
 gh variable set PLAY_NIGHTLY_ENABLED --body false
 ```
 
-Disable first to roll back. Check any run already in progress. Inspect the
+Check any run already in progress. Inspect the
 ledger after interruption. A notification failure does not undo delivery.
 Never repeat an upload to resend an alert.
 

@@ -30,6 +30,7 @@ internal data class Distribution(
     val pending: Delivery? = null,
     val writer: String? = null,
     val last: Candidate? = null,
+    val firstAttempt: String? = null,
 ) {
     init {
         require(highest in 3_000_001..2_100_000_000)
@@ -39,6 +40,7 @@ internal data class Distribution(
         require(pending == null || pending.codes.tv == highest && writer == null)
         require(pending == null || last == null || pending.codes.mobile > last.codes.tv)
         require(pending?.channel != Channel.STARFIELD || candidate == null)
+        require(firstAttempt == null || firstAttempt.matches(Regex("[0-9a-f]{40}")))
     }
 
     val idle get() = pending == null && writer == null
@@ -97,6 +99,7 @@ internal data class Distribution(
     fun encode(): String = buildJsonObject {
         put("highest", highest)
         put("baseline", baseline)
+        firstAttempt?.let { put("firstAttempt", it) }
         last?.let { put("last", it.receipt) }
         candidate?.let { put("candidate", it.codes.tv) }
         writer?.let { put("writer", it) }
@@ -137,6 +140,7 @@ internal data class Distribution(
                 },
                 root["writer"]?.jsonPrimitive?.content,
                 last,
+                root["firstAttempt"]?.jsonPrimitive?.content,
             )
             check(state.encode() == value) { "Non-canonical distribution state" }
             return state

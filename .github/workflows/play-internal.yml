@@ -47,7 +47,7 @@ defaults:
 
 jobs:
   ref:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.PLAY_NIGHTLY_ENABLED == 'true' && inputs.base != '') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && inputs.base != '' && (vars.PLAY_NIGHTLY_FIRST_SHA == github.sha || (vars.PLAY_NIGHTLY_FIRST_SHA == '' && vars.PLAY_NIGHTLY_ENABLED == 'true'))) }}
     name: Validate ref
     uses: ./.github/workflows/delivery-ref.yml # zizmor: ignore[self-repository]
     permissions:
@@ -75,7 +75,7 @@ jobs:
         run: |
           state="$(gh api "repos/$GITHUB_REPOSITORY/contents/play-codes?ref=play-state" -H 'Accept: application/vnd.github.raw+json')"
           jq -e '.baseline | test("^[0-9a-f]{40}$")' <<< "$state" >/dev/null
-          if jq -e --arg base "$BASE" '.baseline != $base or has("pending") or has("candidate") or has("writer")' <<< "$state" >/dev/null; then
+          if jq -e --arg base "$BASE" --arg head "$GITHUB_SHA" '.baseline != $base or .baseline == $head or .firstAttempt == $head or has("pending") or has("candidate") or has("writer")' <<< "$state" >/dev/null; then
             echo 'skip=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Require play/whats-new/${{ inputs.version }}/en-US.txt
@@ -149,10 +149,12 @@ jobs:
           retention-days: 1
 
   upload:
-    if: ${{ github.event_name == 'workflow_dispatch' || vars.PLAY_NIGHTLY_ENABLED == 'true' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.PLAY_NIGHTLY_FIRST_SHA == github.sha || (vars.PLAY_NIGHTLY_FIRST_SHA == '' && vars.PLAY_NIGHTLY_ENABLED == 'true') }}
     env:
       PLAY_ARTWORK: ${{ github.event_name == 'schedule' && 'starfield' || 'charcoal' }}
       PLAY_BASE: ${{ inputs.base }}
+      PLAY_NIGHTLY_ENABLED: ${{ vars.PLAY_NIGHTLY_ENABLED }}
+      PLAY_NIGHTLY_FIRST_SHA: ${{ vars.PLAY_NIGHTLY_FIRST_SHA }}
     name: Upload to the internal track
     needs: [ref, generate-profiles]
     runs-on: ubuntu-26.04

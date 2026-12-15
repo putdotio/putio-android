@@ -9,6 +9,29 @@ class NightlyTest {
     private val head = "b".repeat(40)
     private val state = Distribution(4000000, base)
 
+    @Test fun aFirstTickPinsOneUnshippedMainCommitAndCannotBeRetriedAfterAbandonment() {
+        val run = PlayAttempt("1-1", head, "3.0.0")
+        for (daily in listOf("", "false")) {
+            assertFalse(Nightly.armed(head, daily, ""))
+            assertTrue(Nightly.armed(head, daily, head))
+            assertFalse(Nightly.armed(head, daily, head.take(7)))
+        }
+        assertFalse(Nightly.armed(head, "true", base))
+        assertTrue(Nightly.armed(head, "true", ""))
+        assertThrows(IllegalStateException::class.java) { Nightly.reserve(state, run, base, base) }
+        assertThrows(IllegalStateException::class.java) { Nightly.reserve(state.copy(baseline = head), run, head, head) }
+        val reserved = Nightly.reserve(state, run, base, head)
+        val abandoned = Distribution.decode(reserved.encode()).abandon(4000002)
+        assertEquals(base, abandoned.baseline)
+        assertFalse(Nightly.eligible(abandoned, head) { error("Already attempted") })
+        for (pin in listOf("", head)) {
+            assertThrows(IllegalStateException::class.java) { Nightly.reserve(abandoned, run, base, pin) }
+        }
+        val newer = "c".repeat(40)
+        assertTrue(Nightly.eligible(abandoned, newer) { listOf("settings.gradle.kts") })
+        assertFalse(Nightly.armed(newer, "false", head))
+    }
+
     @Test fun comparesTheConfirmedRangeAndIncludesUnknownChanges() {
         val skipped = listOf(
             "docs/architecture.md", "DESIGN.md", "README.md", ".github/workflows/ci.yml",

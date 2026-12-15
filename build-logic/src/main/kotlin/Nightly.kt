@@ -10,6 +10,20 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
 
 internal object Nightly {
+    fun armed(head: String, daily: String, first: String): Boolean =
+        head.matches(Regex("[0-9a-f]{40}")) && if (first.isEmpty()) daily == "true" else first == head
+
+    fun configured(head: String) = armed(
+        head, System.getenv("PLAY_NIGHTLY_ENABLED").orEmpty(), System.getenv("PLAY_NIGHTLY_FIRST_SHA").orEmpty(),
+    )
+
+    fun reserve(state: Distribution, run: PlayAttempt, base: String, first: String): Distribution {
+        check(state.baseline == base && base != run.sha && state.firstAttempt != run.sha)
+        check(first.isEmpty() || first == run.sha)
+        val next = state.reserve(Channel.STARFIELD, run)
+        return if (first.isEmpty()) next else next.copy(firstAttempt = first)
+    }
+
     private val testTree = Regex("""(?:^|/)src/(?:testFixtures|(?:test|androidTest)(?:Production|Nightly)?(?:Debug|Release)?)/""")
     private val scriptTest = Regex("""scripts/test[-_][^/]+\.(?:sh|py)""")
     private val docs = Regex("""(?:^|/)(?:README|AGENTS|CLAUDE|DESIGN|CONTRIBUTING|SECURITY|CODE_OF_CONDUCT)\.md$""")
@@ -24,7 +38,7 @@ internal object Nightly {
     }
 
     fun eligible(state: Distribution, head: String, changes: (String) -> List<String>): Boolean {
-        if (!state.nightlyAllowed || state.baseline == head) return false
+        if (!state.nightlyAllowed || state.baseline == head || state.firstAttempt == head) return false
         return changes(state.baseline).any(::relevant)
     }
 
@@ -44,6 +58,7 @@ abstract class PlanNightlyTask @Inject constructor(private val exec: ExecOperati
     @TaskAction
     fun plan() {
         val head = env("GITHUB_SHA")
+        if (!Nightly.configured(head)) return
         val token = env("GH_TOKEN")
         if (!PlayCI(token).green(head)) return
         val state = DistributionStore(GitHubPlayLedger(token)).current()

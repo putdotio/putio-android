@@ -92,7 +92,10 @@ abstract class PlayUploadTask : DefaultTask() {
         val ci = PlayCI(env("CI_TOKEN"))
         val store = DistributionStore(GitHubPlayLedger(env("GH_TOKEN")))
         val state = store.current()
-        if (channel == Channel.STARFIELD) check(state.baseline == env("PLAY_BASE") && state.candidate == null)
+        if (channel == Channel.STARFIELD) {
+            check(Nightly.configured(run.sha) && state.baseline == env("PLAY_BASE") && state.candidate == null)
+            if (!System.getenv("PLAY_NIGHTLY_FIRST_SHA").isNullOrEmpty()) check(state.firstAttempt == run.sha)
+        }
         val pending = checkNotNull(state.pending)
         check(pending.attempt == run && pending.codes == codes && pending.channel == channel && pending.progress == Progress.RESERVED)
         PlayDelivery(publisher(), store).upload(
