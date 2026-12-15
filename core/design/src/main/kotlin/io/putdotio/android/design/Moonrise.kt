@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -103,15 +103,15 @@ public fun Moonrise(identity: MoonriseIdentity, message: String, television: Boo
 
 @Composable
 internal fun rememberMoonriseArt(identity: MoonriseIdentity, format: MoonriseFormat): MoonriseArt {
-    val context = LocalContext.current
-    return remember(context, identity, format) {
-        val logo = requireNotNull(context.getDrawable(R.drawable.putio_wordmark)).mutate()
+    val resources = LocalResources.current
+    return remember(resources, LocalConfiguration.current, identity, format) {
+        val logo = resources.getDrawable(R.drawable.putio_wordmark, null).mutate()
         if (identity == MoonriseIdentity.BLUEPRINT) logo.setTint(android.graphics.Color.WHITE)
         val sky = if (identity == MoonriseIdentity.STARFIELD) {
             NightSky(
-                BitmapFactory.decodeResource(context.resources, R.drawable.nightly_starfield),
-                BitmapFactory.decodeResource(context.resources, R.drawable.nightly_fullmoon),
-                BitmapFactory.decodeResource(context.resources, R.drawable.nightly_saucer),
+                BitmapFactory.decodeResource(resources, R.drawable.nightly_starfield),
+                BitmapFactory.decodeResource(resources, R.drawable.nightly_fullmoon),
+                BitmapFactory.decodeResource(resources, R.drawable.nightly_saucer),
             )
         } else null
         MoonriseArt(logo.toBitmap(1128, 336), sky, format)

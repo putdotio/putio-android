@@ -1,3 +1,4 @@
-<resources>
-    <color name="moonrise_background">#1978E6</color>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The shared design theme reads this app override. -->
+    <color name="moonrise_background" tools:ignore="UnusedResources">#1978E6</color>
 </resources>

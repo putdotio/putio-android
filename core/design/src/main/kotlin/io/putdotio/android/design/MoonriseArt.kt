@@ -11,6 +11,8 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import androidx.compose.ui.geometry.Offset
+import androidx.core.graphics.withSave
+import androidx.core.graphics.withScale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -42,15 +44,14 @@ internal class MoonriseArt(private val logo: Bitmap, private val sky: NightSky?,
         if (w <= 0 || h <= 0) return
         t = millis / 1000f
         viewportHeight = h * 350f / w
-        val saved = canvas.save()
-        canvas.scale(w / 350f, w / 350f)
-        paint.color = Color.WHITE
-        when (identity) {
-            MoonriseIdentity.CHARCOAL -> canvas.pixelDrop()
-            MoonriseIdentity.BLUEPRINT -> canvas.plot()
-            MoonriseIdentity.STARFIELD -> canvas.encounter(requireNotNull(sky))
+        canvas.withScale(w / 350f, w / 350f) {
+            paint.color = Color.WHITE
+            when (identity) {
+                MoonriseIdentity.CHARCOAL -> pixelDrop()
+                MoonriseIdentity.BLUEPRINT -> plot()
+                MoonriseIdentity.STARFIELD -> encounter(requireNotNull(sky))
+            }
         }
-        canvas.restoreToCount(saved)
     }
 
     private fun Canvas.part(left: Int, top: Int, w: Int, h: Int, offset: Offset = Offset.Zero) {
@@ -184,10 +185,10 @@ internal class MoonriseArt(private val logo: Bitmap, private val sky: NightSky?,
         paint.alpha = 43
         part(0, 0, 376, 112)
         paint.alpha = 255
-        val saved = save()
-        clipRect(x, y, x + format.mark * trace, y + 112 * scale)
-        part(0, 0, 376, 112)
-        restoreToCount(saved)
+        withSave {
+            clipRect(x, y, x + format.mark * trace, y + 112 * scale)
+            part(0, 0, 376, 112)
+        }
         if (t >= 1.38f) return
         val opacity = clamp((1.38f - t) * 3)
         val px = x + format.mark * trace
