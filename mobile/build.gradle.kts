@@ -134,6 +134,10 @@ val tvPlayBundleFiles = configurations.resolvable("tvPlayBundleFiles") {
 
 val playCode = providers.gradleProperty("playMobileCode").map(String::toInt)
 val playVersion = requireNotNull(android.defaultConfig.versionName)
+tasks.register<PlanNightlyTask>("planNightly") {
+    root.set(rootProject.layout.projectDirectory)
+    version.set(playVersion)
+}
 val playBundles = tasks.register<SyncPlayBundlesTask>("syncPlayBundles") {
     description = "Collect the mobile and TV production bundles for one Google Play release"
     dependsOn("verifyProductionReleaseArtwork", ":tv:verifyProductionReleaseArtwork")

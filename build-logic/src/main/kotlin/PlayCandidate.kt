@@ -72,7 +72,10 @@ abstract class PlayUploadTask : DefaultTask() {
     fun upload() {
         val channel = Channel.valueOf(artwork.get().uppercase())
         val run = attempt(version.get())
-        val notes = env("PLAY_NOTES").trim()
+        val notes = when (channel) {
+            Channel.STARFIELD -> Nightly.notes(System.getenv("PLAY_NOTES").orEmpty(), env("PLAY_BASE"), run.sha)
+            Channel.CHARCOAL -> env("PLAY_NOTES").trim()
+        }
         require(notes.length in 1..500)
         val certificate = requireNotNull(System.getenv("PLAY_UPLOAD_CERT_SHA256"))
         val files = bundles.get().asFile.listFiles().orEmpty().filter { it.extension == "aab" }
@@ -88,7 +91,9 @@ abstract class PlayUploadTask : DefaultTask() {
         )
         val ci = PlayCI(env("CI_TOKEN"))
         val store = DistributionStore(GitHubPlayLedger(env("GH_TOKEN")))
-        val pending = checkNotNull(store.current().pending)
+        val state = store.current()
+        if (channel == Channel.STARFIELD) check(state.baseline == env("PLAY_BASE") && state.candidate == null)
+        val pending = checkNotNull(state.pending)
         check(pending.attempt == run && pending.codes == codes && pending.channel == channel && pending.progress == Progress.RESERVED)
         PlayDelivery(publisher(), store).upload(
             run, candidate, files.single { it.name.startsWith("mobile-") }, files.single { it.name.startsWith("tv-") }, notes,

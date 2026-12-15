@@ -1,0 +1,94 @@
+name: Google Play Nightly
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+
+permissions: {}
+
+jobs:
+  eligibility:
+    if: ${{ github.repository == 'putdotio/putio-android' && vars.PLAY_NIGHTLY_ENABLED == 'true' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          validate-wrappers: true
+          cache-disabled: true
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./gradlew --no-daemon --no-configuration-cache :mobile:planNightly
+
+  notes:
+    needs: eligibility
+    if: ${{ needs.eligibility.outputs.base != '' }}
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    outputs:
+      text: ${{ steps.notes.outputs.notes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: notes
+        uses: putdotio/.github/.github/actions/beta-notes@c7b4bc5334a6065fc3d27658ddc2e0cd4fa14f99 # v3.1.0
+        with:
+          app: put.io for Android and Android TV
+          base: ${{ needs.eligibility.outputs.base }}
+          max-length: '500'
+          fallback: Bug fixes and improvements.
+
+  deliver:
+    needs: [eligibility, notes]
+    if: ${{ needs.eligibility.outputs.base != '' && vars.PLAY_NIGHTLY_ENABLED == 'true' }}
+    uses: ./.github/workflows/play-internal.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: read
+      contents: read
+    with:
+      expected_sha: ${{ github.sha }}
+      version: ${{ needs.eligibility.outputs.version }}
+      base: ${{ needs.eligibility.outputs.base }}
+      notes: ${{ needs.notes.outputs.text }}
+      dry_run: false
+
+  failure:
+    needs: [eligibility, notes, deliver]
+    if: ${{ failure() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' && vars.PLAY_NIGHTLY_ENABLED == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: putdotio/.github/.github/actions/slack@c7b4bc5334a6065fc3d27658ddc2e0cd4fa14f99 # v3.1.0
+        env:
+          STAGE: ${{ needs.eligibility.result == 'failure' && 'eligibility' || needs.notes.result == 'failure' && 'tester notes' || 'Internal delivery' }}
+        with:
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel-id: ${{ vars.SLACK_CHANNEL_ID }}
+          text: ${{ github.repository }} nightly failed during ${{ env.STAGE }}. Inspect the run and reconcile both bundles before retrying.
+          blocks: |
+            [
+              {"type":"header","text":{"type":"plain_text","text":"Android nightly failed"}},
+              {"type":"section","text":{"type":"plain_text","text":"Stage: ${{ env.STAGE }}\nInspect the run and reconcile both bundles before retrying."}}
+            ]

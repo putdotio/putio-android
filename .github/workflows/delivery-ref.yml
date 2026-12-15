@@ -39,6 +39,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           RUN_REF: ${{ github.ref }}
           RUN_SHA: ${{ github.sha }}
+          SCHEDULED: ${{ github.event_name == 'schedule' }}
         run: |
           if [ "$RUN_REF" != "refs/heads/main" ]; then
             echo "Delivery runs only from main, not $RUN_REF" >&2
@@ -57,6 +58,7 @@ jobs:
 
           head="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
           if [ "$head" != "$RUN_SHA" ]; then
+            if [ "$SCHEDULED" = true ]; then exit 0; fi
             echo "main moved to $head after this run started" >&2
             exit 1
           fi
@@ -65,6 +67,7 @@ jobs:
           if ! jq -e --arg sha "$RUN_SHA" '.workflow_runs[0] |
             .head_branch == "main" and .head_sha == $sha and .event == "push" and
             .status == "completed" and .conclusion == "success"' <<< "$runs" >/dev/null; then
+            if [ "$SCHEDULED" = true ]; then exit 0; fi
             echo "CI has not passed on $RUN_SHA; wait for its push run or rerun it" >&2
             exit 1
           fi

@@ -2,6 +2,23 @@ name: Google Play Internal
 run-name: Play internal ${{ inputs.version }} from ${{ inputs.expected_sha }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 on:
+  workflow_call:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+      base:
+        required: true
+        type: string
+      notes:
+        required: false
+        type: string
+      dry_run:
+        required: true
+        type: boolean
   workflow_dispatch:
     inputs:
       expected_sha:
@@ -30,6 +47,7 @@ defaults:
 
 jobs:
   ref:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.PLAY_NIGHTLY_ENABLED == 'true' && inputs.base != '') }}
     name: Validate ref
     uses: ./.github/workflows/delivery-ref.yml # zizmor: ignore[self-repository]
     permissions:
@@ -40,14 +58,28 @@ jobs:
       version: ${{ inputs.version }}
 
   notes:
-    name: Require the What's new file
+    if: ${{ needs.ref.outputs.sha != '' }}
+    name: Check tester notes source
     needs: ref
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read
     steps:
+      - name: Recheck the scheduled range after acquiring the writer
+        if: ${{ github.event_name == 'schedule' }}
+        id: range
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ inputs.base }}
+        run: |
+          state="$(gh api "repos/$GITHUB_REPOSITORY/contents/play-codes?ref=play-state" -H 'Accept: application/vnd.github.raw+json')"
+          jq -e '.baseline | test("^[0-9a-f]{40}$")' <<< "$state" >/dev/null
+          if jq -e --arg base "$BASE" '.baseline != $base or has("pending") or has("candidate") or has("writer")' <<< "$state" >/dev/null; then
+            echo 'skip=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Require play/whats-new/${{ inputs.version }}/en-US.txt
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ needs.ref.outputs.sha }}
@@ -58,8 +90,11 @@ jobs:
             echo "$path is missing at $SHA; add it on main first" >&2
             exit 1
           fi
+    outputs:
+      skip: ${{ steps.range.outputs.skip }}
 
   generate-profiles:
+    if: ${{ needs.notes.outputs.skip != 'true' }}
     name: Generate baseline profiles
     needs: [ref, notes]
     runs-on: ubuntu-26.04
@@ -114,6 +149,10 @@ jobs:
           retention-days: 1
 
   upload:
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.PLAY_NIGHTLY_ENABLED == 'true' }}
+    env:
+      PLAY_ARTWORK: ${{ github.event_name == 'schedule' && 'starfield' || 'charcoal' }}
+      PLAY_BASE: ${{ inputs.base }}
     name: Upload to the internal track
     needs: [ref, generate-profiles]
     runs-on: ubuntu-26.04
@@ -159,7 +198,7 @@ jobs:
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
           CI_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
-        run: ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" -PplayArtwork=charcoal :mobile:reservePlayCodes
+        run: ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" -PplayArtwork="$PLAY_ARTWORK" :mobile:reservePlayCodes
       - name: Write the upload key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -183,6 +222,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
+          PLAY_NOTES: ${{ inputs.notes }}
           CI_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -201,7 +241,9 @@ jobs:
               exit 1
             fi
           done
-          PLAY_NOTES="$(cat "play/whats-new/$VERSION/en-US.txt")"
+          if [ "$PLAY_ARTWORK" = charcoal ]; then
+            PLAY_NOTES="$(cat "play/whats-new/$VERSION/en-US.txt")"
+          fi
           export PLAY_NOTES
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
-            -PplayArtwork=charcoal -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:uploadPlayPair
+            -PplayArtwork="$PLAY_ARTWORK" -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:uploadPlayPair

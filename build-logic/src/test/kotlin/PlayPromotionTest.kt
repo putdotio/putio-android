@@ -149,6 +149,30 @@ class PlayPromotionTest {
         assertEquals(1, calls.count { it == "POST /edit1:commit" })
     }
 
+    @Test fun replayingAFailedRunBeforeAndAfterRecoveryNeverResendsTheNightly() {
+        val starfield = candidate.copy(channel = Channel.STARFIELD)
+        val baseline = state.baseline
+        fun tick() {
+            if (!Nightly.eligible(store.current(), starfield.sha) { base ->
+                assertEquals(baseline, base)
+                listOf("core/design/src/main/res/drawable/putio_wordmark.xml")
+            }) return
+            distribute(starfield)
+        }
+        loseCommit = true
+        val failure = assertThrows(GoogleJsonResponseException::class.java) { tick() }
+        assertEquals(503, failure.statusCode)
+        assertEquals(baseline, store.current().baseline)
+        tick()
+        assertEquals(2, uploadCount)
+        delivery.confirm(starfield)
+        assertEquals(starfield.sha, store.current().baseline)
+        tick()
+        assertEquals(2, uploadCount)
+        assertEquals(1, calls.count { it == "POST /edit1:commit" })
+        assertTrue(tags.isEmpty())
+    }
+
     @Test fun partialUploadPausesUntilReconciled() {
         failUpload = 2
         val before = state.baseline

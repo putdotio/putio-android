@@ -1,0 +1,65 @@
+import java.io.ByteArrayOutputStream
+import java.io.File
+import javax.inject.Inject
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
+
+internal object Nightly {
+    private val testTree = Regex("""(?:^|/)src/(?:testFixtures|(?:test|androidTest)(?:Production|Nightly)?(?:Debug|Release)?)/""")
+    private val scriptTest = Regex("""scripts/test[-_][^/]+\.(?:sh|py)""")
+    private val docs = Regex("""(?:^|/)(?:README|AGENTS|CLAUDE|DESIGN|CONTRIBUTING|SECURITY|CODE_OF_CONDUCT)\.md$""")
+
+    fun relevant(path: String): Boolean = when {
+        path.startsWith("docs/") || path.startsWith(".agents/") -> false
+        path.startsWith(".github/workflows/") || path.startsWith(".github/ISSUE_TEMPLATE/") -> false
+        path in setOf(".github/actionlint.yaml", ".github/zizmor.yml", ".github/dependabot.yml", ".github/pull_request_template.md") -> false
+        docs.containsMatchIn(path) -> false
+        testTree.containsMatchIn(path) || scriptTest.matches(path) -> false
+        else -> true
+    }
+
+    fun eligible(state: Distribution, head: String, changes: (String) -> List<String>): Boolean {
+        if (!state.nightlyAllowed || state.baseline == head) return false
+        return changes(state.baseline).any(::relevant)
+    }
+
+    fun notes(raw: String, base: String, head: String): String {
+        val fallback = "Updates since ${base.take(7)} through ${head.take(7)}."
+        val text = raw.trim()
+        if (text.length !in 1..500 || text.any { it.isISOControl() && it != '\n' }) return fallback
+        val risky = Regex("""https?://|@|[/\\]|(?:secret|password|token|credential|api.key)|\S{40}""", RegexOption.IGNORE_CASE)
+        return if (risky.containsMatchIn(text)) fallback else text
+    }
+}
+
+abstract class PlanNightlyTask @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
+    @get:Internal abstract val root: DirectoryProperty
+    @get:Input abstract val version: Property<String>
+
+    @TaskAction
+    fun plan() {
+        val head = env("GITHUB_SHA")
+        val token = env("GH_TOKEN")
+        if (!PlayCI(token).green(head)) return
+        val state = DistributionStore(GitHubPlayLedger(token)).current()
+        fun git(vararg args: String): String {
+            val bytes = ByteArrayOutputStream()
+            exec.exec {
+                workingDir = root.get().asFile
+                commandLine("git", *args)
+                standardOutput = bytes
+            }
+            return bytes.toString(Charsets.UTF_8)
+        }
+        val send = Nightly.eligible(state, head) { base ->
+            git("merge-base", "--is-ancestor", base, head)
+            git("diff", "--no-renames", "--name-only", "-z", base, head, "--").split('\u0000').filter(String::isNotEmpty)
+        }
+        if (send) File(env("GITHUB_OUTPUT")).appendText("base=${state.baseline}\nversion=${state.last?.version ?: version.get()}\n")
+    }
+}

@@ -82,6 +82,28 @@ the branch or restore an old revision. For a missing ledger recover its history
 first. Migrate `verified-through N` only after checking ledger history and the
 Play Console. Never initialize over a pending upload.
 
+## Scheduled Internal builds
+
+[Play Nightly](.github/workflows/play-nightly.yml) checks main at 03:00 UTC
+(06:00 Europe/Istanbul). It skips an unchanged range, docs, tests, CI,
+unconfirmed push CI and paused distributions. A successful Starfield pair
+updates the same baseline as Charcoal. It never creates a candidate tag.
+
+Before activation, initialize the ledger and check the release environment,
+upload certificate, signing key, service account and delivery app. Configure
+`SLACK_BOT_TOKEN` as a repository secret and `SLACK_CHANNEL_ID` as a repository
+variable. Verify the shared beta-notes action can use main's workload identity.
+Only the owner enables or disables delivery:
+
+```bash
+gh variable set PLAY_NIGHTLY_ENABLED --body true
+gh variable set PLAY_NIGHTLY_ENABLED --body false
+```
+
+Disable first to roll back. Check any run already in progress. Inspect the
+ledger after interruption. A notification failure does not undo delivery.
+Never repeat an upload to resend an alert.
+
 ## Recover Play delivery
 
 Run [Play Recovery](.github/workflows/play-recovery.yml) on main with `inspect`.
