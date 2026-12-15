@@ -446,6 +446,10 @@ shared axis within a tab, and the platform's own enter and exit for sheets,
 dialogs and menus. Predictive back previews every pop. Reduced motion turns
 transitions into fades and holds animations still.
 
+Use [Moonrise](https://design.put.io/preview/01-brand-app-icon.html#moonrise)
+only during initial session restoration. Match the launcher identity. Show
+the settled frame for reduced motion and stop as soon as restoration ends.
+
 ## Accessibility
 
 - Text follows the system font size up to a 1.3 font scale on mobile, as the

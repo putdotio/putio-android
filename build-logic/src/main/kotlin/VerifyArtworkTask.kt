@@ -82,7 +82,11 @@ private class BundleArtwork(private val zip: ZipFile) {
             for (name in listOf("tv_launcher_card", "tv_banner")) {
                 check(references(name) == listOf("tv_backdrop", "tv_mark"))
             }
-            val layers = DesignAssets.TV_LAYERS.values.filter { it.startsWith("$dir/") }
+            val layers = when (artwork) {
+                Artwork.CHARCOAL -> emptyList()
+                Artwork.BLUEPRINT -> listOf(DesignAssets.TV_LAYERS.getValue("blueprint-grid"))
+                Artwork.STARFIELD -> DesignAssets.TV_LAYERS.filterKeys { it.startsWith("nightly-") }.values
+            }
             layers.forEach { compare(root.resolve(it)) }
             check(references("tv_backdrop").toSet() == layers.map { File(it).nameWithoutExtension }.toSet())
             check(references("tv_mark") == if (artwork == Artwork.BLUEPRINT) emptyList() else listOf("putio_wordmark"))

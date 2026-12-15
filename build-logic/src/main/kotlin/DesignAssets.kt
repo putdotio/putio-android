@@ -43,9 +43,9 @@ object DesignAssets {
     const val BLUEPRINT_MARK = "tv/src/blueprint/res/drawable/tv_mark.xml"
     val TV_LAYERS = mapOf(
         "blueprint-grid" to "tv/src/blueprint/res/drawable-nodpi/blueprint_grid.png",
-        "nightly-starfield" to "tv/src/starfield/res/drawable-nodpi/nightly_starfield.png",
-        "nightly-fullmoon" to "tv/src/starfield/res/drawable-nodpi/nightly_fullmoon.png",
-        "nightly-saucer" to "tv/src/starfield/res/drawable-nodpi/nightly_saucer.png",
+        "nightly-starfield" to "core/design/src/main/res/drawable-nodpi/nightly_starfield.png",
+        "nightly-fullmoon" to "core/design/src/main/res/drawable-nodpi/nightly_fullmoon.png",
+        "nightly-saucer" to "core/design/src/main/res/drawable-nodpi/nightly_saucer.png",
     )
     val LAUNCHER_ICON_DENSITIES: Map<String, Int> =
         mapOf("mdpi" to 48, "hdpi" to 72, "xhdpi" to 96, "xxhdpi" to 144, "xxxhdpi" to 192)

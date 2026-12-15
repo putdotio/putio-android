@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Putio" parent="PutioBase">
+        <item name="android:windowSplashScreenBackground">@color/moonrise_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/moonrise_mark</item>
+    </style>
+</resources>

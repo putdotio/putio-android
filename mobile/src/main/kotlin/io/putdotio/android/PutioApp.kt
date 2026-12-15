@@ -21,6 +21,9 @@ import io.putdotio.android.account.mobileAccountSettingsViewModelFactory
 import io.putdotio.android.account.mobileAndroidAppConfigViewModelFactory
 import io.putdotio.android.auth.AuthTabOAuthBrowser
 import io.putdotio.android.auth.MobileAuthState
+import io.putdotio.android.auth.SessionValidationSource
+import io.putdotio.android.design.Moonrise
+import io.putdotio.android.design.MoonriseIdentity
 import io.putdotio.android.auth.MobileOAuthRuntime
 import io.putdotio.android.auth.MobileSignedOutReason
 import io.putdotio.android.auth.OAuthBrowserLaunchResult
@@ -123,10 +126,17 @@ private fun MobileAuthRoot(
     LaunchedEffect(authController) {
         authController.restoreSession()
     }
+    if (authState == MobileAuthState.Initializing || authState == MobileAuthState.RestoringSession ||
+        (authState as? MobileAuthState.ValidatingSession)?.source == SessionValidationSource.RESTORE
+    ) {
+        val label = if (authState is MobileAuthState.ValidatingSession) R.string.mobile_auth_validating else R.string.mobile_auth_restoring
+        Moonrise(MoonriseIdentity.valueOf(BuildConfig.ARTWORK), stringResource(label), television = false)
+        return
+    }
     when (val state = authState) {
         MobileAuthState.Initializing,
         MobileAuthState.RestoringSession,
-        -> MobileLoadingState(stringResource(R.string.mobile_auth_restoring))
+        -> Unit
 
         is MobileAuthState.ValidatingSession ->
             MobileLoadingState(stringResource(R.string.mobile_auth_validating))

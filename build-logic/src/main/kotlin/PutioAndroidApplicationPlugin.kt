@@ -2,6 +2,7 @@ import com.android.build.api.artifact.ScopedArtifact
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.HostTestBuilder
 import com.android.build.api.variant.ScopedArtifacts
 import com.mikepenz.aboutlibraries.plugin.AboutLibrariesExtension
@@ -157,6 +158,7 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
                 if (artwork != Artwork.CHARCOAL) {
                     variant.sources.res?.addStaticSourceDirectory("src/${artwork.directory}/res")
                 }
+                checkNotNull(variant.buildConfigFields).put("ARTWORK", BuildConfigField("String", "\"${artwork.name}\"", null))
                 tasks.register<VerifyArtworkTask>("verify${variant.name.replaceFirstChar(Char::titlecase)}Artwork") {
                     dependsOn(":checkDesignAssets", "bundle${variant.name.replaceFirstChar(Char::titlecase)}")
                     bundle.set(variant.artifacts.get(SingleArtifact.BUNDLE))

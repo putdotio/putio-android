@@ -109,6 +109,9 @@ import io.putdotio.android.tv.TvStartupScreen
 import io.putdotio.android.tv.auth.TvAccount
 import io.putdotio.android.tv.auth.TvAuthRuntime
 import io.putdotio.android.tv.auth.TvAuthState
+import io.putdotio.android.tv.auth.TvSessionValidationSource
+import io.putdotio.android.design.Moonrise
+import io.putdotio.android.design.MoonriseIdentity
 import io.putdotio.android.tv.files.TvFilesDetailSources
 import io.putdotio.android.tv.files.TvFilesScreen
 import io.putdotio.android.tv.history.TvHistoryEditing
@@ -150,8 +153,15 @@ internal fun PutioApp(runtime: TvAuthRuntime, launchRequests: TvLaunchRequests) 
     }
 
     PutioTvTheme {
+        if (authState == TvAuthState.Initializing || authState == TvAuthState.RestoringSession ||
+            (authState as? TvAuthState.ValidatingSession)?.source == TvSessionValidationSource.RESTORE
+        ) {
+            Moonrise(MoonriseIdentity.valueOf(BuildConfig.ARTWORK), stringResource(R.string.tv_session_checking), television = true)
+            return@PutioTvTheme
+        }
         when (val state = authState) {
-            TvAuthState.Initializing, TvAuthState.RestoringSession, is TvAuthState.ValidatingSession ->
+            TvAuthState.Initializing, TvAuthState.RestoringSession -> Unit
+            is TvAuthState.ValidatingSession ->
                 TvStartupScreen(stringResource(R.string.tv_session_checking))
             TvAuthState.SigningOut -> TvStartupScreen(stringResource(R.string.tv_session_signing_out))
             is TvAuthState.ValidationUnavailable ->

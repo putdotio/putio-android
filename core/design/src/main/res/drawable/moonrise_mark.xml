@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="288dp" android:height="288dp" android:drawable="@android:color/transparent" />
+    <item android:width="178dp" android:height="53dp" android:gravity="center" android:drawable="@drawable/putio_wordmark" />
+</layer-list>
