@@ -74,6 +74,16 @@ internal fun PutioApp(
 }
 
 @Composable
+private fun MobileSessionProgress(source: SessionValidationSource?) {
+    val label = if (source == null) R.string.mobile_auth_restoring else R.string.mobile_auth_validating
+    if (source == null || source == SessionValidationSource.RESTORE) {
+        Moonrise(MoonriseIdentity.valueOf(BuildConfig.ARTWORK), stringResource(label), television = false)
+    } else {
+        MobileLoadingState(stringResource(label))
+    }
+}
+
+@Composable
 private fun MobileAuthRoot(
     transferDraft: MobileTransferDraft,
     runtime: MobileOAuthRuntime,
@@ -130,15 +140,7 @@ private fun MobileAuthRoot(
         MobileAuthState.Initializing,
         MobileAuthState.RestoringSession,
         is MobileAuthState.ValidatingSession,
-        -> {
-            val validation = state as? MobileAuthState.ValidatingSession
-            if (validation != null && validation.source != SessionValidationSource.RESTORE) {
-                MobileLoadingState(stringResource(R.string.mobile_auth_validating))
-            } else {
-                val label = if (validation == null) R.string.mobile_auth_restoring else R.string.mobile_auth_validating
-                Moonrise(MoonriseIdentity.valueOf(BuildConfig.ARTWORK), stringResource(label), television = false)
-            }
-        }
+        -> MobileSessionProgress((state as? MobileAuthState.ValidatingSession)?.source)
 
         MobileAuthState.SigningOut ->
             MobileLoadingState(stringResource(R.string.mobile_auth_signing_out))
