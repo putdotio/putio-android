@@ -74,7 +74,7 @@ cli_ok() {
     env -u PUTIO_CLI_TOKEN PUTIO_CLI_PROFILE=devs-auto putio whoami --fields info --output json 2>/dev/null |
     python3 -I -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["info"].get("username")=="devs-auto" else 1)' 2>/dev/null
 }
-check "cli: profile devs-auto is the devs-auto account" "cli: profile devs-auto is not the devs-auto account; run putio auth login --profile devs-auto" cli_ok
+check "cli: profile devs-auto is the devs-auto account" "cli: check the devs-auto test profile per SKILL.md; stop on an account mismatch" cli_ok
 
 pid="$(adb_ shell pidof "${package}")"
 if [[ -z "${pid}" ]]; then

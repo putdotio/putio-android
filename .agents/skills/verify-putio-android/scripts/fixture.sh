@@ -100,7 +100,7 @@ preflight() {
   command -v putio >/dev/null || die "putio CLI not on PATH"
   local status whoami account
   status="$(env -u PUTIO_CLI_TOKEN putio auth status --profile "${PROFILE}" --output json)" ||
-    die "putio auth status failed; run putio auth login --profile ${PROFILE}"
+    die "putio auth status failed; check the ${PROFILE} test profile per SKILL.md"
   python3 -I -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("authenticated") and d.get("profile")==sys.argv[1] and d.get("source")=="profile" and d.get("apiBaseUrl")==sys.argv[2] else 1)' \
     "${PROFILE}" "${API_BASE_URL}" <<<"${status}" || die "putio profile ${PROFILE} is not signed in to ${API_BASE_URL}"
   whoami="$(cli whoami --fields info --output json)" || die "putio whoami failed"
