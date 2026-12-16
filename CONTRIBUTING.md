@@ -44,7 +44,19 @@ depends on it.
 - **Baseline profiles:** to generate them locally, run
   `scripts/generate-baseline-profile.sh [mobile|tv] [<serial>]`.
 
-## Play version codes
+## Pull Requests
+
+Open pull requests against `main` using the
+[pull request template](.github/pull_request_template.md).
+
+Run the checks that [Build, Verify & Proof](AGENTS.md#build-verify--proof)
+lists for your change, and note any skipped or unavailable proof.
+
+## Google Play delivery
+
+Local [builds and checks](#build-and-verify) require no Play publishing access.
+
+### Play version codes
 
 Local builds keep their version-derived codes. To check both production bundle
 manifests offline, run `./gradlew -PplayArtwork=charcoal -PplayMobileCode=3000002 :mobile:syncPlayBundles`.
@@ -72,7 +84,7 @@ Only workflows in `play-delivery` may update `DELIVERY_STATE`. The variable
 API has no conditional writes. Never edit it during a run or restore an old
 value. Stop on missing or uncertain state and reconcile with Play first.
 
-## Slack notifications
+### Slack notifications
 
 The Internal workflow announces a nightly or candidate after Play confirms both
 bundles and the checkpoint advances. Recovery also announces a confirmed pair.
@@ -81,7 +93,7 @@ dry run, skip or cancellation never announces a public release. Check Slack
 before retrying a failed announcement. Never repeat a store operation to send
 a message.
 
-## Scheduled Internal builds
+### Scheduled Internal builds
 
 [Play Nightly](.github/workflows/play-nightly.yml) checks main at 03:00 UTC
 (06:00 Europe/Istanbul). It skips an unchanged range, docs, tests, CI,
@@ -135,7 +147,7 @@ Check any run already in progress. Inspect the
 checkpoint after interruption. A notification failure does not undo delivery.
 Never repeat an upload to resend an alert.
 
-## Recover Play delivery
+### Recover Play delivery
 
 Run [Play Recovery](.github/workflows/play-recovery.yml) on main with `inspect`.
 Stop the old writer. Compare the recorded attempt, both hashes, open edits and
@@ -154,7 +166,7 @@ the result. Leave ambiguous state paused.
 - `cancel-candidate` needs the active TV code. Use only after withdrawing the
   release. It resumes nightlies without rolling back the distribution baseline.
 
-## Promote a candidate
+### Promote a candidate
 
 The owner sets `PLAY_UPLOAD_CERT_SHA256` in the release environment to the
 lowercase hexadecimal SHA-256 fingerprint of the **upload** certificate, without
@@ -168,14 +180,3 @@ enter the version and exact TV code in [Play Release](.github/workflows/play-rel
 If the edit expires or another writer invalidates it, inspect production
 before starting a fresh run. For a staged production rollout, leave both fields
 blank and select `production` to increase the fraction, halt or resume.
-
-## Pull Requests
-
-Open pull requests against `main` using the
-[pull request template](.github/pull_request_template.md).
-[CI](.github/workflows/ci.yml) runs on every pull request and on `main`;
-Google Play uploads run from the `play-*.yml` workflows in
-[`.github/workflows/`](.github/workflows).
-
-Run the proof that [Build, Verify & Proof](AGENTS.md#build-verify--proof)
-lists for your change, and note any skipped or unavailable proof.
