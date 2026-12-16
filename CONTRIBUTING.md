@@ -82,6 +82,15 @@ the branch or restore an old revision. For a missing ledger recover its history
 first. Migrate `verified-through N` only after checking ledger history and the
 Play Console. Never initialize over a pending upload.
 
+## Slack notifications
+
+The Internal workflow announces a nightly or candidate after Play confirms both
+bundles and the ledger records them. Recovery also announces a confirmed pair.
+Only `confirm-release` announces publication. A promotion, staged rollout,
+dry run, skip or cancellation never announces a public release. Check Slack
+before retrying a failed announcement. Never repeat a store operation to send
+a message.
+
 ## Scheduled Internal builds
 
 [Play Nightly](.github/workflows/play-nightly.yml) checks main at 03:00 UTC

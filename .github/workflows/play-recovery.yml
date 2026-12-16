@@ -30,7 +30,9 @@ concurrency:
 
 jobs:
   recover:
-    if: ${{ github.ref == 'refs/heads/main' }}
+    if: ${{ github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' }}
+    outputs:
+      receipt: ${{ steps.delivery.outputs.receipt }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     environment: release
@@ -59,6 +61,7 @@ jobs:
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
       - name: Inspect or reconcile the recorded attempt
+        id: delivery
         env:
           PLAY_RECOVERY: ${{ inputs.operation }}
           EXPECTED_REVISION: ${{ inputs.revision }}
@@ -68,3 +71,20 @@ jobs:
           GH_TOKEN: ${{ steps.ledger.outputs.token || github.token }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ inputs.confirmed && startsWith(inputs.operation, 'confirm-') && secrets.PLAY_SERVICE_ACCOUNT_JSON || '' }}
         run: ./gradlew --no-daemon --no-configuration-cache :mobile:recoverPlayDelivery
+
+  announce:
+    needs: recover
+    if: ${{ needs.recover.outputs.receipt != '' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - uses: putdotio/.github/.github/actions/notify@d0e02b494f2aa68b1574d64fe36c51f6938f15d1 # v3.4.0
+        with:
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel-id: ${{ vars.SLACK_CHANNEL_ID }}
+          platform: Android
+          event: ${{ fromJSON(needs.recover.outputs.receipt).event }}
+          version: ${{ fromJSON(needs.recover.outputs.receipt).version }}
+          build: ${{ fromJSON(needs.recover.outputs.receipt).build }}
+          commit: ${{ fromJSON(needs.recover.outputs.receipt).sha }}

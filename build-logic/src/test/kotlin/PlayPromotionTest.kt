@@ -136,6 +136,26 @@ class PlayPromotionTest {
         assertEquals(candidate.sha, state.baseline)
     }
 
+    @Test fun testerNotificationsLinkTheConfirmedPairAndExcludeSigningDetails() {
+        val notes = "Playback\nreceipt=not-an-output"
+        for (channel in Channel.entries) {
+            val pair = candidate.copy(channel = channel)
+            val payload = pair.notification(notes = notes)
+            assertEquals(setOf("event", "version", "sha", "build", "notes"), payload.keys)
+            assertEquals(if (channel == Channel.STARFIELD) "nightly-ready" else "candidate-ready",
+                payload.getValue("event").jsonPrimitive.content)
+            assertEquals("4000001 / 4000002", payload.getValue("build").jsonPrimitive.content)
+            assertEquals(candidate.sha, payload.getValue("sha").jsonPrimitive.content)
+            assertFalse(payload.toString().contains('\n'))
+        }
+        val live = candidate.notification(live = true, notes = notes)
+        assertEquals("release-live", live.getValue("event").jsonPrimitive.content)
+        assertFalse(live.containsKey("notes"))
+        assertThrows(IllegalArgumentException::class.java) {
+            candidate.copy(channel = Channel.STARFIELD).notification(live = true)
+        }
+    }
+
     @Test fun interruptionsAfterTagCreationOnlyRepeatTrackVerification() {
         loseTag = true
         val before = state.baseline

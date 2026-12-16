@@ -20,6 +20,7 @@ abstract class PlayRecoveryTask : DefaultTask() {
                 check(state.pending?.progress == Progress.COMMITTING)
                 val pair = checkNotNull(state.pending?.receipt)
                 PlayDelivery(publisher(), store).confirm(pair)
+                pair.report()
                 return
             }
             "cancel-candidate" -> state.endCandidate(env("EXPECTED_TV_CODE").toInt())
@@ -40,5 +41,6 @@ abstract class PlayRecoveryTask : DefaultTask() {
             else -> error("Unknown recovery operation")
         }
         ledger.replace(current, next.encode())
+        if (operation == "confirm-release") checkNotNull(state.candidate).report(live = true)
     }
 }

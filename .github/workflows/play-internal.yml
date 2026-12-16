@@ -3,6 +3,10 @@ run-name: Play internal ${{ inputs.version }} from ${{ inputs.expected_sha }}${{
 
 on:
   workflow_call:
+    outputs:
+      receipt:
+        description: Newly confirmed Internal pair
+        value: ${{ jobs.upload.outputs.receipt }}
     inputs:
       expected_sha:
         required: true
@@ -149,6 +153,8 @@ jobs:
           retention-days: 1
 
   upload:
+    outputs:
+      receipt: ${{ steps.delivery.outputs.receipt }}
     if: ${{ github.event_name == 'workflow_dispatch' || vars.PLAY_NIGHTLY_FIRST_SHA == github.sha || (vars.PLAY_NIGHTLY_FIRST_SHA == '' && vars.PLAY_NIGHTLY_ENABLED == 'true') }}
     env:
       PLAY_ARTWORK: ${{ github.event_name == 'schedule' && 'starfield' || 'charcoal' }}
@@ -220,6 +226,7 @@ jobs:
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
             -PplayArtwork=charcoal -PplayMobileCode=3000002 :mobile:checkPlayBundles
       - name: Build, sign and upload
+        id: delivery
         if: ${{ !inputs.dry_run }}
         env:
           VERSION: ${{ inputs.version }}
@@ -249,3 +256,21 @@ jobs:
           export PLAY_NOTES
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
             -PplayArtwork="$PLAY_ARTWORK" -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:uploadPlayPair
+
+  announce:
+    needs: upload
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.upload.outputs.receipt != '' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - uses: putdotio/.github/.github/actions/notify@d0e02b494f2aa68b1574d64fe36c51f6938f15d1 # v3.4.0
+        with:
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel-id: ${{ vars.SLACK_CHANNEL_ID }}
+          platform: Android
+          event: candidate-ready
+          version: ${{ fromJSON(needs.upload.outputs.receipt).version }}
+          build: ${{ fromJSON(needs.upload.outputs.receipt).build }}
+          commit: ${{ fromJSON(needs.upload.outputs.receipt).sha }}
+          notes: ${{ fromJSON(needs.upload.outputs.receipt).notes }}

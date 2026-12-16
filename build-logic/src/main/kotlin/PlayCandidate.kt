@@ -2,6 +2,8 @@ import java.io.File
 import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.jar.JarFile
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
@@ -30,6 +32,24 @@ internal data class Candidate(
 
     val tag get() = "play-candidate/${codes.tv}"
     val receipt get() = "${channel.name.lowercase()} $sha $version ${codes.mobile} $mobileHash ${codes.tv} $tvHash $certificate"
+
+    fun notification(live: Boolean = false, notes: String? = null) = buildJsonObject {
+        require(!live || channel == Channel.CHARCOAL)
+        val event = when {
+            live -> "release-live"
+            channel == Channel.STARFIELD -> "nightly-ready"
+            else -> "candidate-ready"
+        }
+        put("event", event)
+        put("sha", sha)
+        put("version", version)
+        put("build", "${codes.mobile} / ${codes.tv}")
+        if (!live && notes != null) put("notes", notes)
+    }
+
+    fun report(live: Boolean = false, notes: String? = null) {
+        File(env("GITHUB_OUTPUT")).appendText("receipt=${notification(live, notes)}\n")
+    }
 
     companion object {
         fun parse(text: String, expected: Channel = Channel.CHARCOAL): Candidate {
@@ -101,5 +121,6 @@ abstract class PlayUploadTask : DefaultTask() {
         PlayDelivery(publisher(), store).upload(
             run, candidate, files.single { it.name.startsWith("mobile-") }, files.single { it.name.startsWith("tv-") }, notes,
         ) { check(ci.green(run.sha)) { "Main moved or push CI is no longer green" } }
+        candidate.report(notes = notes)
     }
 }

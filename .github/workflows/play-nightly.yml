@@ -75,6 +75,24 @@ jobs:
       notes: ${{ needs.notes.outputs.text }}
       dry_run: false
 
+  announce:
+    needs: deliver
+    if: ${{ needs.deliver.outputs.receipt != '' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - uses: putdotio/.github/.github/actions/notify@d0e02b494f2aa68b1574d64fe36c51f6938f15d1 # v3.4.0
+        with:
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel-id: ${{ vars.SLACK_CHANNEL_ID }}
+          platform: Android
+          event: nightly-ready
+          version: ${{ fromJSON(needs.deliver.outputs.receipt).version }}
+          build: ${{ fromJSON(needs.deliver.outputs.receipt).build }}
+          commit: ${{ fromJSON(needs.deliver.outputs.receipt).sha }}
+          notes: ${{ fromJSON(needs.deliver.outputs.receipt).notes }}
+
   failure:
     needs: [eligibility, notes, deliver]
     if: ${{ failure() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' && (vars.PLAY_NIGHTLY_FIRST_SHA == github.sha || (vars.PLAY_NIGHTLY_FIRST_SHA == '' && vars.PLAY_NIGHTLY_ENABLED == 'true')) }}
@@ -82,13 +100,11 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: putdotio/.github/.github/actions/slack@839af5a3db1e257a302c9fbcb58197ebf6e35fed # v3.2.0
+      - uses: putdotio/.github/.github/actions/notify@d0e02b494f2aa68b1574d64fe36c51f6938f15d1 # v3.4.0
         with:
           bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
           channel-id: ${{ vars.SLACK_CHANNEL_ID }}
-          title: 🔴 Android nightly failed
-          text: >-
-            ${{ needs.eligibility.result == 'failure' && 'The eligibility check failed.' ||
-            needs.notes.result == 'failure' && 'Could not generate tester notes.' ||
-            'Internal delivery failed; reconcile both Play bundles before retrying.' }}
-          status: ${{ needs.eligibility.outputs.version && format('Starfield · {0}', needs.eligibility.outputs.version) || 'Starfield' }}
+          platform: Android
+          event: failure
+          stage: ${{ needs.eligibility.result == 'failure' && 'eligibility' || needs.notes.result == 'failure' && 'notes' || 'distribution' }}
+          version: ${{ needs.eligibility.outputs.version }}
