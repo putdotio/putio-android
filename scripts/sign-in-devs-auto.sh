@@ -17,7 +17,7 @@ the app's normal Keystore-backed one, as after a browser sign-in.
 
 Prerequisites:
   - python3 on PATH
-  - putio CLI on PATH, signed in: putio auth login --profile devs-auto
+  - putio CLI on PATH with the devs-auto test profile (see .agents/skills/verify-putio-android/SKILL.md)
   - the device running, e.g. scripts/emulator.sh boot phone --headless
   - a debug build of this revision installed:
     ./gradlew :mobile:assembleProductionDebug
@@ -99,14 +99,14 @@ print("" if value is None else json.dumps(value) if isinstance(value, bool) else
 
 command -v python3 >/dev/null 2>&1 || die "python3 not on PATH; install Python 3"
 command -v putio >/dev/null 2>&1 ||
-  die "putio CLI not on PATH; install it (https://github.com/putdotio/putio-cli), then run: putio auth login --profile ${PROFILE}"
+  die "putio CLI not on PATH; install it (https://github.com/putdotio/putio-cli), then follow .agents/skills/verify-putio-android/SKILL.md"
 
 status="$(env -u PUTIO_CLI_TOKEN putio auth status --profile "${PROFILE}" --output json 2>/dev/null)" ||
-  die "putio auth status failed; run: putio auth login --profile ${PROFILE}"
+  die "putio auth status failed; follow .agents/skills/verify-putio-android/SKILL.md to import the test token"
 [[ "$(json_path authenticated <<<"${status}")" == "true" &&
   "$(json_path profile <<<"${status}")" == "${PROFILE}" &&
   "$(json_path source <<<"${status}")" == "profile" ]] ||
-  die "putio profile ${PROFILE} is not signed in; run: putio auth login --profile ${PROFILE}"
+  die "putio profile ${PROFILE} is not signed in; follow .agents/skills/verify-putio-android/SKILL.md to import the test token"
 [[ "$(json_path apiBaseUrl <<<"${status}")" == "${API_BASE_URL}" ]] ||
   die "putio profile ${PROFILE} must use ${API_BASE_URL}"
 

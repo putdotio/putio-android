@@ -263,7 +263,7 @@ run_case other-session "app-account=42"
 expect_failure "app is signed in as account 42"
 
 run_case cli-signed-out cli-signed-out
-expect_failure "putio auth login --profile devs-auto"
+expect_failure "SKILL.md to import the test token"
 [[ ! -e "${state}/adb-calls" ]] || fail "touched the device before the CLI check"
 
 run_case no-cli no-cli
