@@ -82,15 +82,13 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: putdotio/.github/.github/actions/slack@c7b4bc5334a6065fc3d27658ddc2e0cd4fa14f99 # v3.1.0
-        env:
-          STAGE: ${{ needs.eligibility.result == 'failure' && 'eligibility' || needs.notes.result == 'failure' && 'tester notes' || 'Internal delivery' }}
+      - uses: putdotio/.github/.github/actions/slack@839af5a3db1e257a302c9fbcb58197ebf6e35fed # v3.2.0
         with:
           bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
           channel-id: ${{ vars.SLACK_CHANNEL_ID }}
-          text: ${{ github.repository }} nightly failed during ${{ env.STAGE }}. Inspect the run and reconcile both bundles before retrying.
-          blocks: |
-            [
-              {"type":"header","text":{"type":"plain_text","text":"Android nightly failed"}},
-              {"type":"section","text":{"type":"plain_text","text":"Stage: ${{ env.STAGE }}\nInspect the run and reconcile both bundles before retrying."}}
-            ]
+          title: 🔴 Android nightly failed
+          text: >-
+            ${{ needs.eligibility.result == 'failure' && 'The eligibility check failed.' ||
+            needs.notes.result == 'failure' && 'Could not generate tester notes.' ||
+            'Internal delivery failed; reconcile both Play bundles before retrying.' }}
+          status: ${{ needs.eligibility.outputs.version && format('Starfield · {0}', needs.eligibility.outputs.version) || 'Starfield' }}
