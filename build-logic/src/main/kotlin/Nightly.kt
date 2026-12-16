@@ -61,7 +61,7 @@ abstract class PlanNightlyTask @Inject constructor(private val exec: ExecOperati
         if (!Nightly.configured(head)) return
         val token = env("GH_TOKEN")
         if (!PlayCI(token).green(head)) return
-        val state = DistributionStore(GitHubPlayLedger(token)).current()
+        val state = Distribution.decode(env("DELIVERY_STATE"))
         fun git(vararg args: String): String {
             val bytes = ByteArrayOutputStream()
             exec.exec {
@@ -75,6 +75,6 @@ abstract class PlanNightlyTask @Inject constructor(private val exec: ExecOperati
             git("merge-base", "--is-ancestor", base, head)
             git("diff", "--no-renames", "--name-only", "-z", base, head, "--").split('\u0000').filter(String::isNotEmpty)
         }
-        if (send) File(env("GITHUB_OUTPUT")).appendText("base=${state.baseline}\nversion=${state.last?.version ?: version.get()}\n")
+        if (send) File(env("GITHUB_OUTPUT")).appendText("base=${state.baseline}\nversion=${state.lastVersion ?: version.get()}\n")
     }
 }

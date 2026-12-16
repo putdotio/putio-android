@@ -9,7 +9,7 @@ on:
         default: inspect
         options: [inspect, confirm-delivery, abandon-upload, confirm-release, cancel-candidate, finish-inspection]
       revision:
-        description: Exact ledger revision from inspect
+        description: Exact checkpoint digest from inspect
         type: string
       tv_code:
         description: TV code of the pending upload or active candidate
@@ -52,14 +52,16 @@ jobs:
           cache-disabled: true
       - name: Mint a putio-ci token for recovery
         id: ledger
-        if: ${{ inputs.operation != 'inspect' && inputs.confirmed }}
+        if: ${{ inputs.operation == 'inspect' || inputs.confirmed }}
+        env:
+          INPUT_PERMISSION-ACTIONS-VARIABLES: ${{ inputs.operation == 'inspect' && 'read' || 'write' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
           private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
-          permission-contents: write
+          permission-contents: ${{ inputs.operation == 'confirm-delivery' && 'write' || 'read' }}
       - name: Inspect or reconcile the recorded attempt
         id: delivery
         env:
@@ -68,7 +70,7 @@ jobs:
           EXPECTED_TV_CODE: ${{ inputs.tv_code }}
           EXPECTED_RUN: ${{ inputs.run }}
           OWNER_CONFIRMED: ${{ inputs.confirmed }}
-          GH_TOKEN: ${{ steps.ledger.outputs.token || github.token }}
+          GH_TOKEN: ${{ steps.ledger.outputs.token }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ inputs.confirmed && startsWith(inputs.operation, 'confirm-') && secrets.PLAY_SERVICE_ACCOUNT_JSON || '' }}
         run: ./gradlew --no-daemon --no-configuration-cache :mobile:recoverPlayDelivery
 

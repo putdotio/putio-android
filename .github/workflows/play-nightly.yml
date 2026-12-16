@@ -33,6 +33,7 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
+          DELIVERY_STATE: ${{ vars.DELIVERY_STATE }}
           PLAY_NIGHTLY_ENABLED: ${{ vars.PLAY_NIGHTLY_ENABLED }}
           PLAY_NIGHTLY_FIRST_SHA: ${{ vars.PLAY_NIGHTLY_FIRST_SHA }}
         run: ./gradlew --no-daemon --no-configuration-cache :mobile:planNightly

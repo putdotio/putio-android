@@ -74,10 +74,10 @@ jobs:
         if: ${{ github.event_name == 'schedule' }}
         id: range
         env:
-          GH_TOKEN: ${{ github.token }}
+          DELIVERY_STATE: ${{ vars.DELIVERY_STATE }}
           BASE: ${{ inputs.base }}
         run: |
-          state="$(gh api "repos/$GITHUB_REPOSITORY/contents/play-codes?ref=play-state" -H 'Accept: application/vnd.github.raw+json')"
+          state="${DELIVERY_STATE:?Missing delivery checkpoint}"
           jq -e '.baseline | test("^[0-9a-f]{40}$")' <<< "$state" >/dev/null
           if jq -e --arg base "$BASE" --arg head "$GITHUB_SHA" '.baseline != $base or .baseline == $head or .firstAttempt == $head or has("pending") or has("candidate") or has("writer")' <<< "$state" >/dev/null; then
             echo 'skip=true' >> "$GITHUB_OUTPUT"
@@ -190,16 +190,18 @@ jobs:
       # Release bundles fail without every locked font.
       - name: Fetch brand fonts
         run: ./scripts/sync-brand-fonts.sh --no-daemon
-      - name: Mint a putio-ci token for the code ledger
+      - name: Mint a putio-ci token for reservations and candidate tags
         if: ${{ !inputs.dry_run }}
         id: ledger
+        env:
+          INPUT_PERMISSION-ACTIONS-VARIABLES: write
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
           private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
-          permission-contents: write
+          permission-contents: ${{ github.event_name == 'workflow_dispatch' && 'write' || 'read' }}
       - name: Reserve the next pair
         if: ${{ !inputs.dry_run }}
         env:

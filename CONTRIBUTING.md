@@ -55,37 +55,27 @@ Before the first real upload, the owner must stop other uploaders and verify the
 highest code ever uploaded for `io.put.putio` across all tracks and artifacts,
 including inactive builds and spent reservations. Verify the full main commit
 of the last confirmed distribution. Resolve older candidates before initializing.
-On the dedicated `play-state` branch, create `play-codes` with this single
-compact line, substituting the higher of the verified maximum and `3000001`
-for `N` and the confirmed commit for `SHA`:
-
-```text
-{"highest":N,"baseline":"SHA"}
-```
-
-For a first installation only, set `BASE` and `HIGHEST` to the verified values.
-From a current checkout:
+Use the upload job and Play Console together. A green run can be a dry run.
+Set `BASE` to the confirmed commit and `HIGHEST` to the higher of the verified
+maximum and `3000001`. Check that putio-ci has Variables read and write.
+Create the repository variable once from a current checkout:
 
 ```bash
-git merge-base --is-ancestor "$BASE" origin/main
-gh api --method POST repos/putdotio/putio-android/git/refs \
-  -f ref=refs/heads/play-state -f sha="$(git rev-parse origin/main)" --silent
+git merge-base --is-ancestor "$BASE" origin/main || exit 1
 state=$(jq -cn --argjson highest "$HIGHEST" --arg baseline "$BASE" \
   '{highest:$highest,baseline:$baseline}')
-gh api --method PUT repos/putdotio/putio-android/contents/play-codes \
-  -f branch=play-state -f message='chore(play): initialize verified distribution' \
-  -f content="$(printf '%s\n' "$state" | openssl base64 -A)" --silent
+gh api --method POST repos/putdotio/putio-android/actions/variables \
+  -f name=DELIVERY_STATE -f value="$state" --silent
 ```
 
-Stop on any error. Restrict writes to the owner and delivery app. Never reset
-the branch or restore an old revision. For a missing ledger recover its history
-first. Migrate `verified-through N` only after checking ledger history and the
-Play Console. Never initialize over a pending upload.
+Only workflows in `play-delivery` may update `DELIVERY_STATE`. The variable
+API has no conditional writes. Never edit it during a run or restore an old
+value. Stop on missing or uncertain state and reconcile with Play first.
 
 ## Slack notifications
 
 The Internal workflow announces a nightly or candidate after Play confirms both
-bundles and the ledger records them. Recovery also announces a confirmed pair.
+bundles and the checkpoint advances. Recovery also announces a confirmed pair.
 Only `confirm-release` announces publication. A promotion, staged rollout,
 dry run, skip or cancellation never announces a public release. Check Slack
 before retrying a failed announcement. Never repeat a store operation to send
@@ -98,7 +88,7 @@ a message.
 unconfirmed push CI and paused distributions. A successful Starfield pair
 updates the same baseline as Charcoal. It never creates a candidate tag.
 
-Before activation, initialize the ledger and check the release environment,
+Before activation, initialize the checkpoint and check the release environment,
 upload certificate, signing key, service account and delivery app. Verify this
 repository has access to the shared `SLACK_BOT_TOKEN` organization secret
 (selected repositories). Check the `SLACK_CHANNEL_ID` variable and confirm
@@ -115,13 +105,13 @@ gh variable set PLAY_NIGHTLY_FIRST_SHA --body "$REVIEWED_SHA"
 ```
 
 The pin takes precedence over daily delivery. If main moves, the tick skips.
-All normal gates apply. Reservation consumes the pin in the ledger, even if
+All normal gates apply. Reservation consumes the pin in the checkpoint, even if
 the upload fails or is abandoned. Clear the variable after the tick and
-inspect the ledger before doing anything else:
+inspect the checkpoint before doing anything else:
 
 ```bash
 gh variable delete PLAY_NIGHTLY_FIRST_SHA
-gh api 'repos/putdotio/putio-android/contents/play-codes?ref=play-state' -H 'Accept: application/vnd.github.raw+json'
+gh variable get DELIVERY_STATE
 ```
 
 Reconcile any interruption before arming another reviewed commit. Confirm
@@ -139,7 +129,7 @@ gh variable set PLAY_NIGHTLY_ENABLED --body false
 ```
 
 Check any run already in progress. Inspect the
-ledger after interruption. A notification failure does not undo delivery.
+checkpoint after interruption. A notification failure does not undo delivery.
 Never repeat an upload to resend an alert.
 
 ## Recover Play delivery

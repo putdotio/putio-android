@@ -72,10 +72,30 @@ jobs:
             exit 1
           fi
 
-          if [ -z "$VERSION" ]; then
-            gh api "repos/$GITHUB_REPOSITORY/contents/play-codes?ref=play-state" \
-              -H 'Accept: application/vnd.github.raw+json' |
-              jq -e '(.baseline | test("^[0-9a-f]{40}$")) and (.highest | type == "number")
-                and (has("writer") or has("pending") | not)' >/dev/null
-          fi
           echo "sha=$RUN_SHA" >> "$GITHUB_OUTPUT"
+
+  idle:
+    needs: validate
+    if: inputs.version == '' && needs.validate.outputs.sha != ''
+    runs-on: ubuntu-26.04
+    environment: release
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - id: checkpoint
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        env:
+          INPUT_PERMISSION-ACTIONS-VARIABLES: read
+        with:
+          client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: read
+      - name: Require an idle publisher
+        env:
+          GH_TOKEN: ${{ steps.checkpoint.outputs.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/variables/DELIVERY_STATE" |
+            jq -e '.value | fromjson | (.baseline | test("^[0-9a-f]{40}$")) and (.highest | type == "number")
+              and (has("writer") or has("pending") | not)' >/dev/null

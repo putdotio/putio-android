@@ -106,15 +106,17 @@ jobs:
         with:
           validate-wrappers: true
           cache-disabled: true
-      - name: Mint a putio-ci token for the ledger
+      - name: Mint a putio-ci token for the rollout checkpoint
         id: ledger
+        env:
+          INPUT_PERMISSION-ACTIONS-VARIABLES: write
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
           private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
-          permission-contents: write
+          permission-contents: read
       - name: Promote or change the rollout
         env:
           GH_TOKEN: ${{ steps.ledger.outputs.token }}

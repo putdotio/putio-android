@@ -1,6 +1,6 @@
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
-import java.util.Base64
+import kotlinx.serialization.json.JsonPrimitive
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.serialization.json.Json
@@ -46,35 +46,32 @@ class PlayCodesTest {
         assertEquals(2_100_000_000, start.copy(highest = 2099999998).reserve(Channel.CHARCOAL, attempt).highest)
     }
 
-    @Test fun contentsAdapterRequiresExistingStateAndMatchingBlobAndStopsOnLostAcknowledgement() {
+    @Test fun checkpointRequiresFreshStateAndStopsOnLostAcknowledgement() {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        val revision = "b".repeat(40)
         val status = AtomicInteger(404)
         val writes = AtomicInteger()
         val value = AtomicReference(start.encode())
-        server.createContext("/play-codes") { exchange ->
+        server.createContext("/actions/variables/DELIVERY_STATE") { exchange ->
             val response = if (exchange.requestMethod == "GET") {
-                check(exchange.requestURI.query == "ref=play-state")
-                val content = Base64.getEncoder().encodeToString("${value.get()}\n".encodeToByteArray())
-                """{"sha":"$revision","content":"$content"}"""
+                """{"name":"DELIVERY_STATE","value":${JsonPrimitive(value.get())}}"""
             } else {
-                check(exchange.requestMethod == "PUT")
+                check(exchange.requestMethod == "PATCH")
                 val body = Json.parseToJsonElement(exchange.requestBody.reader().readText()).jsonObject
-                check(body.getValue("sha").jsonPrimitive.content == revision)
-                check(body.getValue("branch").jsonPrimitive.content == "play-state")
+                check(body.keys == setOf("value"))
                 writes.incrementAndGet()
                 if (status.get() != 409) {
-                    value.set(Base64.getDecoder().decode(body.getValue("content").jsonPrimitive.content).decodeToString().trimEnd())
+                    value.set(body.getValue("value").jsonPrimitive.content)
                 }
                 "{}"
             }
             val code = if (exchange.requestMethod == "GET" && status.get() != 404) 200 else status.get()
-            exchange.sendResponseHeaders(code, response.length.toLong())
-            exchange.responseBody.use { it.write(response.encodeToByteArray()) }
+            exchange.sendResponseHeaders(code, if (code == 204) -1 else response.length.toLong())
+            exchange.responseBody.use { if (code != 204) it.write(response.encodeToByteArray()) }
         }
         server.start()
         try {
-            val store = DistributionStore(GitHubPlayLedger("fixture", "http://127.0.0.1:${server.address.port}/play-codes"))
+            val checkpoint = GitHubPlayLedger("fixture", "http://127.0.0.1:${server.address.port}/actions/variables/DELIVERY_STATE")
+            val store = DistributionStore(checkpoint)
             fun reserve() = store.change { it.reserve(Channel.CHARCOAL, attempt) }
             assertThrows(IllegalStateException::class.java) { reserve() }
             assertEquals(0, writes.get())
@@ -84,8 +81,11 @@ class PlayCodesTest {
             assertThrows(IllegalStateException::class.java) { reserve() }
             assertThrows(IllegalStateException::class.java) { reserve() }
             assertEquals(2, writes.get())
-            status.set(200)
+            status.set(204)
+            val stale = checkpoint.read()
             value.set(start.copy(highest = 4000002).encode())
+            assertThrows(IllegalStateException::class.java) { checkpoint.replace(stale, start.encode()) }
+            assertEquals(2, writes.get())
             reserve()
             assertEquals(4000004, store.current().highest)
         } finally {

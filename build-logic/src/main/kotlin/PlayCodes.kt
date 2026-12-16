@@ -3,7 +3,6 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
-import java.util.Base64
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -34,37 +33,33 @@ internal interface PlayLedger {
 
 internal class GitHubPlayLedger(
     private val token: String,
-    private val endpoint: String = "https://api.github.com/repos/putdotio/putio-android/contents/play-codes",
+    private val endpoint: String = "https://api.github.com/repos/putdotio/putio-android/actions/variables/DELIVERY_STATE",
 ) : PlayLedger {
     private val client = HttpClient.newHttpClient()
-    private val branch = "play-state"
 
     override fun read(): PlayLedger.Entry {
-        val file = Json.parseToJsonElement(send(request("$endpoint?ref=$branch").GET())).jsonObject
-        val revision = file.getValue("sha").jsonPrimitive.content
-        require(revision.matches(Regex("[0-9a-f]{40}")))
-        val content = Base64.getDecoder().decode(file.getValue("content").jsonPrimitive.content.replace("\n", ""))
-        return PlayLedger.Entry(revision, content.decodeToString().removeSuffix("\n"))
+        val variable = Json.parseToJsonElement(send(request().GET(), 200)).jsonObject
+        check(variable.getValue("name").jsonPrimitive.content == "DELIVERY_STATE")
+        val value = variable.getValue("value").jsonPrimitive.content
+        return PlayLedger.Entry(DesignAssets.sha256(value.encodeToByteArray()), value)
     }
 
     override fun replace(previous: PlayLedger.Entry, value: String) {
-        val body = buildJsonObject {
-            put("branch", branch)
-            put("message", "chore(play): update distribution state")
-            put("sha", previous.revision)
-            put("content", Base64.getEncoder().encodeToString("$value\n".encodeToByteArray()))
-        }
-        send(request(endpoint).header("Content-Type", "application/json").PUT(HttpRequest.BodyPublishers.ofString(body.toString())))
+        check(read() == previous) { "Delivery checkpoint changed" }
+        val body = buildJsonObject { put("value", value) }
+        send(request().header("Content-Type", "application/json")
+            .method("PATCH", HttpRequest.BodyPublishers.ofString(body.toString())), 204)
+        check(read().value == value) { "Unconfirmed checkpoint write" }
     }
 
-    private fun request(url: String) = HttpRequest.newBuilder(URI.create(url))
+    private fun request() = HttpRequest.newBuilder(URI.create(endpoint))
         .timeout(Duration.ofSeconds(30))
         .header("Authorization", "Bearer $token")
 
-    private fun send(request: HttpRequest.Builder): String {
+    private fun send(request: HttpRequest.Builder, expected: Int): String {
         val response = client.send(request.build(), HttpResponse.BodyHandlers.ofString())
-        check(response.statusCode() == 200) {
-            "Play ledger returned ${response.statusCode()}. Inspect play-state before retrying."
+        check(response.statusCode() == expected) {
+            "GitHub returned ${response.statusCode()}. Inspect DELIVERY_STATE before retrying."
         }
         return response.body()
     }
