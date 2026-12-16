@@ -13,9 +13,15 @@ on:
       SENTRY_AUTH_TOKEN: { required: true }
       SLACK_BOT_TOKEN: { required: false }
     outputs:
-      receipt:
-        description: Newly confirmed Internal pair
-        value: ${{ jobs.upload.outputs.receipt }}
+      confirmed:
+        description: Play verified the pair and the checkpoint advanced
+        value: ${{ jobs.upload.outputs.confirmed }}
+      build:
+        description: Confirmed mobile and TV codes
+        value: ${{ jobs.upload.outputs.build }}
+      notes:
+        description: Tester notes sent to Play
+        value: ${{ jobs.upload.outputs.notes }}
     inputs:
       expected_sha:
         required: true
@@ -166,7 +172,9 @@ jobs:
 
   upload:
     outputs:
-      receipt: ${{ steps.delivery.outputs.receipt }}
+      confirmed: ${{ steps.delivery.outputs.receipt != '' }}
+      build: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).build || '' }}
+      notes: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).notes || '' }}
     if: *authorized
     env:
       PLAY_ARTWORK: ${{ inputs.base && 'starfield' || 'charcoal' }}
@@ -283,7 +291,7 @@ jobs:
 
   announce:
     needs: upload
-    if: ${{ !inputs.base && !inputs.dry_run && needs.upload.outputs.receipt != '' }}
+    if: ${{ !inputs.base && !inputs.dry_run && needs.upload.outputs.confirmed == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 3
     permissions: {}
@@ -294,7 +302,7 @@ jobs:
           channel-id: ${{ vars.SLACK_CHANNEL_ID }}
           platform: Android
           event: candidate-ready
-          version: ${{ fromJSON(needs.upload.outputs.receipt).version }}
-          build: ${{ fromJSON(needs.upload.outputs.receipt).build }}
-          commit: ${{ fromJSON(needs.upload.outputs.receipt).sha }}
-          notes: ${{ fromJSON(needs.upload.outputs.receipt).notes }}
+          version: ${{ inputs.version }}
+          build: ${{ needs.upload.outputs.build }}
+          commit: ${{ inputs.expected_sha }}
+          notes: ${{ needs.upload.outputs.notes }}

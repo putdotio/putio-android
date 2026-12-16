@@ -89,8 +89,8 @@ jobs:
       dry_run: false
 
   announce:
-    needs: deliver
-    if: ${{ needs.deliver.outputs.receipt != '' }}
+    needs: [eligibility, deliver]
+    if: ${{ needs.deliver.outputs.confirmed == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 3
     permissions: {}
@@ -101,10 +101,10 @@ jobs:
           channel-id: ${{ vars.SLACK_CHANNEL_ID }}
           platform: Android
           event: nightly-ready
-          version: ${{ fromJSON(needs.deliver.outputs.receipt).version }}
-          build: ${{ fromJSON(needs.deliver.outputs.receipt).build }}
-          commit: ${{ fromJSON(needs.deliver.outputs.receipt).sha }}
-          notes: ${{ fromJSON(needs.deliver.outputs.receipt).notes }}
+          version: ${{ needs.eligibility.outputs.version }}
+          build: ${{ needs.deliver.outputs.build }}
+          commit: ${{ github.sha }}
+          notes: ${{ needs.deliver.outputs.notes }}
 
   failure:
     needs: [eligibility, notes, deliver]
