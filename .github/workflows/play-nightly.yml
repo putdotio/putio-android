@@ -66,6 +66,14 @@ jobs:
     needs: [eligibility, notes]
     if: ${{ needs.eligibility.outputs.base != '' && (vars.PLAY_NIGHTLY_FIRST_SHA == github.sha || (vars.PLAY_NIGHTLY_FIRST_SHA == '' && vars.PLAY_NIGHTLY_ENABLED == 'true')) }}
     uses: ./.github/workflows/play-internal.yml # zizmor: ignore[self-repository]
+    secrets:
+      PUTIO_CI_APP_PRIVATE_KEY: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     permissions:
       actions: read
       contents: read

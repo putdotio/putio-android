@@ -3,6 +3,15 @@ run-name: Play internal ${{ inputs.version }} from ${{ inputs.expected_sha }}${{
 
 on:
   workflow_call:
+    secrets:
+      PUTIO_CI_APP_PRIVATE_KEY: { required: true }
+      ANDROID_KEYSTORE_BASE64: { required: true }
+      ANDROID_KEYSTORE_PASSWORD: { required: true }
+      ANDROID_KEY_ALIAS: { required: true }
+      ANDROID_KEY_PASSWORD: { required: true }
+      PLAY_SERVICE_ACCOUNT_JSON: { required: true }
+      SENTRY_AUTH_TOKEN: { required: true }
+      SLACK_BOT_TOKEN: { required: false }
     outputs:
       receipt:
         description: Newly confirmed Internal pair
