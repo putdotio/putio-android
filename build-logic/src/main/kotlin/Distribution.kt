@@ -29,12 +29,10 @@ internal data class Distribution(
     val candidate: Candidate? = null,
     val pending: Delivery? = null,
     val writer: String? = null,
-    val lastVersion: String? = null,
     val firstAttempt: String? = null,
 ) {
     init {
         require(highest in 3_000_001..2_100_000_000)
-        require(lastVersion == null || lastVersion.matches(Regex("""[1-9]\d{0,3}\.(0|[1-9]\d?)\.(0|[1-9]\d{0,2})""")))
         require(baseline.matches(Regex("[0-9a-f]{40}")) && baseline != "0".repeat(40))
         require(candidate == null || candidate.channel == Channel.CHARCOAL && candidate.codes.tv <= highest && candidate.sha == baseline)
         require(pending == null || pending.codes.tv == highest && writer == null)
@@ -73,7 +71,7 @@ internal data class Distribution(
     fun distributed(pair: Candidate): Distribution {
         val intent = checkNotNull(pending)
         check(intent.receipt == pair && intent.progress == Progress.COMMITTING)
-        return copy(baseline = pair.sha, lastVersion = pair.version, pending = null, candidate = pair.takeIf { intent.channel == Channel.CHARCOAL })
+        return copy(baseline = pair.sha, pending = null, candidate = pair.takeIf { intent.channel == Channel.CHARCOAL })
     }
 
     fun acquire(run: String): Distribution {
@@ -100,7 +98,6 @@ internal data class Distribution(
         put("highest", highest)
         put("baseline", baseline)
         firstAttempt?.let { put("firstAttempt", it) }
-        lastVersion?.let { put("lastVersion", it) }
         candidate?.let { put("candidate", it.receipt) }
         writer?.let { put("writer", it) }
         pending?.let { intent ->
@@ -136,7 +133,6 @@ internal data class Distribution(
                     )
                 },
                 root["writer"]?.jsonPrimitive?.content,
-                root["lastVersion"]?.jsonPrimitive?.content,
                 root["firstAttempt"]?.jsonPrimitive?.content,
             )
             check(state.encode() == value) { "Non-canonical distribution state" }

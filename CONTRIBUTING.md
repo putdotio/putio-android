@@ -88,6 +88,9 @@ a message.
 unconfirmed push CI and paused distributions. A successful Starfield pair
 updates the same baseline as Charcoal. It never creates a candidate tag.
 
+Bump `putioVersionName` in [gradle.properties](gradle.properties) for mobile
+and TV. Nightlies use that commit's version and reserve fresh codes for both.
+
 Before activation, initialize the checkpoint and check the release environment,
 upload certificate, signing key, service account and delivery app. Verify this
 repository has access to the shared `SLACK_BOT_TOKEN` organization secret

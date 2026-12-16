@@ -75,6 +75,6 @@ abstract class PlanNightlyTask @Inject constructor(private val exec: ExecOperati
             git("merge-base", "--is-ancestor", base, head)
             git("diff", "--no-renames", "--name-only", "-z", base, head, "--").split('\u0000').filter(String::isNotEmpty)
         }
-        if (send) File(env("GITHUB_OUTPUT")).appendText("base=${state.baseline}\nversion=${state.lastVersion ?: version.get()}\n")
+        if (send) File(env("GITHUB_OUTPUT")).appendText("base=${state.baseline}\nversion=${version.get()}\n")
     }
 }

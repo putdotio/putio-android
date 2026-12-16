@@ -279,7 +279,7 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
     }
 
     private fun Project.putioVersionName(): String {
-        val value = providers.gradleProperty("putioVersionName").getOrElse("3.0.0").trim()
+        val value = providers.gradleProperty("putioVersionName").get().trim()
         require(VERSION_NAME.matches(value) && value.substringBefore('.').toInt() <= MAX_MAJOR) {
             "putioVersionName must look like 3.0.0, with major up to $MAX_MAJOR, minor up to 99 " +
                 "and patch up to 999, got '$value'"
