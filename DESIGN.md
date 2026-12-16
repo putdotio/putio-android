@@ -447,8 +447,9 @@ dialogs and menus. Predictive back previews every pop. Reduced motion turns
 transitions into fades and holds animations still.
 
 Use [Moonrise](https://design.put.io/preview/01-brand-app-icon.html#moonrise)
-only during initial session restoration. Match the launcher identity. Show
-the settled frame for reduced motion and stop as soon as restoration ends.
+once on cold launch. Match the launcher identity. Restore the session while
+the 2.3-second animation plays. Hold the settled frame for a longer restore.
+Skip the animation for reduced motion, warm resumes, links and errors.
 
 ## Accessibility
 

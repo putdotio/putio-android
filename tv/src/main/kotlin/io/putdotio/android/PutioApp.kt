@@ -109,9 +109,12 @@ import io.putdotio.android.tv.TvStartupScreen
 import io.putdotio.android.tv.auth.TvAccount
 import io.putdotio.android.tv.auth.TvAuthRuntime
 import io.putdotio.android.tv.auth.TvAuthState
+import io.putdotio.android.tv.auth.TvLinkPhase
 import io.putdotio.android.tv.auth.TvSessionValidationSource
 import io.putdotio.android.design.Moonrise
 import io.putdotio.android.design.MoonriseIdentity
+import io.putdotio.android.design.MoonrisePlayback
+import io.putdotio.android.design.rememberMoonrise
 import io.putdotio.android.tv.files.TvFilesDetailSources
 import io.putdotio.android.tv.files.TvFilesScreen
 import io.putdotio.android.tv.history.TvHistoryEditing
@@ -141,6 +144,19 @@ import io.putdotio.sdk.files.PutioFileType
 import kotlinx.coroutines.launch
 import io.putdotio.android.settings.putioFailure
 
+@Composable
+private fun rememberTvIntro(state: TvAuthState, requests: TvLaunchRequests): MoonrisePlayback? {
+    val request by requests.pending.collectAsStateWithLifecycle()
+    val restoring = state == TvAuthState.Initializing || state == TvAuthState.RestoringSession ||
+        (state as? TvAuthState.ValidatingSession)?.source == TvSessionValidationSource.RESTORE
+    val ready = when (state) {
+        is TvAuthState.SignedIn -> true
+        is TvAuthState.Linking -> !state.sessionExpired && state.phase !is TvLinkPhase.Stopped
+        else -> false
+    }
+    return rememberMoonrise(restoring, request != null || (!restoring && !ready))
+}
+
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 internal fun PutioApp(runtime: TvAuthRuntime, launchRequests: TvLaunchRequests) {
@@ -152,16 +168,18 @@ internal fun PutioApp(runtime: TvAuthRuntime, launchRequests: TvLaunchRequests) 
         authController.state.collect { if (it == TvAuthState.Initializing) authController.restoreSession() }
     }
 
+    val intro = rememberTvIntro(authState, launchRequests)
     PutioTvTheme {
+        if (intro != null) {
+            Moonrise(
+                MoonriseIdentity.valueOf(BuildConfig.ARTWORK), stringResource(R.string.tv_session_checking),
+                television = true, playback = intro,
+            )
+            return@PutioTvTheme
+        }
         when (val state = authState) {
-            TvAuthState.Initializing, TvAuthState.RestoringSession, is TvAuthState.ValidatingSession -> {
-                val message = stringResource(R.string.tv_session_checking)
-                if (state is TvAuthState.ValidatingSession && state.source != TvSessionValidationSource.RESTORE) {
-                    TvStartupScreen(message)
-                } else {
-                    Moonrise(MoonriseIdentity.valueOf(BuildConfig.ARTWORK), message, television = true)
-                }
-            }
+            TvAuthState.Initializing, TvAuthState.RestoringSession, is TvAuthState.ValidatingSession ->
+                TvStartupScreen(stringResource(R.string.tv_session_checking))
             TvAuthState.SigningOut -> TvStartupScreen(stringResource(R.string.tv_session_signing_out))
             is TvAuthState.ValidationUnavailable ->
                 TvOfflineScreen(onTryNow = { scope.launch { authController.retryValidation() } })

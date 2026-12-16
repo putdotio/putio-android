@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LongState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,9 +34,11 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.delay
 
-private const val END_MS = 3600L
+private const val END_MS = 2300L
 private const val STILL_MS = 3200L
 private const val SLOW_MS = 1500L
 
@@ -48,22 +52,41 @@ internal enum class MoonriseFormat(val mark: Float, val ship: Float) {
     TV(143f, 48f),
 }
 
+public class MoonrisePlayback internal constructor(internal val frame: LongState, public val restoring: Boolean)
+
 @Composable
-public fun Moonrise(identity: MoonriseIdentity, message: String, television: Boolean, modifier: Modifier = Modifier) {
-    val off = rememberAnimationsOff()
-    val start = rememberSaveable { SystemClock.elapsedRealtime() }
-    var still by rememberSaveable { mutableStateOf(off) }
+public fun rememberMoonrise(restoring: Boolean, interrupted: Boolean): MoonrisePlayback? {
     val frame = rememberSaveable { mutableLongStateOf(0L) }
-    var slow by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(off) {
-        if (off) still = true
-        if (!still && frame.longValue < END_MS) {
-            val origin = withFrameMillis { it } - frame.longValue
-            while (frame.longValue < END_MS) {
-                withFrameMillis { frame.longValue = (it - origin).coerceIn(0, END_MS) }
+    val finished by remember { derivedStateOf { frame.longValue >= END_MS } }
+    val skip = !finished && (interrupted || rememberAnimationsOff())
+    if (!finished) {
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { frame.longValue = STILL_MS }
+        LaunchedEffect(skip) {
+            if (skip) {
+                frame.longValue = STILL_MS
+            } else {
+                val origin = withFrameMillis { it } - frame.longValue
+                while (frame.longValue < END_MS) {
+                    withFrameMillis { frame.longValue = (it - origin).coerceIn(0, END_MS) }
+                }
             }
         }
     }
+    if ((finished || skip) && !restoring) return null
+    return remember(restoring) { MoonrisePlayback(frame, restoring) }
+}
+
+@Composable
+public fun Moonrise(
+    identity: MoonriseIdentity,
+    message: String,
+    television: Boolean,
+    playback: MoonrisePlayback,
+    modifier: Modifier = Modifier,
+) {
+    val start = rememberSaveable { SystemClock.elapsedRealtime() }
+    val restoring = playback.restoring
+    var slow by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(start) {
         delay((SLOW_MS - (SystemClock.elapsedRealtime() - start)).coerceAtLeast(0))
         slow = true
@@ -75,9 +98,11 @@ public fun Moonrise(identity: MoonriseIdentity, message: String, television: Boo
     }
     Box(
         modifier.fillMaxSize().background(background).clearAndSetSemantics {
-            contentDescription = message
-            progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
-            liveRegion = LiveRegionMode.Polite
+            if (restoring) {
+                contentDescription = message
+                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+                liveRegion = LiveRegionMode.Polite
+            }
         },
     ) {
         val format = when {
@@ -87,10 +112,10 @@ public fun Moonrise(identity: MoonriseIdentity, message: String, television: Boo
         }
         val art = rememberMoonriseArt(identity, format)
         Canvas(Modifier.fillMaxSize()) {
-            val time = if (still || off) STILL_MS else frame.longValue
+            val time = playback.frame.longValue
             drawIntoCanvas { art.draw(it.nativeCanvas, identity, time, size.width, size.height) }
         }
-        if (slow) {
+        if (slow && restoring) {
             Text(
                 message,
                 Modifier.align(Alignment.BottomCenter).padding(40.dp)

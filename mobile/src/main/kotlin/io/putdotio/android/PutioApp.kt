@@ -24,6 +24,8 @@ import io.putdotio.android.auth.MobileAuthState
 import io.putdotio.android.auth.SessionValidationSource
 import io.putdotio.android.design.Moonrise
 import io.putdotio.android.design.MoonriseIdentity
+import io.putdotio.android.design.MoonrisePlayback
+import io.putdotio.android.design.rememberMoonrise
 import io.putdotio.android.auth.MobileOAuthRuntime
 import io.putdotio.android.auth.MobileSignedOutReason
 import io.putdotio.android.auth.OAuthBrowserLaunchResult
@@ -74,13 +76,29 @@ internal fun PutioApp(
 }
 
 @Composable
-private fun MobileSessionProgress(source: SessionValidationSource?) {
-    val label = if (source == null) R.string.mobile_auth_restoring else R.string.mobile_auth_validating
-    if (source == null || source == SessionValidationSource.RESTORE) {
-        Moonrise(MoonriseIdentity.valueOf(BuildConfig.ARTWORK), stringResource(label), television = false)
+private fun rememberMobileIntro(
+    state: MobileAuthState,
+    links: MobileDeepLinkRequests,
+    playback: NowPlayingRequests,
+): MoonrisePlayback? {
+    val link by links.pending.collectAsStateWithLifecycle()
+    val player by playback.pending.collectAsStateWithLifecycle()
+    val restoring = state == MobileAuthState.Initializing || state == MobileAuthState.RestoringSession ||
+        (state as? MobileAuthState.ValidatingSession)?.source == SessionValidationSource.RESTORE
+    val ready = state is MobileAuthState.SignedIn || (state is MobileAuthState.SignedOut && state.reason == null)
+    return rememberMoonrise(restoring, link != null || player || (!restoring && !ready))
+}
+
+@Composable
+private fun MobileIntro(state: MobileAuthState, intro: MoonrisePlayback) {
+    val label = if (state is MobileAuthState.ValidatingSession) {
+        R.string.mobile_auth_validating
     } else {
-        MobileLoadingState(stringResource(label))
+        R.string.mobile_auth_restoring
     }
+    Moonrise(
+        MoonriseIdentity.valueOf(BuildConfig.ARTWORK), stringResource(label), television = false, playback = intro,
+    )
 }
 
 @Composable
@@ -136,11 +154,16 @@ private fun MobileAuthRoot(
     LaunchedEffect(authController) {
         authController.restoreSession()
     }
+    val intro = rememberMobileIntro(authState, deepLinkRequests, nowPlayingRequests)
+    if (intro != null) {
+        MobileIntro(authState, intro)
+        return
+    }
     when (val state = authState) {
         MobileAuthState.Initializing,
         MobileAuthState.RestoringSession,
         is MobileAuthState.ValidatingSession,
-        -> MobileSessionProgress((state as? MobileAuthState.ValidatingSession)?.source)
+        -> MobileLoadingState(stringResource(R.string.mobile_auth_validating))
 
         MobileAuthState.SigningOut ->
             MobileLoadingState(stringResource(R.string.mobile_auth_signing_out))
