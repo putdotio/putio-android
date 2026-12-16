@@ -11,13 +11,17 @@ class NightlyTest {
 
     @Test fun aFirstTickPinsOneUnshippedMainCommitAndCannotBeRetriedAfterAbandonment() {
         val run = PlayAttempt("1-1", head, "3.0.0")
-        for (daily in listOf("", "false")) {
-            assertFalse(Nightly.armed(head, daily, ""))
-            assertTrue(Nightly.armed(head, daily, head))
-            assertFalse(Nightly.armed(head, daily, head.take(7)))
+        for (event in listOf("schedule", "workflow_dispatch")) {
+            for (daily in listOf("", "false")) {
+                assertFalse(Nightly.armed(head, daily, "", event))
+                assertTrue(Nightly.armed(head, daily, head, event))
+                assertFalse(Nightly.armed(head, daily, head.take(7), event))
+            }
+            assertFalse(Nightly.armed(head, "true", head, event))
         }
-        assertFalse(Nightly.armed(head, "true", base))
-        assertTrue(Nightly.armed(head, "true", ""))
+        assertFalse(Nightly.armed(head, "false", head, "push"))
+        assertFalse(Nightly.armed(head, "true", "", "workflow_dispatch"))
+        assertTrue(Nightly.armed(head, "true", "", "schedule"))
         assertThrows(IllegalStateException::class.java) { Nightly.reserve(state, run, base, base) }
         assertThrows(IllegalStateException::class.java) { Nightly.reserve(state.copy(baseline = head), run, head, head) }
         val reserved = Nightly.reserve(state, run, base, head)
@@ -29,7 +33,7 @@ class NightlyTest {
         }
         val newer = "c".repeat(40)
         assertTrue(Nightly.eligible(abandoned, newer) { listOf("settings.gradle.kts") })
-        assertFalse(Nightly.armed(newer, "false", head))
+        assertFalse(Nightly.armed(newer, "false", head, "schedule"))
     }
 
     @Test fun comparesTheConfirmedRangeAndIncludesUnknownChanges() {

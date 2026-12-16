@@ -109,7 +109,7 @@ repository has access to the shared `SLACK_BOT_TOKEN` organization secret
 (selected repositories). Check the `SLACK_CHANNEL_ID` variable and confirm
 the shared beta-notes action can use main's workload identity.
 
-Only the owner arms the first scheduled tick. Leave daily delivery unset or
+Only the owner arms the first nightly. Leave daily delivery unset or
 false. Review the full SHA of current main and the changes since the confirmed
 baseline. Pin that exact unshipped commit:
 
@@ -119,9 +119,10 @@ gh api repos/putdotio/putio-android/branches/main --jq .commit.sha
 gh variable set PLAY_NIGHTLY_FIRST_SHA --body "$REVIEWED_SHA"
 ```
 
-The pin takes precedence over daily delivery. If main moves, the tick skips.
+Run `gh workflow run play-nightly.yml --ref main` or wait for the schedule.
+Both paths require the same pin while daily delivery is off. If main moves, the run skips.
 All normal gates apply. Reservation consumes the pin in the checkpoint, even if
-the upload fails or is abandoned. Clear the variable after the tick and
+the upload fails or is abandoned. Clear the variable after the run and
 inspect the checkpoint before doing anything else:
 
 ```bash

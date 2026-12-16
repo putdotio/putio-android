@@ -1,6 +1,7 @@
 name: Google Play Nightly
 
 on:
+  workflow_dispatch:
   schedule:
     - cron: '0 3 * * *'
 
@@ -8,7 +9,10 @@ permissions: {}
 
 jobs:
   eligibility:
-    if: ${{ github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' && (vars.PLAY_NIGHTLY_FIRST_SHA == github.sha || (vars.PLAY_NIGHTLY_FIRST_SHA == '' && vars.PLAY_NIGHTLY_ENABLED == 'true')) }}
+    if: >-
+      github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
+      ((vars.PLAY_NIGHTLY_FIRST_SHA == github.sha && vars.PLAY_NIGHTLY_ENABLED != 'true') ||
+      (github.event_name == 'schedule' && !vars.PLAY_NIGHTLY_FIRST_SHA && vars.PLAY_NIGHTLY_ENABLED == 'true'))
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -64,7 +68,7 @@ jobs:
 
   deliver:
     needs: [eligibility, notes]
-    if: ${{ needs.eligibility.outputs.base != '' && (vars.PLAY_NIGHTLY_FIRST_SHA == github.sha || (vars.PLAY_NIGHTLY_FIRST_SHA == '' && vars.PLAY_NIGHTLY_ENABLED == 'true')) }}
+    if: ${{ needs.eligibility.outputs.base != '' }}
     uses: ./.github/workflows/play-internal.yml # zizmor: ignore[self-repository]
     secrets:
       PUTIO_CI_APP_PRIVATE_KEY: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}

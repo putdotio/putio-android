@@ -10,11 +10,16 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
 
 internal object Nightly {
-    fun armed(head: String, daily: String, first: String): Boolean =
-        head.matches(Regex("[0-9a-f]{40}")) && if (first.isEmpty()) daily == "true" else first == head
+    fun armed(head: String, daily: String, first: String, event: String): Boolean =
+        head.matches(Regex("[0-9a-f]{40}")) && when (event) {
+            "workflow_dispatch" -> daily != "true" && first == head
+            "schedule" -> if (daily == "true") first.isEmpty() else first == head
+            else -> false
+        }
 
     fun configured(head: String) = armed(
         head, System.getenv("PLAY_NIGHTLY_ENABLED").orEmpty(), System.getenv("PLAY_NIGHTLY_FIRST_SHA").orEmpty(),
+        System.getenv("GITHUB_EVENT_NAME").orEmpty(),
     )
 
     fun reserve(state: Distribution, run: PlayAttempt, base: String, first: String): Distribution {
