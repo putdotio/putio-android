@@ -80,13 +80,16 @@ private fun rememberMobileIntro(
     state: MobileAuthState,
     links: MobileDeepLinkRequests,
     playback: NowPlayingRequests,
+    transferDraft: MobileTransferDraft,
 ): MoonrisePlayback? {
     val link by links.pending.collectAsStateWithLifecycle()
     val player by playback.pending.collectAsStateWithLifecycle()
+    val draft by transferDraft.state.collectAsStateWithLifecycle()
     val restoring = state == MobileAuthState.Initializing || state == MobileAuthState.RestoringSession ||
         (state as? MobileAuthState.ValidatingSession)?.source == SessionValidationSource.RESTORE
     val ready = state is MobileAuthState.SignedIn || (state is MobileAuthState.SignedOut && state.reason == null)
-    return rememberMoonrise(restoring, link != null || player || (!restoring && !ready))
+    val navigating = link != null || player || draft.incomingRequestId != null
+    return rememberMoonrise(restoring, navigating || (!restoring && !ready))
 }
 
 @Composable
@@ -154,7 +157,7 @@ private fun MobileAuthRoot(
     LaunchedEffect(authController) {
         authController.restoreSession()
     }
-    val intro = rememberMobileIntro(authState, deepLinkRequests, nowPlayingRequests)
+    val intro = rememberMobileIntro(authState, deepLinkRequests, nowPlayingRequests, transferDraft)
     if (intro != null) {
         MobileIntro(authState, intro)
         return

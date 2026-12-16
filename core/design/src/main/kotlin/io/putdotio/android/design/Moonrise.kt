@@ -67,13 +67,17 @@ public fun rememberMoonrise(restoring: Boolean, interrupted: Boolean): MoonriseP
             } else {
                 val origin = withFrameMillis { it } - frame.longValue
                 while (frame.longValue < END_MS) {
-                    withFrameMillis { frame.longValue = (it - origin).coerceIn(0, END_MS) }
+                    withFrameMillis {
+                        if (frame.longValue < END_MS) frame.longValue = (it - origin).coerceIn(0, END_MS)
+                    }
                 }
             }
         }
     }
     if ((finished || skip) && !restoring) return null
-    return remember(restoring) { MoonrisePlayback(frame, restoring) }
+    return remember(restoring, skip) {
+        MoonrisePlayback(if (skip) mutableLongStateOf(STILL_MS) else frame, restoring)
+    }
 }
 
 @Composable
