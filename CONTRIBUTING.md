@@ -108,8 +108,9 @@ upload certificate, signing key, service account and delivery app. Verify this
 repository has access to the shared `SLACK_BOT_TOKEN` organization secret
 (selected repositories). Check the `SLACK_CHANNEL_ID` variable and configure
 [tester notes](https://github.com/putdotio/.github#actionsbeta-notes) in the `beta-notes` environment.
-Restrict it to `main`. Set `OPENCODE_API_KEY` and `BETA_NOTES_MODELS`.
+Restrict it to `main`. Set `OPENCODE_CLIENT_ID` and `BETA_NOTES_MODELS`.
 Without either, automatic notes use filtered change titles.
+Set `preview_base` to a past commit for a notes-only run without Play or Slack.
 
 Only the owner arms the first nightly. Leave daily delivery unset or
 false. Review the full SHA of current main and the changes since the confirmed
