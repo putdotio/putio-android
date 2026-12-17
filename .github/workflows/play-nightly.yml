@@ -44,11 +44,10 @@ jobs:
 
   notes:
     needs: eligibility
+    environment: beta-notes
     if: ${{ needs.eligibility.outputs.base != '' }}
     permissions:
       contents: read
-      pull-requests: read
-      id-token: write
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
@@ -59,8 +58,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: notes
-        uses: putdotio/.github/.github/actions/beta-notes@c7b4bc5334a6065fc3d27658ddc2e0cd4fa14f99 # v3.1.0
+        uses: putdotio/.github/.github/actions/beta-notes@9e12c2ffb4db6b2b8f6082d74d3c8a1d74c187a2 # v4.0.0
         with:
+          opencode-api-key: ${{ secrets.OPENCODE_API_KEY }}
+          models: ${{ vars.BETA_NOTES_MODELS }}
+          model: ${{ vars.BETA_NOTES_MODEL || 'auto' }}
           app: put.io for Android and Android TV
           base: ${{ needs.eligibility.outputs.base }}
           max-length: '500'
