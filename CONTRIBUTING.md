@@ -86,19 +86,15 @@ value. Stop on missing or uncertain state and reconcile with Play first.
 
 ### Slack notifications
 
-The Internal workflow announces a nightly or candidate after Play confirms both
-bundles and the checkpoint advances. Recovery also announces a confirmed pair.
-Only `confirm-release` announces publication. A promotion, staged rollout,
-dry run, skip or cancellation never announces a public release. Check Slack
-before retrying a failed announcement. Never repeat a store operation to send
+Only `confirm-release` announces publication. Check Slack before retrying a
+failed announcement. Never repeat a store operation to send
 a message.
 
 ### Scheduled Internal builds
 
-[Play Nightly](.github/workflows/play-nightly.yml) checks main at 03:00 UTC
-(06:00 Europe/Istanbul). It skips an unchanged range, docs, tests, CI,
-unconfirmed push CI and paused distributions. A successful Starfield pair
-updates the same baseline as Charcoal. It never creates a candidate tag.
+[Play Nightly](.github/workflows/play-nightly.yml) owns the schedule and skip
+rules. A successful Starfield pair updates the same baseline as Charcoal. It
+never creates a candidate tag.
 
 Bump `putioVersionName` in [gradle.properties](gradle.properties) for mobile
 and TV. Nightlies use that commit's version and reserve fresh codes for both.
