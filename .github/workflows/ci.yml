@@ -78,11 +78,11 @@ jobs:
               - '{*.md,**/*.md,.agents/**,.claude/**,package.json,pnpm-lock.yaml,.node-version}'
 
       - name: Check Markdown links
-        uses: putdotio/.github/.github/actions/links@9e12c2ffb4db6b2b8f6082d74d3c8a1d74c187a2 # v4.0.0
+        uses: putdotio/.github/.github/actions/links@834df302498791152e36a6871a1bd439f85f7ffc # v4.4.0
 
       - name: Scan secrets and workflows
         if: ${{ !cancelled() }}
-        uses: putdotio/.github/.github/actions/scan@9e12c2ffb4db6b2b8f6082d74d3c8a1d74c187a2 # v4.0.0
+        uses: putdotio/.github/.github/actions/scan@834df302498791152e36a6871a1bd439f85f7ffc # v4.4.0
 
   docs:
     name: Docs
@@ -115,7 +115,7 @@ jobs:
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           validate-wrappers: true
           cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
