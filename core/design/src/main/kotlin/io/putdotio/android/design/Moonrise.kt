@@ -58,7 +58,8 @@ public class MoonrisePlayback internal constructor(internal val frame: LongState
 public fun rememberMoonrise(restoring: Boolean, interrupted: Boolean): MoonrisePlayback? {
     val frame = rememberSaveable { mutableLongStateOf(0L) }
     val finished by remember { derivedStateOf { frame.longValue >= END_MS } }
-    val skip = !finished && (interrupted || rememberAnimationsOff())
+    val warm = rememberSaveable { !restoring }
+    val skip = !finished && (warm || interrupted || rememberAnimationsOff())
     if (!finished) {
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) { frame.longValue = STILL_MS }
         LaunchedEffect(skip) {

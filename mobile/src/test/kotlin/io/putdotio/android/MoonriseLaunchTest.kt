@@ -52,6 +52,13 @@ class MoonriseLaunchTest {
     }
 
     @Test
+    fun warmRelaunchWithAReadySessionSkipsTheIntro() {
+        restoring = false
+        launch()
+        compose.onNodeWithText("Ready").assertExists()
+    }
+
+    @Test
     fun consumingANavigationRequestDoesNotReplayTheIntro() {
         launch()
         Snapshot.withMutableSnapshot {
