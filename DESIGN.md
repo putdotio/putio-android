@@ -395,6 +395,18 @@ Corners follow the front matter's `rounded` scale: extra-large for sheets and
 dialogs, large for cards, menus and notices, full pills for search, buttons,
 tabs and the nav indicator.
 
+## Motion
+
+Material motion through its standard springs: fade through between tabs,
+shared axis within a tab, and the platform's own enter and exit for sheets,
+dialogs and menus. Predictive back previews every pop. Reduced motion turns
+transitions into fades and holds animations still.
+
+Use [Moonrise](https://design.put.io/preview/01-brand-app-icon.html#moonrise)
+once on cold launch. Match the launcher identity. Restore the session while
+the 2.3-second animation plays. Hold the settled frame for a longer restore.
+Skip the animation for reduced motion, warm resumes, links and errors.
+
 ## Components
 
 - **Rows:** one line of name over one line of meta, no dividers. A name that
@@ -438,18 +450,6 @@ tabs and the nav indicator.
   file names in curly quotes.
 - Don't write "Please", uncontracted negatives, "request", "first page" or
   "authentication"; `checkCopyStyle` fails on them.
-
-## Motion
-
-Material motion through its standard springs: fade through between tabs,
-shared axis within a tab, and the platform's own enter and exit for sheets,
-dialogs and menus. Predictive back previews every pop. Reduced motion turns
-transitions into fades and holds animations still.
-
-Use [Moonrise](https://design.put.io/preview/01-brand-app-icon.html#moonrise)
-once on cold launch. Match the launcher identity. Restore the session while
-the 2.3-second animation plays. Hold the settled frame for a longer restore.
-Skip the animation for reduced motion, warm resumes, links and errors.
 
 ## Accessibility
 
