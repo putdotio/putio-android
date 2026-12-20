@@ -11,6 +11,8 @@ on:
       ANDROID_KEY_PASSWORD: { required: true }
       PLAY_SERVICE_ACCOUNT_JSON: { required: true }
       SENTRY_AUTH_TOKEN: { required: true }
+      PUTIO_INTERCOM_APP_ID: { required: false }
+      PUTIO_INTERCOM_API_KEY: { required: false }
       SLACK_BOT_TOKEN: { required: false }
     outputs:
       confirmed:
