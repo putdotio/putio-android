@@ -3,6 +3,7 @@ package io.putdotio.android.auth
 import java.io.IOException
 import io.putdotio.android.AccountStorage
 import io.putdotio.android.account.InactiveAccountNotice
+import io.putdotio.android.support.SupportHash
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ internal data class MobileAccount(
     val inactiveNotice: InactiveAccountNotice? = null,
     val diagnosticsEnabled: Boolean = true,
     val productAnalyticsEnabled: Boolean = false,
+    val supportHash: SupportHash? = null,
 )
 
 @JvmInline

@@ -74,6 +74,7 @@ import io.putdotio.android.design.R as DesignR
 import io.putdotio.android.files.MobileSortMenu
 import io.putdotio.android.files.labelResource
 import io.putdotio.android.isSupportedAvatarUrl
+import io.putdotio.android.support.LocalSupportMessenger
 import io.putdotio.android.settings.AccountSettingsChange
 import io.putdotio.android.settings.AccountSettingsContent
 import io.putdotio.android.settings.AccountSettingsEvent
@@ -106,6 +107,7 @@ internal const val MOBILE_TUNNEL_ROUTE_ROW_TAG = "mobile-tunnel-route-row"
 internal const val MOBILE_PLAYED_THRESHOLD_ROW_TAG = "mobile-played-threshold-row"
 internal const val MOBILE_PLAYBACK_METHOD_ROW_TAG = "mobile-playback-method-row"
 internal const val MOBILE_PRIVACY_POLICY_ROW_TAG = "mobile-privacy-policy-row"
+internal const val MOBILE_CONTACT_ROW_TAG = "mobile-contact-row"
 internal const val MOBILE_RESET_SORTS_ROW_TAG = "mobile-reset-sorts-row"
 
 internal data class MobileAccountLibrary(
@@ -142,7 +144,6 @@ internal fun MobileAccountScreen(
     },
 ) {
     var dialog by rememberSaveable(sessionId) { mutableStateOf(AccountDialog.None) }
-    val uriHandler = LocalUriHandler.current
     val rows = AccountRows(
         settingsState = settingsState,
         appConfigState = appConfigState,
@@ -176,8 +177,8 @@ internal fun MobileAccountScreen(
             privacyItems(settingsState, rows, onPrivacyControls, onLoggedInApps)
             aboutItems(
                 rows = rows,
+                sessionId = sessionId,
                 onAppInfo = onAppInfo,
-                onPrivacyPolicy = { uriHandler.openSafely(PrivacyLinks.POLICY) },
                 onOpenSourceLicenses = onOpenSourceLicenses,
                 onSignOut = { dialog = AccountDialog.SignOut },
             )
@@ -342,8 +343,8 @@ private fun LazyListScope.privacyItems(
 
 private fun LazyListScope.aboutItems(
     rows: AccountRows,
+    sessionId: MobileAuthSessionId,
     onAppInfo: () -> Unit,
-    onPrivacyPolicy: () -> Unit,
     onOpenSourceLicenses: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -351,14 +352,16 @@ private fun LazyListScope.aboutItems(
         key = ABOUT_KEY,
         label = R.string.mobile_settings_section_about,
         rows = listOf(
+            SettingsRow { ContactSupport(it, sessionId) },
             SettingsRow {
                 rows.Link(it, R.string.mobile_settings_about, R.drawable.ic_ph_info,
                     settingsValue(BuildConfig.VERSION_NAME, mono = true), onAppInfo, MOBILE_ABOUT_ROW_TAG,
                     MobileAccountPage.AppInfo)
             },
             SettingsRow {
+                val uriHandler = LocalUriHandler.current
                 rows.Link(it, AccountR.string.privacy_policy, R.drawable.ic_ph_file_text, null,
-                    onPrivacyPolicy, MOBILE_PRIVACY_POLICY_ROW_TAG)
+                    { uriHandler.openSafely(PrivacyLinks.POLICY) }, MOBILE_PRIVACY_POLICY_ROW_TAG)
             },
             SettingsRow {
                 rows.Link(it, R.string.mobile_settings_open_source_licenses, R.drawable.ic_ph_list_bullets, null,
@@ -476,6 +479,37 @@ private fun MobileSettingsDialog(
             onDismiss = onDismiss,
         )
         else -> Unit
+    }
+}
+
+@Composable
+private fun ContactSupport(segment: SettingsSegment, sessionId: MobileAuthSessionId) {
+    val support = LocalSupportMessenger.current
+    val uriHandler = LocalUriHandler.current
+    val unread = support?.unread(sessionId) ?: 0
+    var showAddress by rememberSaveable(sessionId) { mutableStateOf(false) }
+    val contact = {
+        if (support?.present(sessionId) != true) {
+            try {
+                uriHandler.openUri("mailto:support@put.io")
+            } catch (_: IllegalArgumentException) {
+                showAddress = true
+            }
+        }
+    }
+    MobileSettingsSegment(
+        segment = segment,
+        interaction = Modifier.clickable(role = Role.Button, onClick = contact).testTag(MOBILE_CONTACT_ROW_TAG),
+    ) {
+        MobileSettingsLine(
+            title = stringResource(R.string.mobile_settings_contact),
+            icon = R.drawable.ic_ph_chat_circle,
+            trailing = when {
+                showAddress -> settingsValue("support@put.io")
+                unread > 0 -> SettingsTrailing.Unread(unread)
+                else -> SettingsTrailing.None
+            },
+        )
     }
 }
 

@@ -1,9 +1,12 @@
 package io.putdotio.android.auth
 
 import io.putdotio.android.account.inactiveAccountNotice
+import io.putdotio.android.support.SupportHash
+import io.putdotio.android.support.chatConfigured
 import io.putdotio.android.toAccountStorage
 import io.putdotio.sdk.PutioClient
 import io.putdotio.sdk.account.AccountInfo
+import io.putdotio.sdk.account.AccountInfoQuery
 import io.putdotio.sdk.errors.PutioException
 
 internal interface AuthSessionGateway {
@@ -111,7 +114,9 @@ private class PutioClientAuthBoundary(
 
     override suspend fun validateToken(): Boolean = client.auth.validateToken().result
 
-    override suspend fun getAccountInfo(): AccountInfo = client.account.getInfo()
+    override suspend fun getAccountInfo(): AccountInfo =
+        if (chatConfigured) client.account.getInfo(AccountInfoQuery(intercom = true, platform = "android"))
+        else client.account.getInfo()
 }
 
 private fun AccountInfo.toMobileAccount(): MobileAccount =
@@ -125,4 +130,5 @@ private fun AccountInfo.toMobileAccount(): MobileAccount =
         inactiveNotice = inactiveAccountNotice(),
         diagnosticsEnabled = settings.diagnosticsEnabled,
         productAnalyticsEnabled = settings.productAnalyticsEnabled,
+        supportHash = SupportHash.parse(userHash),
     )

@@ -6,6 +6,7 @@ import androidx.lifecycle.Lifecycle
 import io.putdotio.android.settings.savedPlayedThreshold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import io.putdotio.android.support.LocalSupportMessenger
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -520,7 +521,10 @@ private fun SignedInMobileSession(
     val filesViewports = remember(filesController) {
         MobileFilesViewports { filesController.state.value.viewportOf(it) }
     }
-    CompositionLocalProvider(LocalMobileFilesViewports provides filesViewports) {
+    CompositionLocalProvider(
+        LocalMobileFilesViewports provides filesViewports,
+        LocalSupportMessenger provides runtime.support,
+    ) {
         MobileShell(
             transferDraft = transferDraft,
             trashController = trashController,

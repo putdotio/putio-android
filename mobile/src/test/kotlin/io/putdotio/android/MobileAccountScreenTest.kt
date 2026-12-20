@@ -1,5 +1,9 @@
 package io.putdotio.android
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+
 import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.ui.test.assertCountEquals
@@ -120,6 +124,36 @@ class MobileAccountScreenTest {
         val row = compose.onNodeWithTag(MOBILE_DEFAULT_SORT_ROW_TAG).getUnclippedBoundsInRoot()
         assertTrue("The list still scrolls across the window: $list", list.right - list.left >= 1200.dp)
         assertTrue("Rows stop at a readable width: $row", row.right <= 640.dp)
+    }
+
+    @Test
+    fun contactWithoutChatUsesEmailAndShowsTheAddressWithoutAMailApp() {
+        var destination = ""
+        val mail = object : UriHandler {
+            override fun openUri(uri: String) {
+                destination = uri
+                throw IllegalArgumentException("No mail app")
+            }
+        }
+        compose.setContent {
+            CompositionLocalProvider(LocalUriHandler provides mail) {
+                PutioTheme {
+                    MobileAccountScreen(
+                        account = Account,
+                        sessionId = SessionOne,
+                        settingsState = readyAccountSettingsState(),
+                        appConfigState = readyAndroidAppConfigState(),
+                        onSettingsEvent = {},
+                        onAppConfigEvent = {},
+                        onSignOut = {},
+                    )
+                }
+            }
+        }
+        compose.onNodeWithTag(MOBILE_ACCOUNT_LIST_TAG).performScrollToNode(hasText("Contact us"))
+        compose.onNodeWithText("Contact us").performClick()
+        compose.onNodeWithText("support@put.io").assertIsDisplayed()
+        assertEquals("mailto:support@put.io", destination)
     }
 
     @Test
