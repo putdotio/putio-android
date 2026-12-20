@@ -2,7 +2,7 @@
 agp = "9.5.3"
 aboutlibraries = "15.3.0"
 kotlin = "2.5.0"
-activityCompose = "1.13.0"
+activityCompose = "1.13.1"
 browser = "1.10.0"
 coil = "3.7.0"
 composeBom = "2026.12.00"
@@ -19,7 +19,7 @@ okhttp = "5.5.1"
 playPublisher = "4.1.2"
 playServicesCastFramework = "23.0.0"
 putioSdkKotlin = "4.2.0"
-posthog = "4.3.13"
+posthog = "4.4.0"
 sentry = "8.69.0"
 sentryGradlePlugin = "6.29.0"
 tvMaterial = "1.1.0"
@@ -37,7 +37,7 @@ junit = "4.13.2"
 robolectric = "4.18.1"
 
 [libraries]
-play-api = { module = "com.google.apis:google-api-services-androidpublisher", version = "v3-rev20261208-2.9.4" }
+play-api = { module = "com.google.apis:google-api-services-androidpublisher", version = "v3-rev20261215-2.9.4" }
 play-auth = { module = "com.google.auth:google-auth-library-oauth2-http", version = "1.61.0" }
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutlibraries" }
 aboutlibraries-gradle-plugin = { module = "com.mikepenz.aboutlibraries.plugin:aboutlibraries-plugin", version.ref = "aboutlibraries" }
