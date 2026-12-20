@@ -149,6 +149,13 @@
     },
     {
       "resDir": "mobile/src/main/res",
+      "resource": "ic_ph_chat_circle",
+      "asset": "assets/regular/chat-circle.svg",
+      "sourceSha256": "09e36aa820a39bbc8cffe705ad84c836d1e5733f83dc1d2212a965fdacdf4a67",
+      "outputSha256": "8949a0bbc241071e29d396c9e2501b52d10e5e4dc0647f79ec68938408e88dc5"
+    },
+    {
+      "resDir": "mobile/src/main/res",
       "resource": "ic_ph_info",
       "asset": "assets/regular/info.svg",
       "sourceSha256": "438a1f319d53d86e840af73fb7b1d224c9224a437b9fa449a4e2cb45a82a3552",

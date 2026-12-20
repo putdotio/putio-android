@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +24,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import io.putdotio.android.R
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -109,6 +113,7 @@ internal fun MobileSettingsSegment(
 
 internal sealed interface SettingsTrailing {
     data object None : SettingsTrailing
+    data class Unread(val count: Int) : SettingsTrailing
 
     data class Value(val text: AnnotatedString, val color: Color? = null) : SettingsTrailing
 
@@ -166,6 +171,13 @@ internal fun MobileSettingsLine(
                     if (saving) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     when (trailing) {
                         SettingsTrailing.None -> Unit
+                        is SettingsTrailing.Unread -> {
+                            val description = stringResource(R.string.mobile_contact_unread, trailing.count)
+                            Badge(
+                                modifier = Modifier.semantics { contentDescription = description },
+                                containerColor = MaterialTheme.colorScheme.primary,
+                            ) { Text(trailing.count.toString()) }
+                        }
                         is SettingsTrailing.Value -> Text(
                             text = trailing.text,
                             style = MaterialTheme.typography.bodySmall,

@@ -27,6 +27,12 @@ plugins {
 android {
     defaultConfig {
         applicationId = "io.put.putio"
+        val supportEnabled = providers.environmentVariable("PUTIO_INTERCOM_ENABLED").orNull == "true"
+        for (name in listOf("PUTIO_INTERCOM_APP_ID", "PUTIO_INTERCOM_API_KEY")) {
+            val value = if (supportEnabled) providers.environmentVariable(name).orNull.orEmpty() else ""
+            require(value.matches(Regex("[a-zA-Z0-9_-]*"))) { "Invalid $name" }
+            buildConfigField("String", name, "\"$value\"")
+        }
         buildConfigField("String", "PUTIO_MOBILE_OAUTH_CLIENT_ID", "\"9677\"")
         buildConfigField("String", "PUTIO_MOBILE_OAUTH_CLIENT_ID_DEBUG_OVERRIDE", "\"\"")
         buildConfigField("String", "PUTIO_ORIGINAL_VIDEO", "\"Check\"")
@@ -246,6 +252,9 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.intercom.base) {
+        exclude(group = "com.google.firebase", module = "firebase-messaging")
+    }
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
     implementation(libs.putio.sdk.kotlin)

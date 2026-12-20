@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.putdotio.android.AccountStorage
 import io.putdotio.android.account.InactiveAccountNotice
+import io.putdotio.android.support.SupportHash
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -35,7 +36,9 @@ class ValidatedAccountStoreTest {
             diagnosticsEnabled = false,
         )
 
-        store.write(account)
+        val hash = "a".repeat(64)
+        store.write(account.copy(supportHash = requireNotNull(SupportHash.parse(hash))))
+        assertTrue(hash !in preferences.all.values)
 
         assertEquals(account, store.read())
         val family = account.copy(avatarUrl = null, inactiveNotice = InactiveAccountNotice.FamilyPlanExpired)

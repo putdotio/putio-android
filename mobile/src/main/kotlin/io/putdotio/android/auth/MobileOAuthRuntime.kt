@@ -22,6 +22,8 @@ import io.putdotio.android.playback.DataStoreSwitchedToConvertedFiles
 import io.putdotio.android.files.MobileMoveTargetStore
 import io.putdotio.android.share.MobileFileDrags
 import io.putdotio.android.settings.SdkAccountSettingsRepository
+import io.putdotio.android.support.SupportMessenger
+import io.putdotio.android.support.supportMessenger
 import io.putdotio.android.settings.confirmProductAnalytics
 import io.putdotio.android.share.MobileFileShareService
 import io.putdotio.android.telemetry.ProductAnalytics
@@ -57,6 +59,8 @@ internal class MobileOAuthRuntime(
     onSessionStarted: (MobileAuthSessionId) -> Unit = {},
 ) {
     private val positions = SdkPlaybackPositionRepository(putioClient)
+    var support: SupportMessenger? = null
+        private set
 
     internal val uploadClient: PutioClient = PutioClient(putioClient.config, okHttpClient = PutioHttpClient.shared)
 
@@ -68,6 +72,7 @@ internal class MobileOAuthRuntime(
             var previous: MobileAuthSessionId? = null
             var persistedSessionPending = true
             authController.state.collect { state ->
+                support?.sessionChanged(state)
                 val current = (state as? MobileAuthState.SignedIn)?.sessionId
                 val restoreEnded = persistedSessionPending && state is MobileAuthState.SignedOut
                 if (current != null || restoreEnded) persistedSessionPending = false
@@ -91,6 +96,14 @@ internal class MobileOAuthRuntime(
         write = positions::write,
         offline = { offlinePositions },
     )
+
+    private fun watchConnection(context: Context) {
+        val revalidation = SessionRevalidation(authController, applicationScope)
+        val positions = keepOfflinePositions(downloadPreferences(context))
+        watchNetworkReturns(context, onValidated = positions::requestSync) {
+            applicationScope.launch { revalidation.onNetworkReturned() }
+        }
+    }
 
     private fun keepOfflinePositions(preferences: SharedPreferences): OfflinePlaybackPositions =
         OfflinePlaybackPositions(
@@ -228,11 +241,8 @@ internal class MobileOAuthRuntime(
                     }
                 },
             ).also { runtime ->
-                val revalidation = SessionRevalidation(authController, applicationScope)
-                val positions = runtime.keepOfflinePositions(downloadPreferences(context))
-                watchNetworkReturns(context, onValidated = positions::requestSync) {
-                    applicationScope.launch { revalidation.onNetworkReturned() }
-                }
+                runtime.support = supportMessenger(context, applicationScope)
+                runtime.watchConnection(context)
             }
         }
 

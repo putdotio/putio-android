@@ -34,7 +34,7 @@ Sign in with your put.io account to browse, search, and stream your files.
   <img src="./mobile/src/main/play/listings/en-US/graphics/tv-screenshots/1.png" width="49%" alt="Files on Android TV">
 </p>
 
-- **Mobile:** Files, Search, History, Transfers, Trash, and Account; offline
+- **Mobile:** Files, Search, History, Transfers, Trash, and Account with support chat or email; offline
   Downloads; video and audio playback, Cast, and original-file playback where
   the device decodes the file; a widget, shortcuts, and the system file picker.
 - **TV:** device-code sign-in, Home, Files, Search, History, Trash, and
