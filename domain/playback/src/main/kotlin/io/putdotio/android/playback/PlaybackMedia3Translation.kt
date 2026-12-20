@@ -12,6 +12,7 @@ import io.putdotio.sdk.files.PlaybackSource
 import io.putdotio.sdk.files.PlaybackStreamFormat
 import io.putdotio.sdk.files.PlaybackSubtitle
 import io.putdotio.sdk.files.PlaybackSubtitles
+import java.net.HttpURLConnection.HTTP_UNAVAILABLE
 import kotlin.math.roundToLong
 
 private const val MILLIS_PER_SECOND = 1_000.0
@@ -90,10 +91,7 @@ internal fun Throwable.toMediaRequestFailureOrNull(): PlaybackFailure? {
     var networkFailure: HttpDataSource.HttpDataSourceException? = null
     while (current != null && visited.add(current)) {
         when (current) {
-            is HttpDataSource.InvalidResponseCodeException ->
-                if (current.responseCode == HTTP_UNAUTHORIZED || current.responseCode == HTTP_FORBIDDEN) {
-                    return PlaybackFailure.MediaCredentialUnavailable(this)
-                }
+            is HttpDataSource.InvalidResponseCodeException -> httpFailure(current.responseCode)?.let { return it }
 
             is HttpDataSource.HttpDataSourceException ->
                 if (current.reason == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
@@ -107,15 +105,20 @@ internal fun Throwable.toMediaRequestFailureOrNull(): PlaybackFailure? {
     return networkFailure?.let { PlaybackFailure.Putio(PutioFailure.NetworkUnavailable(this)) }
 }
 
+private fun Throwable.httpFailure(status: Int?): PlaybackFailure? =
+    when (status) {
+        HTTP_UNAUTHORIZED, HTTP_FORBIDDEN -> PlaybackFailure.MediaCredentialUnavailable(this)
+        HTTP_UNAVAILABLE -> PlaybackFailure.Putio(PutioFailure.ServerUnavailable(status, this))
+        else -> null
+    }
+
 public fun PlaybackException.toPlaybackFailure(): PlaybackFailure =
     toMediaRequestFailureOrNull() ?: errorCodeFailureOrNull() ?: PlaybackFailure.Putio(PutioFailure.Unexpected(this))
 
 private fun PlaybackException.errorCodeFailureOrNull(): PlaybackFailure? =
     when (errorCode) {
         PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
-            cause?.message?.relayedResponseCode()
-                ?.takeIf { it == HTTP_UNAUTHORIZED || it == HTTP_FORBIDDEN }
-                ?.let { PlaybackFailure.MediaCredentialUnavailable(this) }
+            httpFailure(cause?.message?.relayedResponseCode())
 
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,

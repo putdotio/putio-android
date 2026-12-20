@@ -43,6 +43,7 @@ import io.putdotio.android.playback.PlaybackMediaType
 import io.putdotio.android.playback.PlaybackTarget
 import io.putdotio.android.playback.action
 import io.putdotio.android.playback.apiReason
+import io.putdotio.android.playback.decoderFailure
 import io.putdotio.android.playback.putioFailure
 import io.putdotio.android.playback.retryable
 import io.putdotio.android.playback.starting
@@ -231,15 +232,17 @@ internal fun TvPlaybackFailureScreen(
     onBack: () -> Unit,
 ) {
     val cantPlay = failure is PlaybackFailure.MediaUnsupported
-    val lead = when {
-        failure.retryable -> TvEmptyStateAction(
+    val retry = if (failure.retryable) {
+        TvEmptyStateAction(
             label = stringResource(R.string.tv_state_try_again),
             onClick = onRetry,
             icon = R.drawable.ic_ph_arrows_clockwise,
         )
-        cantPlay && onOpenInVlc != null -> tvOpenInVlcAction(onOpenInVlc)
-        else -> null
+    } else null
+    val vlc = onOpenInVlc?.takeIf {
+        cantPlay || (target.mediaType == PlaybackMediaType.VIDEO && failure.decoderFailure)
     }
+    val actions = listOfNotNull(retry, vlc?.let { tvOpenInVlcAction(it) }, tvGoBackAction(onBack))
     TvPlayerStateFrame(target, dimmed = true) {
         TvEmptyState(
             glyph = if (cantPlay) PutioEmptyGlyph.NoResults else PutioEmptyGlyph.CouldNotLoad,
@@ -251,8 +254,9 @@ internal fun TvPlaybackFailureScreen(
                     ?: failure.putioFailure?.takeIf { it.isUnknown }?.tvUnknownLine()
                     ?: stringResource(failure.messageResource())
             },
-            action = lead ?: tvGoBackAction(onBack),
-            secondaryAction = lead?.let { tvGoBackAction(onBack) },
+            action = actions.first(),
+            secondaryAction = actions.getOrNull(1),
+            tertiaryAction = actions.getOrNull(2),
             glyphRunPerCharacter = !cantPlay,
             glyphModifier = if (cantPlay) Modifier.offset(y = -SHRUG_LIFT) else Modifier,
             messageColor = MaterialTheme.colorScheme.onSurface,

@@ -146,6 +146,9 @@ private val AUDIO_TRACK_ERROR_CODES = setOf(
     PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED,
 )
 
+public val PlaybackFailure.decoderFailure: Boolean
+    get() = (cause as? PlaybackException)?.errorCode in DECODER_ERROR_CODES
+
 private val DECODER_ERROR_CODES = setOf(
     PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
     PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,

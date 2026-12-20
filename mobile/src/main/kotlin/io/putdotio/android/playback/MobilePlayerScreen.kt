@@ -255,7 +255,7 @@ internal fun MobilePlayerScreen(
                         failure = content.failure,
                         onRetry = onRetry,
                         video = isVideo,
-                        onOpenInVlc = onOpenInVlc,
+                        onOpenInVlc = onOpenInVlc?.takeIf { content.failure.canOfferVlc(state) },
                         onPlayOnline = onPlayOnline.takeIf { state.canPlayOnline },
                     )
             }
@@ -267,6 +267,10 @@ internal fun MobilePlayerScreen(
         MobileCastPickerHost(cast, castPicker, pictureInPicture.value, Modifier.zIndex(4f))
     }
 }
+
+@Composable
+private fun PlaybackFailure.canOfferVlc(state: PlaybackState): Boolean =
+    !decoderFailure || (!state.canPlayOnline && LocalContext.current.hasVlc())
 
 @Composable
 private fun PlaybackState.shownContent(
