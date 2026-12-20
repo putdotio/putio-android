@@ -32,7 +32,7 @@ public sealed interface PutioFailure : FilesFailure {
 
     public data class ServerUnavailable(
         val statusCode: Int,
-        override val cause: PutioException,
+        override val cause: Throwable,
     ) : PutioFailure
 
     public data class ApiRejected(

@@ -83,6 +83,7 @@ import io.putdotio.android.playback.directPlayVerdict
 import io.putdotio.android.playback.displayAspectRatioOrNull
 import io.putdotio.android.playback.orHiddenWhen
 import io.putdotio.android.playback.originalRejection
+import io.putdotio.android.playback.decoderFailure
 import io.putdotio.android.playback.redrawAss
 import io.putdotio.android.playback.playbackSurfaceType
 import io.putdotio.android.playback.playerSubtitles
@@ -280,7 +281,13 @@ private fun TvPlaybackInterstitial(
         is PlaybackContent.Unsupported -> TvUnsupportedScreen(state.target, onPlayInVlc, onBack)
 
         is PlaybackContent.Failed ->
-            TvPlaybackFailureScreen(state.target, content.failure, onRetry, onOpenInVlc, onBack)
+            TvPlaybackFailureScreen(
+                state.target,
+                content.failure,
+                onRetry,
+                if (content.failure.decoderFailure) onPlayInVlc else onOpenInVlc,
+                onBack,
+            )
 
         is PlaybackContent.NextFailed ->
             TvPlaybackFailureScreen(state.target, content.failure, onRetry, onOpenInVlc, onBack)

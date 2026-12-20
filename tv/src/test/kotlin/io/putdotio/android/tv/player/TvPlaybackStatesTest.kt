@@ -19,6 +19,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.PlaybackException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.design.PutioTvTheme
@@ -294,6 +295,27 @@ class TvPlaybackStatesTest {
         compose.runOnIdle { assertEquals(1, vlcOpens) }
         compose.onNodeWithText("Open in VLC").performKeyInput { pressKey(Key.DirectionRight) }
         compose.onNodeWithText("Go back").assertIsFocused()
+    }
+
+    @Test
+    fun decoderFailureKeepsRetryFocusedAndOffersInstalledVlcBeforeBack() {
+        val error = PlaybackException("busy", null, PlaybackException.ERROR_CODE_DECODER_INIT_FAILED)
+        content = PlaybackContent.Failed(error.toPlaybackFailure())
+        show(playInVlc = { vlcOpens += 1 })
+        compose.onNodeWithText("Try again").assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        compose.onNodeWithText("Open in VLC").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.runOnIdle { assertEquals(1, vlcOpens) }
+        compose.onNodeWithText("Open in VLC").performKeyInput { pressKey(Key.DirectionRight) }
+        compose.onNodeWithText("Go back").assertIsFocused()
+    }
+
+    @Test
+    fun decoderFailureWithoutInstalledVlcOnlyOffersRetryAndBack() {
+        val error = PlaybackException("busy", null, PlaybackException.ERROR_CODE_DECODING_FAILED)
+        content = PlaybackContent.Failed(error.toPlaybackFailure())
+        show(openInVlc = { vlcOpens += 1 })
+        compose.onNodeWithText("Open in VLC").assertDoesNotExist()
+        compose.onNodeWithText("Try again").assertIsFocused()
     }
 
     @Test

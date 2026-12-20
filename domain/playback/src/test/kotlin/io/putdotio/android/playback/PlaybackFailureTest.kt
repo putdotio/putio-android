@@ -50,6 +50,16 @@ class PlaybackFailureTest {
     }
 
     @Test
+    fun unavailableMediaServerKeepsThePlayerCauseAndRetry() {
+        for (cause in listOf(invalidResponse(503), IOException("Response code: 503"))) {
+            val error = PlaybackException("player", cause, PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
+            val failure = error.toPlaybackFailure()
+            assertEquals(PutioFailure.ServerUnavailable(503, error), failure.putioFailure)
+            assertTrue(failure.retryable)
+        }
+    }
+
+    @Test
     fun anExpiredMediaLinkAndALostNetworkAreRetried() {
         val expired = PlaybackException(
             "expired",

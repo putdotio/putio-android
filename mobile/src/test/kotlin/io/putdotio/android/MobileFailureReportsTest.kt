@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.media3.common.PlaybackException
 import androidx.test.core.app.ApplicationProvider
@@ -30,6 +31,7 @@ import io.putdotio.android.files.MobileFilesScreen
 import io.putdotio.android.files.filesBrowserState
 import io.putdotio.android.playback.MobilePlaybackFailureState
 import io.putdotio.android.playback.PlaybackFailure
+import io.putdotio.android.playback.toPlaybackFailure
 import io.putdotio.android.settings.AccountSettingsFailure
 import io.putdotio.android.sharing.MobilePublicLinks
 import io.putdotio.android.sharing.MobilePublicLinksScreen
@@ -222,6 +224,27 @@ class MobileFailureReportsTest {
         compose.onNodeWithText("Try the downloaded copy again.", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Error id: $ERROR_ID", substring = true).assertIsDisplayed()
         assertEquals("unexpected", RecordingDiagnostics.captured.single().code)
+    }
+
+    @Test
+    fun videoDecoderFailureOffersRetryAndVlc() {
+        val error = PlaybackException("busy", null, PlaybackException.ERROR_CODE_DECODING_FAILED)
+        var action = ""
+        compose.setBuiltContent {
+            PutioTheme {
+                MobilePlaybackFailureState(
+                    title = "Couldn’t play this video",
+                    failure = error.toPlaybackFailure(),
+                    onRetry = { action = "retry" },
+                    video = true,
+                    onOpenInVlc = { action = "vlc" },
+                )
+            }
+        }
+        compose.onNodeWithText("Try again").performClick()
+        compose.runOnIdle { assertEquals("retry", action) }
+        compose.onNodeWithText("Open in VLC").performClick()
+        compose.runOnIdle { assertEquals("vlc", action) }
     }
 
     @Test

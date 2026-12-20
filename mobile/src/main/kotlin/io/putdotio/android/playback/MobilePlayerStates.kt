@@ -133,26 +133,24 @@ internal fun MobilePlaybackFailureState(
         }
         return
     }
+    val vlc = onOpenInVlc?.takeIf { needsAnotherPlayer || failure.decoderFailure }
     MobilePlayerStateBox {
         PutioEmptyState(
             glyph = PutioEmptyGlyph.CantPlay,
             headline = if (needsAnotherPlayer) stringResource(PlaybackR.string.playback_cant_play_title) else title,
             message = resolvedMessage,
-            action = when {
-                failure.retryable -> {
-                    { MobilePlayerStateAction(stringResource(R.string.mobile_action_retry), onClick = onRetry) }
-                }
-                needsAnotherPlayer && onOpenInVlc != null -> {
-                    {
-                        MobilePlayerStateAction(
-                            stringResource(R.string.mobile_files_open_in_vlc),
-                            onClick = onOpenInVlc,
-                        )
-                    }
-                }
-                else -> null
-            },
+            action = failureActions(onRetry.takeIf { failure.retryable }, vlc),
         )
+    }
+}
+
+private fun failureActions(retry: (() -> Unit)?, vlc: (() -> Unit)?): (@Composable () -> Unit)? {
+    if (retry == null && vlc == null) return null
+    return {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            if (retry != null) MobilePlayerStateAction(stringResource(R.string.mobile_action_retry), onClick = retry)
+            if (vlc != null) MobilePlayerStateAction(stringResource(R.string.mobile_files_open_in_vlc), onClick = vlc)
+        }
     }
 }
 
