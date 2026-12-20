@@ -37,10 +37,23 @@ object MarkdownLinks {
     private fun gitHubSlug(heading: String): String =
         heading.replace(HEADING_LINK, "\$1")
             .replace(HTML_TAG, "")
+            .let(::withoutUnderscoreEmphasis)
             .trim()
             .lowercase()
             .replace(SLUG_DROPPED, "")
             .replace(' ', '-')
+
+    private fun withoutUnderscoreEmphasis(heading: String): String {
+        var end = 0
+        return buildString {
+            INLINE_CODE.findAll(heading).forEach { code ->
+                append(heading.substring(end, code.range.first).replace(UNDERSCORE_EMPHASIS, "$2"))
+                append(code.value)
+                end = code.range.last + 1
+            }
+            append(heading.substring(end).replace(UNDERSCORE_EMPHASIS, "$2"))
+        }
+    }
 
     private fun links(text: String): List<Link> {
         val prose = INLINE_CODE.replace(proseLines(text).joinToString("\n")) { it.value.replace(NOT_NEWLINE, " ") }
@@ -128,6 +141,7 @@ object MarkdownLinks {
     private val HEADING_LINK = Regex("""!?\[([^\]]*)]\([^)]*\)""")
     private val HTML_TAG = Regex("""<[^>]+>""")
     private val HTML_ANCHOR = Regex("""<a\s+(?:id|name)="([^"]+)"""")
+    private val UNDERSCORE_EMPHASIS = Regex("""(?<![\p{L}\p{N}_\\])(_{1,2})(?=\S)(.+?)(?<=[^\s\\])\1(?![\p{L}\p{N}_])""")
     private val SLUG_DROPPED = Regex("""[^\p{L}\p{M}\p{N}\p{Pc} -]""")
     private val URL_SCHEME = Regex("""^[A-Za-z][A-Za-z0-9+.-]*:""")
     private val REPOSITORY_URL =
