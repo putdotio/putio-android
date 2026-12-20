@@ -10,7 +10,10 @@ internal const val TV_SKIP_HOLD_END_GAP_MILLIS = 1_000L
 
 private const val TV_SKIP_HOLD_STAGES = 3
 
-internal val TV_SKIP_HOLD_SPEEDS = List(TV_SKIP_HOLD_STAGES) { stage -> 2L shl stage }
+// A held key starts at one tap's worth of travel per seek step, then doubles twice.
+private val TV_SKIP_HOLD_SPEEDS = List(TV_SKIP_HOLD_STAGES) { stage ->
+    (TV_SKIP_MILLIS / TV_SKIP_HOLD_STEP_MILLIS) shl stage
+}
 
 internal enum class TvSkipDirection { Backward, Forward }
 

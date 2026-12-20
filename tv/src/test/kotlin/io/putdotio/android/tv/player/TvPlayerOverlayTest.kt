@@ -100,7 +100,7 @@ class TvPlayerOverlayTest {
     }
 
     @Test
-    fun holdingSeeksAtTwoThenFourThenEightTimesSpeed() {
+    fun holdingDoublesSeekSpeedAtEachStage() {
         val tapped = TvPlayerOverlay().skipForward(atMillis = 0L)
         assertEquals(listOf(TvPlayerCommand.SeekTo(POSITION + 10_000L)), tapped.commands)
         assertFalse(checkNotNull(tapped.overlay.skipHold).accelerating)
@@ -118,7 +118,7 @@ class TvPlayerOverlayTest {
             assertTrue(checkNotNull(overlay.skipHold).accelerating)
             (end.seekTarget() - start.seekTarget()) / (until - from).toDouble()
         }
-        assertEquals("Held position moves at 2x, then 4x, then 8x", listOf(2.0, 4.0, 8.0), speeds)
+        assertEquals(listOf(40.0, 80.0, 160.0), speeds)
 
         val released = checkNotNull(overlay.skipReleased()).overlay
         assertNull(released.skipHold)
@@ -151,7 +151,7 @@ class TvPlayerOverlayTest {
             .skip(TvSkipPress(TvSkipDirection.Backward, 0L, 1_000L, repeat = true), DURATION, DURATION)
         assertEquals(
             "A rewind hold leaves the end",
-            listOf(TvPlayerCommand.SeekTo(DURATION - 2_000L)),
+            listOf(TvPlayerCommand.SeekTo(DURATION - 40_000L)),
             rewoundFromEnd.commands,
         )
     }
@@ -167,7 +167,7 @@ class TvPlayerOverlayTest {
             TvSkipPress(TvSkipDirection.Backward, downAtMillis = 0L, atMillis = 1_000L, repeat = true),
             positionMillis = POSITION - 10_000L, durationMillis = DURATION,
         )
-        assertEquals(listOf(TvPlayerCommand.SeekTo(POSITION - 10_000L - 2_000L)), held.commands)
+        assertEquals(listOf(TvPlayerCommand.SeekTo(POSITION - 10_000L - 40_000L)), held.commands)
         val atStart = held.overlay.skip(
             TvSkipPress(TvSkipDirection.Backward, downAtMillis = 0L, atMillis = 60_000L, repeat = true),
             positionMillis = 0L, durationMillis = DURATION,
