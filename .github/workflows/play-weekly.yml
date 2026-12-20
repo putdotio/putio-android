@@ -1,0 +1,81 @@
+name: Google Play Weekly
+
+on:
+  schedule:
+    - cron: '0 8 * * 2'
+
+permissions: {}
+
+jobs:
+  plan:
+    if: >-
+      github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'schedule' && vars.PLAY_WEEKLY_ENABLED == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          validate-wrappers: true
+          cache-disabled: true
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DELIVERY_STATE: ${{ vars.DELIVERY_STATE }}
+          PLAY_WEEKLY: 'true'
+          PLAY_WEEKLY_ENABLED: ${{ vars.PLAY_WEEKLY_ENABLED }}
+          PLAY_SCHEDULE: ${{ github.event.schedule }}
+        run: ./gradlew --no-daemon --no-configuration-cache :mobile:planNightly
+
+  submit:
+    needs: plan
+    if: ${{ needs.plan.outputs.base != '' }}
+    uses: ./.github/workflows/play-internal.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: read
+      contents: read
+    secrets:
+      PUTIO_CI_APP_PRIVATE_KEY: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+    with:
+      expected_sha: ${{ github.sha }}
+      version: ${{ needs.plan.outputs.version }}
+      base: ${{ needs.plan.outputs.base }}
+      weekly: true
+      dry_run: false
+
+  report:
+    needs: [plan, submit]
+    if: >-
+      !cancelled() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
+      (failure() || needs.submit.outputs.confirmed == 'true')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: putdotio/.github/.github/actions/slack@54f2bf9b4146a1be1eacfbc25b493f51da0b38e2 # v5.0.0
+        with:
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel-id: ${{ needs.submit.outputs.confirmed == 'true' && vars.SLACK_RELEASES_CHANNEL_ID || vars.SLACK_ALERTS_CHANNEL_ID }}
+          title: ${{ needs.submit.outputs.confirmed == 'true' && 'Android update submitted to Google Play' || 'Android production submission failed' }}
+          text: ${{ needs.submit.outputs.confirmed == 'true' && 'Mobile and TV will roll out to everyone after approval.' || 'Check the run and verify Play state before retrying.' }}
+          status: ${{ needs.plan.outputs.version }} ${{ needs.submit.outputs.build }}

@@ -22,11 +22,13 @@ internal fun publisherBuilder(auth: HttpRequestInitializer): AndroidPublisher.Bu
         request.readTimeout = 120_000
     }.setApplicationName("putio-android")
 
-internal fun Candidate.verifyInternal(track: Track, bundles: List<Bundle>): TrackRelease {
-    check(track.track == "internal")
+internal val Candidate.trackName get() = if (channel == Channel.PRODUCTION) "production" else "internal"
+
+internal fun Candidate.verifyTrack(track: Track, bundles: List<Bundle>): TrackRelease {
+    check(track.track == trackName)
     val release = track.releases.orEmpty().single()
     check(release.status == "completed" && release.versionCodes.orEmpty().sorted() ==
-        listOf(codes.mobile.toLong(), codes.tv.toLong())) { "Internal must contain exactly the candidate pair" }
+        listOf(codes.mobile.toLong(), codes.tv.toLong())) { "$trackName must contain exactly the expected pair" }
     for ((code, expected) in listOf(codes.mobile to mobileHash, codes.tv to tvHash)) {
         check(bundles.single { it.versionCode == code }.sha256 == expected) { "Unknown bundle hash for $code" }
     }
@@ -61,7 +63,7 @@ internal class PlayPromotion(private val api: AndroidPublisher) {
             check(staged.isEmpty()) { "Finish the current production rollout first" }
             val internal = edits.tracks().get(PLAY_PACKAGE, id, "internal").execute()
             val bundles = edits.bundles().list(PLAY_PACKAGE, id).execute().bundles.orEmpty()
-            candidate.verifyInternal(internal, bundles).also { production.releases = listOf(it) }
+            candidate.verifyTrack(internal, bundles).also { production.releases = listOf(it) }
         }
         when (percent) {
             null -> target.status = "halted"

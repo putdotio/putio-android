@@ -34,7 +34,7 @@ abstract class PlayRecoveryTask : DefaultTask() {
                 val codes = listOf(candidate.codes.mobile.toLong(), candidate.codes.tv.toLong())
                 check(track.releases.single().let { it.status == "completed" && it.versionCodes.sorted() == codes })
                 edits.delete(PLAY_PACKAGE, id).execute()
-                released
+                released.copy(production = candidate.copy(channel = Channel.PRODUCTION))
             }
             "abandon-upload" -> state.abandon(env("EXPECTED_TV_CODE").toInt())
             "finish-inspection" -> state.release(env("EXPECTED_RUN"))

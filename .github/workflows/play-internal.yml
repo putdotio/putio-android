@@ -32,6 +32,10 @@ on:
       base:
         required: true
         type: string
+      weekly:
+        required: false
+        type: boolean
+        default: false
       notes:
         required: false
         type: string
@@ -67,8 +71,11 @@ defaults:
 jobs:
   ref:
     if: &authorized >-
-      (github.event_name == 'workflow_dispatch' && !inputs.base) ||
-      (inputs.base && ((vars.PLAY_NIGHTLY_FIRST_SHA == github.sha && vars.PLAY_NIGHTLY_ENABLED != 'true') ||
+      (inputs.weekly && inputs.base && github.repository == 'putdotio/putio-android' &&
+      github.workflow == 'Google Play Weekly' && github.event_name == 'schedule' &&
+      github.event.schedule == '0 8 * * 2' && vars.PLAY_WEEKLY_ENABLED == 'true') ||
+      (!inputs.weekly && github.event_name == 'workflow_dispatch' && !inputs.base) ||
+      (!inputs.weekly && inputs.base && ((vars.PLAY_NIGHTLY_FIRST_SHA == github.sha && vars.PLAY_NIGHTLY_ENABLED != 'true') ||
       (github.event_name == 'schedule' && !vars.PLAY_NIGHTLY_FIRST_SHA && vars.PLAY_NIGHTLY_ENABLED == 'true')))
     name: Validate ref
     uses: ./.github/workflows/delivery-ref.yml # zizmor: ignore[self-repository]
@@ -89,7 +96,7 @@ jobs:
       contents: read
     steps:
       - name: Recheck the nightly range after acquiring the writer
-        if: ${{ inputs.base != '' }}
+        if: ${{ inputs.base != '' && !inputs.weekly }}
         id: range
         env:
           DELIVERY_STATE: ${{ vars.DELIVERY_STATE }}
@@ -177,14 +184,17 @@ jobs:
       notes: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).notes || '' }}
     if: *authorized
     env:
-      PLAY_ARTWORK: ${{ inputs.base && 'starfield' || 'charcoal' }}
+      PLAY_ARTWORK: ${{ inputs.base && !inputs.weekly && 'starfield' || 'charcoal' }}
+      PLAY_WEEKLY: ${{ inputs.weekly || false }}
+      PLAY_WEEKLY_ENABLED: ${{ vars.PLAY_WEEKLY_ENABLED }}
+      PLAY_SCHEDULE: ${{ github.event.schedule }}
       PLAY_BASE: ${{ inputs.base }}
       PLAY_NIGHTLY_ENABLED: ${{ vars.PLAY_NIGHTLY_ENABLED }}
       PLAY_NIGHTLY_FIRST_SHA: ${{ vars.PLAY_NIGHTLY_FIRST_SHA }}
-    name: Upload to the internal track
+    name: Upload to ${{ inputs.weekly && 'production' || 'internal' }}
     needs: [ref, generate-profiles]
-    runs-on: ${{ inputs.base && vars.CI_RUNNER_ARM64 == 'zebroid-oss-linux' && 'zebroid-oss-linux' || 'ubuntu-26.04' }}
-    timeout-minutes: ${{ inputs.base && vars.CI_RUNNER_ARM64 == 'zebroid-oss-linux' && 55 || 60 }}
+    runs-on: ${{ inputs.base && !inputs.weekly && vars.CI_RUNNER_ARM64 == 'zebroid-oss-linux' && 'zebroid-oss-linux' || 'ubuntu-26.04' }}
+    timeout-minutes: ${{ inputs.base && !inputs.weekly && vars.CI_RUNNER_ARM64 == 'zebroid-oss-linux' && 55 || 60 }}
     environment: release
     permissions:
       actions: read
@@ -198,7 +208,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Isolate Gradle for nightly signing
+      - name: Isolate Gradle for scheduled signing
         if: inputs.base
         run: |
           home="$(mktemp -d "$RUNNER_TEMP/gradle.XXXXXXXX")"
@@ -278,7 +288,12 @@ jobs:
               exit 1
             fi
           done
-          if [ "$PLAY_ARTWORK" = charcoal ]; then
+          if [ "$PLAY_WEEKLY" = true ]; then
+            PLAY_NOTES="Bug fixes and improvements."
+            if [ -f "play/whats-new/$VERSION/en-US.txt" ]; then
+              PLAY_NOTES="$(cat "play/whats-new/$VERSION/en-US.txt")"
+            fi
+          elif [ "$PLAY_ARTWORK" = charcoal ]; then
             PLAY_NOTES="$(cat "play/whats-new/$VERSION/en-US.txt")"
           fi
           export PLAY_NOTES

@@ -36,6 +36,7 @@ internal data class Candidate(
     fun notification(live: Boolean = false, notes: String? = null) = buildJsonObject {
         require(!live || channel == Channel.CHARCOAL)
         val event = when {
+            channel == Channel.PRODUCTION -> "submitted"
             live -> "release-live"
             channel == Channel.STARFIELD -> "nightly-ready"
             else -> "candidate-ready"
@@ -90,9 +91,10 @@ abstract class PlayUploadTask : DefaultTask() {
 
     @TaskAction
     fun upload() {
-        val channel = Channel.valueOf(artwork.get().uppercase())
+        val channel = Weekly.channel(artwork.get())
         val run = attempt(version.get())
         val notes = when (channel) {
+            Channel.PRODUCTION -> env("PLAY_NOTES").trim()
             Channel.STARFIELD -> Nightly.notes(System.getenv("PLAY_NOTES").orEmpty(), env("PLAY_BASE"), run.sha)
             Channel.CHARCOAL -> env("PLAY_NOTES").trim()
         }
@@ -112,6 +114,7 @@ abstract class PlayUploadTask : DefaultTask() {
         val ci = PlayCI(env("CI_TOKEN"))
         val store = DistributionStore(GitHubPlayLedger(env("GH_TOKEN")))
         val state = store.current()
+        if (channel == Channel.PRODUCTION) check(Weekly.base(state) == env("PLAY_BASE"))
         if (channel == Channel.STARFIELD) {
             check(Nightly.configured(run.sha) && state.baseline == env("PLAY_BASE") && state.candidate == null)
             if (!System.getenv("PLAY_NIGHTLY_FIRST_SHA").isNullOrEmpty()) check(state.firstAttempt == run.sha)

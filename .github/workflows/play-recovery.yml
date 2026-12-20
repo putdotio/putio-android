@@ -76,7 +76,7 @@ jobs:
 
   announce:
     needs: recover
-    if: ${{ needs.recover.outputs.receipt != '' }}
+    if: ${{ needs.recover.outputs.receipt != '' && fromJSON(needs.recover.outputs.receipt).event != 'submitted' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 3
     permissions: {}

@@ -32,8 +32,9 @@ class DistributionTest {
                 if (snapshot != committing) assertThrows(IllegalStateException::class.java) { restored.distributed(pair) }
             }
             val delivered = committing.distributed(pair)
-            assertEquals(pair.sha, delivered.baseline)
-            assertEquals(kind == Channel.STARFIELD, delivered.nightlyAllowed)
+            assertEquals(if (kind == Channel.PRODUCTION) start.baseline else pair.sha, delivered.baseline)
+            assertEquals(pair.takeIf { kind == Channel.PRODUCTION }, delivered.production)
+            assertEquals(kind != Channel.CHARCOAL, delivered.nightlyAllowed)
             if (kind == Channel.CHARCOAL) {
                 val replacement = delivered.reserve(Channel.CHARCOAL, rival)
                 assertEquals(pair, replacement.candidate)
@@ -54,6 +55,7 @@ class DistributionTest {
 
     @Test fun conflictingWritesCannotSupersedeAnAcceptedIntent() {
         val writers = listOf<(Distribution) -> Distribution>(
+            { it.reserve(Channel.PRODUCTION, run) },
             { it.reserve(Channel.STARFIELD, run) },
             { it.reserve(Channel.CHARCOAL, rival) },
             { it.acquire("promotion") },

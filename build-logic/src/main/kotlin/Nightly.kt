@@ -63,7 +63,8 @@ abstract class PlanNightlyTask @Inject constructor(private val exec: ExecOperati
     @TaskAction
     fun plan() {
         val head = env("GITHUB_SHA")
-        if (!Nightly.configured(head)) return
+        val weekly = System.getenv("PLAY_WEEKLY") == "true"
+        if (weekly) check(Weekly.configured()) else if (!Nightly.configured(head)) return
         val token = env("GH_TOKEN")
         if (!PlayCI(token).green(head)) return
         val state = Distribution.decode(env("DELIVERY_STATE"))
@@ -76,10 +77,17 @@ abstract class PlanNightlyTask @Inject constructor(private val exec: ExecOperati
             }
             return bytes.toString(Charsets.UTF_8)
         }
-        val send = Nightly.eligible(state, head) { base ->
+        fun changes(base: String): List<String> {
             git("merge-base", "--is-ancestor", base, head)
-            git("diff", "--no-renames", "--name-only", "-z", base, head, "--").split('\u0000').filter(String::isNotEmpty)
+            return git("diff", "--no-renames", "--name-only", "-z", base, head, "--").split('\u0000').filter(String::isNotEmpty)
         }
-        if (send) File(env("GITHUB_OUTPUT")).appendText("base=${state.baseline}\nversion=${version.get()}\n")
+        val target = if (weekly) {
+            Weekly.plan(state, head, version.get(), ::changes) ?: return
+        } else {
+            if (!Nightly.eligible(state, head, ::changes)) return
+            version.get()
+        }
+        val base = if (weekly) Weekly.base(state) else state.baseline
+        File(env("GITHUB_OUTPUT")).appendText("base=$base\nversion=$target\n")
     }
 }

@@ -86,6 +86,7 @@ class PlayPromotionTest {
                     """{"error":{"code":409,"message":"track replaced"}}"""
                 } else {
                     committed = true
+                    if (uploadCount == 2 && updates.isNotEmpty()) production = updates.single()
                     if (loseCommit) {
                         status = 503
                         """{"error":{"code":503,"message":"lost response"}}"""
@@ -136,9 +137,47 @@ class PlayPromotionTest {
         assertEquals(candidate.sha, state.baseline)
     }
 
+    @Test fun productionDoesNotReadOrReplaceInternalEvenAfterLostCommitResponse() {
+        val pair = candidate.copy(channel = Channel.PRODUCTION)
+        val previous = state.baseline
+        loseCommit = true
+        assertThrows(GoogleJsonResponseException::class.java) { distribute(pair) }
+        assertEquals(null, state.production)
+        assertFalse(state.nightlyAllowed)
+        delivery.confirm(pair)
+        assertEquals(pair, state.production)
+        assertEquals(previous, state.baseline)
+        assertTrue(state.nightlyAllowed)
+        assertTrue(tags.isEmpty())
+        assertTrue(calls.none { "internal" in it })
+        assertEquals(1, updates.size)
+        val release = Json.parseToJsonElement(production).jsonObject.getValue("releases").jsonArray.single().jsonObject
+        assertEquals("completed", release.getValue("status").jsonPrimitive.content)
+        assertFalse(release.containsKey("userFraction"))
+        assertEquals(2, uploadCount)
+    }
+
+    @Test fun productionRefusesAnExistingRolloutBeforeSendingBundles() {
+        production = """{"track":"production","releases":[{"status":"halted"}]}"""
+        assertThrows(IllegalStateException::class.java) { distribute(candidate.copy(channel = Channel.PRODUCTION)) }
+        assertEquals(0, uploadCount)
+        assertTrue(updates.isEmpty())
+    }
+
+    @Test fun internalReceiptCannotConfirmProduction() {
+        val pair = candidate.copy(channel = Channel.PRODUCTION)
+        loseCommit = true
+        assertThrows(GoogleJsonResponseException::class.java) { distribute(pair) }
+        production = """{"track":"internal","releases":[{"status":"completed","versionCodes":[$codes]}]}"""
+        assertThrows(IllegalStateException::class.java) { delivery.confirm(pair) }
+        assertEquals(null, state.production)
+        assertEquals(Progress.COMMITTING, state.pending?.progress)
+        assertEquals(1, calls.count { it == "POST /edit1:commit" })
+    }
+
     @Test fun testerNotificationsLinkTheConfirmedPairAndExcludeSigningDetails() {
         val notes = "Playback\nreceipt=not-an-output"
-        for (channel in Channel.entries) {
+        for (channel in listOf(Channel.STARFIELD, Channel.CHARCOAL)) {
             val pair = candidate.copy(channel = channel)
             val payload = pair.notification(notes = notes)
             assertEquals(setOf("event", "version", "sha", "build", "notes"), payload.keys)

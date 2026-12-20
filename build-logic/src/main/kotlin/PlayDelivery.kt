@@ -15,6 +15,12 @@ internal class PlayDelivery(
         checkHead()
         val id = requireNotNull(edits.insert(PLAY_PACKAGE, null).execute().id)
         store.change { it.claim(run, pair, id) }
+        if (pair.channel == Channel.PRODUCTION) {
+            val current = edits.tracks().get(PLAY_PACKAGE, id, pair.trackName).execute()
+            check(current.track == pair.trackName && current.releases.orEmpty().all { release ->
+                release.status == "completed" && release.versionCodes.orEmpty().all { it < pair.codes.mobile }
+            }) { "Inspect the existing production release before submitting another" }
+        }
         fun send(file: File, code: Int, hash: String, step: Progress) {
             checkHead()
             val pending = checkNotNull(store.current().pending)
@@ -30,8 +36,8 @@ internal class PlayDelivery(
         val release = TrackRelease().setStatus("completed")
             .setVersionCodes(listOf(pair.codes.mobile.toLong(), pair.codes.tv.toLong()))
             .setReleaseNotes(listOf(LocalizedText().setLanguage("en-US").setText(notes)))
-        val track = Track().setTrack("internal").setReleases(listOf(release))
-        edits.tracks().update(PLAY_PACKAGE, id, "internal", track).execute()
+        val track = Track().setTrack(pair.trackName).setReleases(listOf(release))
+        edits.tracks().update(PLAY_PACKAGE, id, pair.trackName, track).execute()
         checkHead()
         store.change { it.advance(run, Progress.TV) }
         edits.commit(PLAY_PACKAGE, id).execute()
@@ -43,8 +49,8 @@ internal class PlayDelivery(
         check(pending.progress == Progress.COMMITTING && pending.receipt == pair)
         val edits = api.edits()
         val id = requireNotNull(edits.insert(PLAY_PACKAGE, null).execute().id)
-        val track = edits.tracks().get(PLAY_PACKAGE, id, "internal").execute()
-        pair.verifyInternal(track, edits.bundles().list(PLAY_PACKAGE, id).execute().bundles.orEmpty())
+        val track = edits.tracks().get(PLAY_PACKAGE, id, pair.trackName).execute()
+        pair.verifyTrack(track, edits.bundles().list(PLAY_PACKAGE, id).execute().bundles.orEmpty())
         edits.delete(PLAY_PACKAGE, id).execute()
         if (pair.channel == Channel.CHARCOAL) tag(pair)
         store.change { it.distributed(pair) }

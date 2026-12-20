@@ -16,10 +16,14 @@ abstract class PlayCodesTask : DefaultTask() {
     fun reserve() {
         val store = DistributionStore(GitHubPlayLedger(env("GH_TOKEN")))
         val run = attempt(version.get())
-        val channel = Channel.valueOf(artwork.get().uppercase())
+        val channel = Weekly.channel(artwork.get())
         check(PlayCI(env("CI_TOKEN")).green(run.sha))
         val state = store.change {
             when (channel) {
+                Channel.PRODUCTION -> {
+                    check(Weekly.base(it) == env("PLAY_BASE") && run.sha != Weekly.base(it))
+                    it.reserve(channel, run)
+                }
                 Channel.CHARCOAL -> it.reserve(channel, run)
                 Channel.STARFIELD -> {
                     check(Nightly.configured(run.sha))
