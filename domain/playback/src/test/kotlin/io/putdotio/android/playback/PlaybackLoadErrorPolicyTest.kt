@@ -2,6 +2,8 @@ package io.putdotio.android.playback
 
 import android.net.Uri
 import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.ParserException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
@@ -27,6 +29,33 @@ import org.robolectric.annotation.Config
 @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 class PlaybackLoadErrorPolicyTest {
     private val policy = PlaybackLoadErrorPolicy()
+
+    @Test
+    fun onlyHlsMediaSegmentsGetThreeRetriesForNotFound() {
+        fun media(type: Int, mime: String) = MediaLoadData(
+            type,
+            C.TRACK_TYPE_VIDEO,
+            Format.Builder().setContainerMimeType(mime).build(),
+            C.SELECTION_REASON_UNKNOWN,
+            null,
+            2_000L,
+            3_000L,
+        )
+        val segment = media(C.DATA_TYPE_MEDIA, MimeTypes.APPLICATION_M3U8)
+        val missing = httpStatus(HttpURLConnection.HTTP_NOT_FOUND)
+        val delays = (1..5).map { policy.getRetryDelayMsFor(loadError(missing, it, segment)) }
+        assertEquals(listOf(500L, 1_000L, 2_000L, C.TIME_UNSET, C.TIME_UNSET), delays)
+        for (other in listOf(
+            media(C.DATA_TYPE_MANIFEST, MimeTypes.APPLICATION_M3U8),
+            media(C.DATA_TYPE_DRM, MimeTypes.APPLICATION_M3U8),
+            media(C.DATA_TYPE_MEDIA, MimeTypes.VIDEO_MP4),
+        )) {
+            assertEquals(C.TIME_UNSET, policy.getRetryDelayMsFor(loadError(missing, 1, other)))
+        }
+        for (status in listOf(400, 401, 403, 410)) {
+            assertEquals(C.TIME_UNSET, policy.getRetryDelayMsFor(loadError(httpStatus(status), 1, segment)))
+        }
+    }
 
     @Test
     fun permanentClientHttpErrorsFailFastInsteadOfWastingRetries() {
@@ -97,10 +126,14 @@ class PlaybackLoadErrorPolicyTest {
             ByteArray(0),
         )
 
-    private fun loadError(exception: IOException, errorCount: Int): LoadErrorHandlingPolicy.LoadErrorInfo =
+    private fun loadError(
+        exception: IOException,
+        errorCount: Int,
+        media: MediaLoadData = MediaLoadData(C.DATA_TYPE_MEDIA),
+    ): LoadErrorHandlingPolicy.LoadErrorInfo =
         LoadErrorHandlingPolicy.LoadErrorInfo(
             LoadEventInfo(1L, DataSpec(Uri.parse("https://media.example.invalid/hls/media.m3u8")), 0L),
-            MediaLoadData(C.DATA_TYPE_MEDIA),
+            media,
             exception,
             errorCount,
         )
