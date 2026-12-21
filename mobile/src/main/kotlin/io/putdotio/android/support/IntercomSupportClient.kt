@@ -17,7 +17,7 @@ internal val chatConfigured: Boolean
     get() = BuildConfig.PUTIO_INTERCOM_APP_ID.isNotBlank() && BuildConfig.PUTIO_INTERCOM_API_KEY.isNotBlank()
 
 internal fun supportMessenger(context: Context, scope: CoroutineScope): SupportMessenger? =
-    if (chatConfigured && context is Application) SupportMessenger(IntercomSupportClient(context, scope)) else null
+    if (chatConfigured && context is Application) SupportMessenger(IntercomSupportClient(context, scope), scope) else null
 
 private class IntercomSupportClient(
     private val application: Application,

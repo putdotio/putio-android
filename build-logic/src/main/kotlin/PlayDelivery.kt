@@ -10,16 +10,31 @@ internal class PlayDelivery(
     private val store: DistributionStore,
     private val tag: (Candidate) -> Unit = ::tagCandidate,
 ) {
-    fun upload(run: PlayAttempt, pair: Candidate, mobile: File, tv: File, notes: String, checkHead: () -> Unit) {
+    fun upload(run: PlayAttempt, pair: Candidate, mobile: File, tv: File, notes: String, green: () -> Boolean) {
         val edits = api.edits()
+        fun reject(reason: String): Nothing {
+            val pending = checkNotNull(store.current().pending)
+            check(pending.attempt == run && pending.channel == pair.channel && pending.codes == pair.codes)
+            check(pending.progress != Progress.COMMITTING && (pending.receipt == null || pending.receipt == pair))
+            pending.edit?.let { edits.delete(PLAY_PACKAGE, it).execute() }
+            store.change {
+                check(it.pending == pending)
+                it.abandon(pair.codes.tv)
+            }
+            error(reason)
+        }
+        fun checkHead() {
+            if (!green()) reject("Main moved or push CI is no longer green")
+        }
         checkHead()
         val id = requireNotNull(edits.insert(PLAY_PACKAGE, null).execute().id)
         store.change { it.claim(run, pair, id) }
         if (pair.channel == Channel.PRODUCTION) {
             val current = edits.tracks().get(PLAY_PACKAGE, id, pair.trackName).execute()
-            check(current.track == pair.trackName && current.releases.orEmpty().all { release ->
+            val safe = current.track == pair.trackName && current.releases.orEmpty().all { release ->
                 release.status == "completed" && release.versionCodes.orEmpty().all { it < pair.codes.mobile }
-            }) { "Inspect the existing production release before submitting another" }
+            }
+            if (!safe) reject("Inspect the existing production release before submitting another")
         }
         fun send(file: File, code: Int, hash: String, step: Progress) {
             checkHead()

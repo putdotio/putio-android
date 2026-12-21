@@ -20,6 +20,7 @@ jobs:
       actions: read
       contents: read
     outputs:
+      blocked: ${{ steps.plan.outputs.blocked }}
       base: ${{ steps.plan.outputs.base }}
       version: ${{ steps.plan.outputs.version }}
     steps:
@@ -68,9 +69,11 @@ jobs:
 
   report:
     needs: [plan, submit]
+    env:
+      FAILED: ${{ needs.plan.result == 'failure' || needs.submit.result == 'failure' }}
     if: >-
       !cancelled() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
-      (failure() || needs.submit.outputs.confirmed == 'true')
+      (failure() || needs.plan.outputs.blocked != '' || needs.plan.outputs.base != '')
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}
@@ -79,6 +82,6 @@ jobs:
         with:
           bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
           channel-id: ${{ needs.submit.outputs.confirmed == 'true' && vars.SLACK_RELEASES_CHANNEL_ID || vars.SLACK_ALERTS_CHANNEL_ID }}
-          title: ${{ needs.submit.outputs.confirmed == 'true' && 'Android update submitted to Google Play' || 'Android production submission failed' }}
-          text: ${{ needs.submit.outputs.confirmed == 'true' && 'Mobile and TV will roll out to everyone after approval.' || 'Check the run and verify Play state before retrying.' }}
+          title: ${{ needs.submit.outputs.confirmed == 'true' && 'Android update submitted to Google Play' || env.FAILED == 'true' && 'Android production submission failed' || 'Android production submission skipped' }}
+          text: ${{ needs.submit.outputs.confirmed == 'true' && 'Mobile and TV will roll out to everyone after approval.' || needs.plan.outputs.blocked || env.FAILED == 'true' && 'Check the run and verify Play state before retrying.' || 'The planned build did not submit. Check main and its push CI.' }}
           status: ${{ needs.plan.outputs.version }} ${{ needs.submit.outputs.build }}

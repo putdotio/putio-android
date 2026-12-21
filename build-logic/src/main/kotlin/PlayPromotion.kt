@@ -89,6 +89,7 @@ abstract class PlayPromotionTask : DefaultTask() {
         val store = DistributionStore(GitHubPlayLedger(env("GH_TOKEN")))
         val run = runId()
         fun validate(state: Distribution) {
+            if (candidate != null) Weekly.checkPromotion(state, candidate.version)
             candidate?.verifyTag(env("CANDIDATE_TAG"), env("CANDIDATE_SHA"), env("VERSION"), env("PLAY_UPLOAD_CERT_SHA256"), state.candidate)
         }
         store.change { state -> validate(state); state.acquire(run) }

@@ -28,6 +28,25 @@ the verify lanes.
 - `verifyScripts` requires `bash` 3.2+, `python3`, `shellcheck`, `ffprobe`, and
   `ffmpeg` with the `freezedetect` filter and `libx264` encoder on `PATH`.
 
+## Play delivery recovery
+
+Only the repository owner dispatches Play workflows. If a delivery stops,
+stop the writer and run [Play Recovery](.github/workflows/play-recovery.yml)
+on `main` with `inspect`. Compare both version codes, the track and the
+release status with Play Console. Use the latest checkpoint digest for each
+operation. Never repeat an upload while the commit outcome is unknown.
+
+- Use `confirm-delivery` for a committed pair awaiting readback. Use
+  `abandon-upload` only after ruling out a commit and discarding the edit.
+  Reserved codes stay spent.
+- For an interrupted promotion, reconcile the track before `finish-inspection`.
+  Use `confirm-release` when both candidate codes are live. Use
+  `cancel-candidate` only when the candidate will not ship.
+- [Weekly](.github/workflows/play-weekly.yml) submits to everyone after approval.
+  [Play Release](.github/workflows/play-release.yml) can halt only staged rollouts.
+  If Play rejects a submission, correct the cause on `main` and verify the
+  next submission in Play Console.
+
 ## Gradle dependency updates
 
 After changing a dependency, run

@@ -47,6 +47,7 @@ class PlayPromotionTest {
     })
     private val tags = mutableListOf<Candidate>()
     private var loseTag = false
+    private var failDelete = false
     private val delivery = PlayDelivery(api, store) {
         if (it !in tags) tags.add(it)
         check(!loseTag) { "Missing tag acknowledgement" }
@@ -70,7 +71,10 @@ class PlayPromotionTest {
             var status = 200
             val body = when (call) {
                 "POST " -> """{"id":"edit1"}"""
-                "DELETE /edit1" -> "{}"
+                "DELETE /edit1" -> if (failDelete) {
+                    status = 409
+                    """{"error":{"code":409}}"""
+                } else "{}"
                 "PUT /edit1/tracks/internal" -> """{"track":"internal"}"""
                 "GET /edit1/tracks/production" -> production
                 "GET /edit1/tracks/internal" -> """{"track":"internal","releases":[{"status":"completed","versionCodes":[$codes]}]}"""
@@ -106,7 +110,7 @@ class PlayPromotionTest {
 
     @After fun stop() = server.stop(0)
 
-    private fun distribute(pair: Candidate = candidate, pin: String = "", validate: () -> Unit = {}) {
+    private fun distribute(pair: Candidate = candidate, pin: String = "", validate: () -> Boolean = { true }) {
         store.change {
             if (pair.channel == Channel.STARFIELD) Nightly.reserve(it, owner, it.baseline, pin)
             else it.reserve(pair.channel, owner)
@@ -162,6 +166,9 @@ class PlayPromotionTest {
         assertThrows(IllegalStateException::class.java) { distribute(candidate.copy(channel = Channel.PRODUCTION)) }
         assertEquals(0, uploadCount)
         assertTrue(updates.isEmpty())
+        assertTrue(state.nightlyAllowed)
+        assertEquals(candidate.codes.tv, state.highest)
+        assertTrue("DELETE /edit1" in calls)
     }
 
     @Test fun internalReceiptCannotConfirmProduction() {
@@ -249,9 +256,34 @@ class PlayPromotionTest {
     }
 
     @Test fun changedHeadStopsBeforeSendingTheNextBundle() {
-        assertThrows(IllegalStateException::class.java) { distribute { check(uploadCount == 0) } }
+        assertThrows(IllegalStateException::class.java) { distribute { uploadCount == 0 } }
         assertEquals(1, uploadCount)
         assertFalse(committed)
+        assertTrue(state.nightlyAllowed)
+        assertEquals(candidate.codes.tv, state.highest)
+        assertTrue("DELETE /edit1" in calls)
+    }
+
+    @Test fun aStaleHeadBeforeOpeningAnEditReleasesOnlyTheReservation() {
+        assertThrows(IllegalStateException::class.java) { distribute { false } }
+        assertTrue(calls.isEmpty())
+        assertTrue(state.nightlyAllowed)
+        assertEquals(candidate.codes.tv, state.highest)
+    }
+
+    @Test fun aStaleHeadAfterBothUploadsDiscardsTheUncommittedEdit() {
+        assertThrows(IllegalStateException::class.java) { distribute { uploadCount < 2 } }
+        assertEquals(2, uploadCount)
+        assertFalse(committed)
+        assertEquals("DELETE /edit1", calls.last())
+        assertTrue(state.nightlyAllowed)
+    }
+
+    @Test fun failedEditDeletionKeepsTheCheckpointForInspection() {
+        failDelete = true
+        assertThrows(GoogleJsonResponseException::class.java) { distribute { uploadCount == 0 } }
+        assertFalse(committed)
+        assertEquals(Progress.MOBILE, state.pending?.progress)
         assertFalse(state.nightlyAllowed)
     }
 

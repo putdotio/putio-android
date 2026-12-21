@@ -26,6 +26,7 @@ abstract class PlayRecoveryTask : DefaultTask() {
             "cancel-candidate" -> state.endCandidate(env("EXPECTED_TV_CODE").toInt())
             "confirm-release" -> {
                 val candidate = checkNotNull(state.candidate)
+                Weekly.checkPromotion(state, candidate.version)
                 val released = state.endCandidate(env("EXPECTED_TV_CODE").toInt())
                 val edits = publisher().edits()
                 val id = requireNotNull(edits.insert(PLAY_PACKAGE, null).execute().id)

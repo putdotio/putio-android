@@ -123,7 +123,7 @@ abstract class PlayUploadTask : DefaultTask() {
         check(pending.attempt == run && pending.codes == codes && pending.channel == channel && pending.progress == Progress.RESERVED)
         PlayDelivery(publisher(), store).upload(
             run, candidate, files.single { it.name.startsWith("mobile-") }, files.single { it.name.startsWith("tv-") }, notes,
-        ) { check(ci.green(run.sha)) { "Main moved or push CI is no longer green" } }
+        ) { ci.green(run.sha) }
         candidate.report(notes = notes)
     }
 }
