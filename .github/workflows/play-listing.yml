@@ -16,6 +16,9 @@ on:
 
 permissions: {}
 
+env:
+  PUTIO_MAVEN_CENTRAL_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
+
 concurrency:
   group: play-delivery
   queue: max
