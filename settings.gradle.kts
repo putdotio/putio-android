@@ -5,7 +5,7 @@ pluginManagement {
     repositories {
         google()
         System.getenv("PUTIO_MAVEN_CENTRAL_MIRROR")?.takeIf { it.isNotBlank() }?.let { maven(it) }
-        mavenCentral()
+            ?: mavenCentral()
         gradlePluginPortal()
     }
 }
