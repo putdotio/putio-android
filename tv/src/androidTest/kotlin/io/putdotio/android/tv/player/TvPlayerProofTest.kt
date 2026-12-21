@@ -1332,6 +1332,8 @@ class TvPlayerProofTest {
         compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitPlayer(factory) { it.isPlaying && factory.renderedFrame && it.duration >= 720_000L }
         for (duration in listOf(3_000L, 5_500L)) {
+            elapse(TV_PLAYER_CONTROLS_HIDE_DELAY_MILLIS + 1_000L)
+            compose.onNodeWithTag(TV_PLAYER_CONTROLS_TAG).assertDoesNotExist()
             val before = compose.runOnIdle { factory.current().currentPosition }
             val elapsed = hold(KeyEvent.KEYCODE_DPAD_RIGHT, duration)
             val travel = compose.runOnIdle { factory.current().currentPosition } - before
