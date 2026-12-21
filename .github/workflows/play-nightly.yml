@@ -12,11 +12,15 @@ on:
 
 permissions: {}
 
+env:
+  PUTIO_MAVEN_CENTRAL_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
+
 jobs:
   eligibility:
     if: >-
       inputs.preview_base == '' &&
       github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
+      fromJSON(vars.DELIVERY_STATE || '{}').baseline != github.sha &&
       ((vars.PLAY_NIGHTLY_FIRST_SHA == github.sha && vars.PLAY_NIGHTLY_ENABLED != 'true') ||
       (github.event_name == 'schedule' && !vars.PLAY_NIGHTLY_FIRST_SHA && vars.PLAY_NIGHTLY_ENABLED == 'true'))
     runs-on: ubuntu-26.04
