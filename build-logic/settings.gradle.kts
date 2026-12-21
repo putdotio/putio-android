@@ -1,8 +1,6 @@
 pluginManagement {
     repositories {
-        System.getenv("PUTIO_MAVEN_CENTRAL_MIRROR")?.takeIf { it.isNotBlank() }?.let { mirror ->
-            maven(mirror) { content { includeGroup("org.jetbrains.kotlin") } }
-        }
+        System.getenv("PUTIO_MAVEN_CENTRAL_MIRROR")?.takeIf { it.isNotBlank() }?.let { maven(it) }
         gradlePluginPortal()
     }
 }
@@ -13,7 +11,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         System.getenv("PUTIO_MAVEN_CENTRAL_MIRROR")?.takeIf { it.isNotBlank() }?.let { maven(it) }
-        mavenCentral()
+            ?: mavenCentral()
         gradlePluginPortal()
     }
     versionCatalogs {
