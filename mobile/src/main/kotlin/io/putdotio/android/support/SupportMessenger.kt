@@ -48,7 +48,8 @@ internal class SupportMessenger(private val client: SupportClient, private val s
     fun sessionChanged(auth: MobileAuthState) {
         val signedIn = (auth as? MobileAuthState.SignedIn)?.takeIf { it.validated && it.account.userId > 0 }
         val next = signedIn?.account?.supportHash?.let { Login(signedIn.sessionId, signedIn.account.userId, it) }
-        if (next?.session == wanted?.session && next?.userId == wanted?.userId && next?.hash?.value == wanted?.hash?.value) return
+        val sameUser = next?.session == wanted?.session && next?.userId == wanted?.userId
+        if (sameUser && next?.hash?.value == wanted?.hash?.value) return
         wanted = next
         when (val current = state) {
             is State.Connecting -> {

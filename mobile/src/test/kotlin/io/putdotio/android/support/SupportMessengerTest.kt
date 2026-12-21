@@ -125,7 +125,8 @@ class SupportMessengerTest {
     fun aNewHashReplacesTheLoginWithinTheSameSession() {
         support.sessionChanged(first)
         client.complete(true)
-        support.sessionChanged(first.copy(account = first.account.copy(supportHash = SupportHash.parse("b".repeat(64)))))
+        val refreshed = first.account.copy(supportHash = SupportHash.parse("b".repeat(64)))
+        support.sessionChanged(first.copy(account = refreshed))
         assertFalse(support.present(first.sessionId))
         assertEquals(listOf(1L, 1L), client.users)
         client.complete(true)
