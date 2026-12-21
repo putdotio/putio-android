@@ -110,7 +110,7 @@ robolectric-android-all = { module = "org.robolectric:android-all-instrumented",
 robolectric-android-all-api26 = { module = "org.robolectric:android-all-instrumented", version = "8.0.0_r4-robolectric-r1-i7" }
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 android-aapt-proto = { module = "com.android.tools.build:aapt2-proto", version = "9.5.3-16666295" }
-protobuf-java = { module = "com.google.protobuf:protobuf-java", version = "3.25.9" }
+protobuf-java = { module = "com.google.protobuf:protobuf-java", version = "4.37.1" }
 detekt-gradle-plugin = { module = "io.gitlab.arturbosch.detekt:detekt-gradle-plugin", version.ref = "detekt" }
 sentry-gradle-plugin = { module = "io.sentry:sentry-android-gradle-plugin", version.ref = "sentryGradlePlugin" }
 
