@@ -24,7 +24,10 @@ abstract class PlayCodesTask : DefaultTask() {
                     check(Weekly.base(it) == env("PLAY_BASE") && run.sha != Weekly.base(it))
                     it.reserve(channel, run)
                 }
-                Channel.CHARCOAL -> it.reserve(channel, run)
+                Channel.CHARCOAL -> {
+                    Weekly.checkPromotion(it, run.version)
+                    it.reserve(channel, run)
+                }
                 Channel.STARFIELD -> {
                     check(Nightly.configured(run.sha))
                     Nightly.reserve(it, run, env("PLAY_BASE"), System.getenv("PLAY_NIGHTLY_FIRST_SHA").orEmpty())

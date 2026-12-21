@@ -16,8 +16,10 @@ import kotlinx.coroutines.launch
 internal val chatConfigured: Boolean
     get() = BuildConfig.PUTIO_INTERCOM_APP_ID.isNotBlank() && BuildConfig.PUTIO_INTERCOM_API_KEY.isNotBlank()
 
-internal fun supportMessenger(context: Context, scope: CoroutineScope): SupportMessenger? =
-    if (chatConfigured && context is Application) SupportMessenger(IntercomSupportClient(context, scope)) else null
+internal fun supportMessenger(context: Context, scope: CoroutineScope): SupportMessenger? {
+    if (!chatConfigured || context !is Application) return null
+    return SupportMessenger(IntercomSupportClient(context, scope), scope)
+}
 
 private class IntercomSupportClient(
     private val application: Application,

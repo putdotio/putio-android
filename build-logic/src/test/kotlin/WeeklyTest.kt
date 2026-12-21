@@ -10,6 +10,20 @@ class WeeklyTest {
     )
     private val state = Distribution(previous.codes.tv, head, production = previous)
 
+    @Test fun manualPromotionCannotResetTheNextWeeklyVersion() {
+        assertThrows(IllegalStateException::class.java) { Weekly.checkPromotion(state, "3.7.0") }
+        Weekly.checkPromotion(state, "3.7.9")
+        Weekly.checkPromotion(state, "3.7.10")
+        Weekly.checkPromotion(state, "3.8.0")
+    }
+
+    @Test fun blockedWeeksHaveAnActionableReasonButIdleWeeksStayQuiet() {
+        assertNull(Weekly.blocked(state))
+        checkNotNull(Weekly.blocked(state.acquire("writer")))
+        checkNotNull(Weekly.blocked(state.reserve(Channel.PRODUCTION, PlayAttempt("1-1", head, "3.7.10"))))
+        checkNotNull(Weekly.blocked(state.copy(candidate = previous.copy(sha = head, channel = Channel.CHARCOAL))))
+    }
+
     @Test fun firstWeekUsesTheExistingReleaseAndOnlyRunsOnTheProductionSchedule() {
         val first = state.copy(production = null)
         assertEquals("3.7.1", Weekly.plan(first, head, "3.7.0") {

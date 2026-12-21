@@ -3,6 +3,7 @@ package io.putdotio.android.support
 import io.putdotio.android.auth.MobileAccount
 import io.putdotio.android.auth.MobileAuthSessionId
 import io.putdotio.android.auth.MobileAuthState
+import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,7 +12,8 @@ import org.junit.Test
 
 class SupportMessengerTest {
     private val client = FakeClient()
-    private val support = SupportMessenger(client)
+    private val scope = TestScope()
+    private val support = SupportMessenger(client, scope)
     private val first = signedIn(1)
     private val second = signedIn(2)
 
@@ -79,6 +81,56 @@ class SupportMessengerTest {
         client.complete(false)
         assertFalse(support.present(first.sessionId))
         assertEquals(1, client.logouts)
+        assertEquals(listOf(1L, 1L), client.users)
+        assertFalse(support.present(first.sessionId))
+        client.complete(true)
+        assertTrue(support.present(first.sessionId))
+        assertEquals(2, client.users.size)
+    }
+
+    @Test
+    fun timeoutAllowsRetryWithoutTrustingTheOldCompletion() {
+        support.sessionChanged(first)
+        val stale = client.complete
+        scope.testScheduler.advanceUntilIdle()
+        assertEquals(30_000L, scope.testScheduler.currentTime)
+        support.retryFailed(first.sessionId)
+        stale(true)
+        assertFalse(support.present(first.sessionId))
+        client.complete(true)
+        stale(false)
+        assertTrue(support.present(first.sessionId))
+        assertEquals(listOf(1L, 1L), client.users)
+    }
+
+    @Test
+    fun aDroppedCallbackCannotBlockTheNextAccount() {
+        support.sessionChanged(first)
+        val stale = client.complete
+        support.sessionChanged(second)
+        scope.testScheduler.advanceUntilIdle()
+        assertEquals(listOf(1L, 2L), client.users)
+        support.retryFailed(first.sessionId)
+        assertEquals(2, client.users.size)
+        support.retryFailed(second.sessionId)
+        stale(true)
+        assertFalse(support.present(second.sessionId))
+        client.complete(true)
+        scope.testScheduler.advanceUntilIdle()
+        assertTrue(support.present(second.sessionId))
+        assertEquals(listOf(1L, 2L, 2L), client.users)
+    }
+
+    @Test
+    fun aNewHashReplacesTheLoginWithinTheSameSession() {
+        support.sessionChanged(first)
+        client.complete(true)
+        val refreshed = first.account.copy(supportHash = SupportHash.parse("b".repeat(64)))
+        support.sessionChanged(first.copy(account = refreshed))
+        assertFalse(support.present(first.sessionId))
+        assertEquals(listOf(1L, 1L), client.users)
+        client.complete(true)
+        assertTrue(support.present(first.sessionId))
     }
 
     private fun signedIn(id: Long) = MobileAuthState.SignedIn(

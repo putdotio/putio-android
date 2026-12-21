@@ -202,9 +202,10 @@ class TvPlayerProofTest {
         pause()
 
         val beforeHold = compose.runOnIdle { factory.current().currentPosition }
-        hold(KeyEvent.KEYCODE_DPAD_RIGHT, HOLD_MILLIS)
+        val elapsed = hold(KeyEvent.KEYCODE_DPAD_RIGHT, HOLD_MILLIS)
         val held = compose.runOnIdle { factory.current().currentPosition } - beforeHold
         assertTrue("A held right moves farther than two taps, $held ms", held >= 3L * TV_SKIP_MILLIS)
+        assertTrue("First stage overshot: $held ms in $elapsed ms", held <= TV_SKIP_MILLIS + 40 * elapsed + 1_000L)
         awaitPlayer(factory) { it.isPlaying }
         screenshot("13-held-forward")
         pause()
@@ -1319,20 +1320,50 @@ class TvPlayerProofTest {
         return factory
     }
 
-    private fun hold(keyCode: Int, millis: Long) {
+    @Test
+    fun longHlsHoldAcceleratesThroughAllThreeStages() {
+        val fixture = arguments.getString("putio.tv.player.longHlsFixture")
+        assumeTrue("Needs a twelve-minute HLS fixture", fixture != null)
+        val source = localSource(requireNotNull(fixture))
+        require(source.kind == PlaybackSourceKind.HLS)
+        val factory = mountFilesWithPlayer(source = source)
+        compose.onNodeWithContentDescription("Open Documents").assertIsFocused()
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
+        awaitPlayer(factory) { it.isPlaying && factory.renderedFrame && it.duration >= 720_000L }
+        for (duration in listOf(3_000L, 5_500L)) {
+            elapse(TV_PLAYER_CONTROLS_HIDE_DELAY_MILLIS + 1_000L)
+            compose.onNodeWithTag(TV_PLAYER_CONTROLS_TAG).assertDoesNotExist()
+            val before = compose.runOnIdle { factory.current().currentPosition }
+            val elapsed = hold(KeyEvent.KEYCODE_DPAD_RIGHT, duration)
+            val travel = compose.runOnIdle { factory.current().currentPosition } - before
+            fun expected(ms: Long) = 10_000L + 40 * ms.coerceAtMost(2_000L) +
+                80 * (ms - 2_000L).coerceIn(0L, 2_000L) + 160 * (ms - 4_000L).coerceAtLeast(0L)
+            val range = (expected(elapsed - 250L) - 1_000L)..(expected(elapsed) + 1_000L)
+            assertTrue("Held $elapsed ms, moved $travel ms, expected $range", travel in range)
+            awaitPlayer(factory) { it.isPlaying && it.playbackState == Player.STATE_READY }
+            compose.runOnIdle { factory.current().seekTo(0L) }
+            awaitPlayer(factory) { it.isPlaying && it.currentPosition < 5_000L }
+        }
+    }
+
+    private fun hold(keyCode: Int, millis: Long): Long {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val downAt = SystemClock.uptimeMillis()
         instrumentation.sendKeySync(KeyEvent(downAt, downAt, KeyEvent.ACTION_DOWN, keyCode, 0))
         var repeats = 0
+        var lastDown = downAt
         while (SystemClock.uptimeMillis() - downAt < millis) {
             SystemClock.sleep(KEY_REPEAT_MILLIS)
             repeats += 1
+            lastDown = SystemClock.uptimeMillis()
             instrumentation.sendKeySync(
-                KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN, keyCode, repeats),
+                KeyEvent(downAt, lastDown, KeyEvent.ACTION_DOWN, keyCode, repeats),
             )
         }
         instrumentation.sendKeySync(KeyEvent(downAt, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, keyCode, 0))
         compose.waitForIdle()
+        return lastDown - downAt
     }
 
     private fun pause() = elapse(STEP_PAUSE_MILLIS)

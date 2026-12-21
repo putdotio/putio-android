@@ -66,7 +66,11 @@ abstract class PlanNightlyTask @Inject constructor(private val exec: ExecOperati
         val weekly = System.getenv("PLAY_WEEKLY") == "true"
         if (weekly) check(Weekly.configured()) else if (!Nightly.configured(head)) return
         val token = env("GH_TOKEN")
-        if (!PlayCI(token).green(head)) return
+        val output = File(env("GITHUB_OUTPUT"))
+        if (!PlayCI(token).green(head)) {
+            if (weekly) output.appendText("blocked=Main moved or its push CI has not passed.\n")
+            return
+        }
         val state = Distribution.decode(env("DELIVERY_STATE"))
         fun git(vararg args: String): String {
             val bytes = ByteArrayOutputStream()
@@ -82,12 +86,16 @@ abstract class PlanNightlyTask @Inject constructor(private val exec: ExecOperati
             return git("diff", "--no-renames", "--name-only", "-z", base, head, "--").split('\u0000').filter(String::isNotEmpty)
         }
         val target = if (weekly) {
+            Weekly.blocked(state)?.let {
+                output.appendText("blocked=$it\n")
+                return
+            }
             Weekly.plan(state, head, version.get(), ::changes) ?: return
         } else {
             if (!Nightly.eligible(state, head, ::changes)) return
             version.get()
         }
         val base = if (weekly) Weekly.base(state) else state.baseline
-        File(env("GITHUB_OUTPUT")).appendText("base=$base\nversion=$target\n")
+        output.appendText("base=$base\nversion=$target\n")
     }
 }

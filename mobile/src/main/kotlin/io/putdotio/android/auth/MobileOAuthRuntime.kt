@@ -101,7 +101,11 @@ internal class MobileOAuthRuntime(
         val revalidation = SessionRevalidation(authController, applicationScope)
         val positions = keepOfflinePositions(downloadPreferences(context))
         watchNetworkReturns(context, onValidated = positions::requestSync) {
-            applicationScope.launch { revalidation.onNetworkReturned() }
+            applicationScope.launch {
+                revalidation.onNetworkReturned()
+                val auth = authController.state.value
+                if (auth is MobileAuthState.SignedIn && auth.validated) support?.retryFailed(auth.sessionId)
+            }
         }
     }
 
