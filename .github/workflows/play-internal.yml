@@ -262,6 +262,8 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           PUTIO_SENTRY_DSN: ${{ vars.PUTIO_SENTRY_DSN }}
+          PUTIO_INTERCOM_APP_ID: ${{ secrets.PUTIO_INTERCOM_APP_ID }}
+          PUTIO_INTERCOM_API_KEY: ${{ secrets.PUTIO_INTERCOM_API_KEY }}
         run: |
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
             -PplayArtwork=charcoal -PplayMobileCode=3000002 :mobile:checkPlayBundles
@@ -280,7 +282,6 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           PUTIO_SENTRY_DSN: ${{ vars.PUTIO_SENTRY_DSN }}
-          PUTIO_INTERCOM_ENABLED: ${{ vars.PUTIO_INTERCOM_ENABLED }}
           PUTIO_INTERCOM_APP_ID: ${{ secrets.PUTIO_INTERCOM_APP_ID }}
           PUTIO_INTERCOM_API_KEY: ${{ secrets.PUTIO_INTERCOM_API_KEY }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}

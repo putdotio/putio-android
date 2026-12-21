@@ -27,9 +27,8 @@ plugins {
 android {
     defaultConfig {
         applicationId = "io.put.putio"
-        val supportEnabled = providers.environmentVariable("PUTIO_INTERCOM_ENABLED").orNull == "true"
         for (name in listOf("PUTIO_INTERCOM_APP_ID", "PUTIO_INTERCOM_API_KEY")) {
-            val value = if (supportEnabled) providers.environmentVariable(name).orNull.orEmpty() else ""
+            val value = providers.environmentVariable(name).orNull.orEmpty()
             require(value.matches(Regex("[a-zA-Z0-9_-]*"))) { "Invalid $name" }
             buildConfigField("String", name, "\"$value\"")
         }
