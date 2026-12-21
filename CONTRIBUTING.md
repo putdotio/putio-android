@@ -2,81 +2,77 @@
 
 ## Setup
 
-Requires JDK 21, Node (from `.node-version`), pnpm (from `package.json`),
-`python3`, and Homebrew on macOS. Run `./scripts/bootstrap.sh` in each new
-clone or worktree. It sets `sdk.dir` in `local.properties`, installs the locked
-Node tools, and fetches the [locked fonts](design/brand-fonts.lock.json).
+On macOS or Linux, put [JDK 21](.java-version), [Node](.node-version),
+[pnpm](package.json) and Python 3 on `PATH`. Install the Android command-line
+tools first, or let [bootstrap](scripts/bootstrap.sh) install them with
+Homebrew on macOS.
 
-Only live and authenticated proof lanes need the `devs-auto` put.io CLI profile.
+Run `./scripts/bootstrap.sh` in each new clone or worktree. Allow several GB
+for the first SDK download. Only authenticated checks need the `devs-auto`
+put.io CLI profile.
 
-## Build and Verify
+## Build and verify
 
-```bash
-./scripts/bootstrap.sh
-./gradlew verify                                                  # canonical gate
-./gradlew verifyDocs                                              # docs-only gate
-./gradlew verifyMobile                                            # single lane
-./gradlew :mobile:assembleProductionDebug :tv:assembleProductionDebug
-```
+[Build, Verify & Proof](AGENTS.md#build-verify--proof) lists the build commands
+and checks for each change. To format Markdown, run `pnpm exec oxfmt '**/*.md'`.
 
-[`PutioRootPlugin`](build-logic/src/main/kotlin/PutioRootPlugin.kt) registers
-the verify lanes.
-
-- `verifyDocs` requires `node` and `pnpm` (`pnpm install --frozen-lockfile` or
-  `./scripts/bootstrap.sh`) to run `oxfmt` and the `DESIGN.md` lint; run
-  `pnpm exec oxfmt '**/*.md'` to format Markdown files.
-- `verifyScripts` requires `bash` 3.2+, `python3`, `shellcheck`, `ffprobe`, and
-  `ffmpeg` with the `freezedetect` filter and `libx264` encoder on `PATH`.
+For `verifyScripts`, use Bash 3.2 or later and put `shellcheck`, `ffprobe` and
+`ffmpeg` on `PATH`. FFmpeg needs the `freezedetect` filter and `libx264` encoder.
 
 ## Play delivery recovery
 
-Only the repository owner dispatches Play workflows. If a delivery stops,
-stop the writer and run [Play Recovery](.github/workflows/play-recovery.yml)
-on `main` with `inspect`. Compare both version codes, the track and the
-release status with Play Console. Use the latest checkpoint digest for each
-operation. Never repeat an upload while the commit outcome is unknown.
+Only the repository owner dispatches Play workflows. **Never repeat an
+upload while the commit outcome is unknown.**
 
-- Use `confirm-delivery` for a committed pair awaiting readback. Use
-  `abandon-upload` only after ruling out a commit and discarding the edit.
-  Reserved codes stay spent.
-- For an interrupted promotion, reconcile the track before `finish-inspection`.
-  Use `confirm-release` when both candidate codes are live. Use
-  `cancel-candidate` only when the candidate will not ship.
-- [Weekly](.github/workflows/play-weekly.yml) submits to everyone after approval.
-  [Play Release](.github/workflows/play-release.yml) can halt only staged rollouts.
-  If Play rejects a submission, correct the cause on `main` and verify the
-  next submission in Play Console.
+1. Make sure the interrupted workflow has stopped. Run
+   [Play Recovery](.github/workflows/play-recovery.yml) on `main` with `inspect`.
+2. Compare the mobile and TV version codes, track and release status with
+   Play Console. If the outcome is unclear, leave the checkpoint intact.
+3. Choose the [recovery operation](build-logic/src/main/kotlin/OwnerTask.kt)
+   below. Use the latest digest from `inspect` for each change.
+
+| Situation                                                                 | Action                                                                   |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Play committed both bundles, but the workflow stopped before verification | Run `confirm-delivery`.                                                  |
+| The upload never committed                                                | Discard the edit before `abandon-upload`. The reserved codes stay spent. |
+| A promotion stopped midway                                                | Reconcile the production track before `finish-inspection`.               |
+| Both candidate codes are live in production                               | Run `confirm-release`.                                                   |
+| The candidate will never ship                                             | Run `cancel-candidate`.                                                  |
+
+[Play Release](.github/workflows/play-release.yml) can halt only staged rollouts.
+[Weekly submissions](.github/workflows/play-weekly.yml) roll out to everyone
+after approval. If Play rejects a submission, fix the cause on `main` and
+check the next submission in Play Console.
 
 ## Gradle dependency updates
 
 After changing a dependency, run
 `./gradlew --write-verification-metadata sha256 --no-configuration-cache verify`.
-Review the changes in `gradle/verification-metadata.xml` against the publisher's
+Check [new checksums](gradle/verification-metadata.xml) against the publisher's
 artifacts before committing. Check platform-specific tools on each supported OS.
 Investigate any changed checksum for an existing artifact before accepting it.
-For wrapper upgrades, update `distributionSha256Sum` from the
+For wrapper upgrades, set [`distributionSha256Sum`](gradle/wrapper/gradle-wrapper.properties) from the
 [Gradle release checksums](https://gradle.org/release-checksums/).
 
 ## Unreleased Kotlin SDK
 
-`gradle/libs.versions.toml` pins the released `putio-sdk-kotlin` version. To
-build against a local checkout while iterating, set `putioSdkKotlinPath` in
-`local.properties`. Release the SDK before opening an app pull request that
-depends on it.
+To test a local SDK checkout, set [`putioSdkKotlinPath`](settings.gradle.kts)
+in `local.properties`. Release the SDK and update the
+[version catalog](gradle/libs.versions.toml) before opening a pull request
+that depends on it. Remove the override to verify the published version.
 
-## Design Assets and Baseline Profiles
+## Design assets and baseline profiles
 
-- **Design releases:** update the lock's version, tarball, and `integrity`
-  (`npm view @putdotio/design@<version> dist.integrity`) under `design/`, run
-  `./gradlew syncDesignAssets` (or `./gradlew generateIcons` for Phosphor
-  icons), and replace any digest it reports as unlocked.
-- **Baseline profiles:** to generate them locally, run
-  `scripts/generate-baseline-profile.sh [mobile|tv] [<serial>]`.
+- For a design release, update the version, tarball and `integrity` in the
+  [design lock](design/putio-design.lock.json). Look up the integrity value
+  with `npm view @putdotio/design@<version> dist.integrity`. Run
+  `./gradlew syncDesignAssets` and update any unlocked digests it reports.
+- For [Phosphor icons](design/phosphor-icons.lock.json), run `./gradlew generateIcons`.
+- To regenerate baseline profiles, follow the
+  [generator's usage instructions](scripts/generate-baseline-profile.sh).
 
-## Pull Requests
+## Pull requests
 
 Open pull requests against `main` using the
-[pull request template](.github/pull_request_template.md).
-
-Run the checks that [Build, Verify & Proof](AGENTS.md#build-verify--proof)
-lists for your change, and note any skipped or unavailable proof.
+[pull request template](.github/pull_request_template.md). Note any checks
+you skipped or couldn't run.

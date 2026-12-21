@@ -290,30 +290,22 @@ components:
 
 # put.io on Android
 
-The design contract for the phone, tablet and TV apps. Tokens, voice and the
-binding tiers come from
-[putio-design](https://github.com/putdotio/putio-design/blob/main/DESIGN.md);
-this file owns how Android applies them. Dimensions are in dp and text sizes
-in sp, written as `px` because the format has no Android units.
+Use [putio-design](https://github.com/putdotio/putio-design/blob/main/DESIGN.md)
+for tokens, voice and binding tiers. Read `px` in the front matter as dp for
+dimensions and sp for text.
 
 ## Overview
 
-Tier 2: put.io tokens on stock Material 3 Expressive on the phone and Compose
-for TV on the TV. Build a component from the platform and give it put.io
-colour, type and icons; draw a custom one only where this file says so. Dark
-only, no dynamic colour. The platform owns pressed, disabled, selected and
-focused states, except TV focus below.
-
-The app is a file manager and player: neutral surfaces, dense rows, mono
-numbers, and yellow only where it marks content or the screen's primary
-action.
+Tier 2: apply put.io colours, type and icons to Material 3 Expressive on
+mobile and Compose for TV. Use the dark theme and disable dynamic colour.
+Keep platform interaction states except for [TV focus](#android-tv).
+Draw custom components only where specified below.
 
 ## Colors
 
-The app generates its colour scheme at build time from the vendored token
-graph in `design/`. `./gradlew updateDesignMdColors` writes the block below
-from the same graph and role map, and `verify` fails when it is stale. Colours
-with no Material role come from the generated tokens.
+After changing the [tokens](design/tokens.dtcg.json) or Material role map,
+run `./gradlew updateDesignMdColors` to refresh this block. Use generated
+tokens directly for colours without a Material role.
 
 ```yaml
 colors:
@@ -345,39 +337,37 @@ colors:
   solid: "#707070" # --solid
 ```
 
-- **Neutral** colours surfaces, switches, transport buttons, status glyphs and
-  every button but one.
+- **Neutral** colours apply to surfaces, switches, playback controls, status
+  glyphs and secondary buttons.
 - **Content yellow** marks content: file-type glyphs, progress, the on-device
   marker, state dots, the selected tab, checkboxes and radios.
-- **Action yellow** is the one primary action of a screen or dialog.
+- **Action yellow** marks a single primary action per screen or dialog.
 - **Red** is for destructive actions, failures and warnings (the
   inactive-account glyph, a full storage bar). Red text and glyphs
   use `red-text-secondary`, since `error` text fails contrast on the surface
   tiers; a red button keeps the `error` fill with dark text.
 - **Green** marks seeding and finished transfers, and what product analytics
   would send.
-- **Tints under text** (selected rows, transfer progress fills) stay light
-  enough that `on-surface-variant` meta keeps 4.5:1: 9% yellow, 12% green.
+- **Tints under text:** use 9% yellow or 12% green on selected rows and transfer
+  progress fills. Keep `on-surface-variant` text at 4.5:1 contrast or higher.
 
 ## Typography
 
-GT America for UI; Berkeley Mono with tabular figures for sizes, times,
-speeds, counts, percentages and versions. A unit sets in mono with its figures
-(`30.7 MB`, `1.4 MB/s`, `42%`). Dates read as words and stay in GT America, as
-do filenames and words in a value slot. The smallest text is 12sp.
+Use GT America for interface text, dates, filenames and text values. Use
+Berkeley Mono with tabular figures for sizes, times, speeds, counts,
+percentages and versions. Include the unit in mono (`30.7 MB`, `1.4 MB/s`,
+`42%`). The minimum size is 12sp.
 
 The front matter's roles map onto Material's slots on the phone; the `tv-*`
 roles are the TV's scale. `mono` takes the size of the text it sits in.
 
 ## Layout
 
-- **Phone:** Files, History, Transfers, Downloads and Account, as a bar or a
-  rail following the window. Wide windows make Files and Account list-detail
-  and Transfers columns of cards at least 360dp wide; Account rows stay no
-  wider than 640dp. Content keeps a 16dp gutter.
-- **TV:** Home, Files, Search, History and Account as pill tabs after the
-  wordmark, inside the shared `tv.overscan` inset. Lists are list-detail: the
-  focused item's detail sits beside the list.
+- **Mobile:** Choose a navigation bar or rail by window width. Keep a 16dp
+  gutter. On wide screens, show Files and Account details beside the list.
+  Limit Account rows to 640dp and give each Transfers column at least 360dp.
+- **TV:** Place pill tabs after the wordmark inside the `tv.overscan` inset.
+  Show details for the focused item beside the list.
 - Each tab keeps its own back stack. Back pops within the tab, then returns to
   the first tab, then leaves the app. On TV, Back focuses the tab bar before it
   changes tab.
@@ -385,9 +375,8 @@ roles are the TV's scale. `mono` takes the size of the text it sits in.
 
 ## Elevation & Depth
 
-Depth is tonal: surfaces step up through the `surface-container` tiers. Sheets
-and dialogs dim what is under them with a scrim. Only menus and snackbars
-draw a shadow, Material's own.
+Use `surface-container` tones for elevation. Dim the background behind sheets
+and dialogs with a scrim. Keep Material shadows only on menus and snackbars.
 
 ## Shapes
 
@@ -397,10 +386,10 @@ tabs and the nav indicator.
 
 ## Motion
 
-Material motion through its standard springs: fade through between tabs,
-shared axis within a tab, and the platform's own enter and exit for sheets,
-dialogs and menus. Predictive back previews every pop. Reduced motion turns
-transitions into fades and holds animations still.
+Use Material's standard springs. Use fade through between tabs and shared
+axis within a tab. Keep platform transitions for sheets, dialogs and menus.
+Preview each back navigation with predictive back. With reduced motion,
+use fades for transitions and still frames for animations.
 
 Use [Moonrise](https://design.put.io/preview/01-brand-app-icon.html#moonrise)
 once on cold launch. Match the launcher identity. Restore the session while
@@ -409,55 +398,48 @@ Skip the animation for reduced motion, warm resumes, links and errors.
 
 ## Components
 
-- **Rows:** one line of name over one line of meta, no dividers. A name that
-  doesn't fit is cut in the middle, keeping the extension. Progress never sits
-  in a file row.
-- **Playback mark:** a video row's meta ends with the regular eye, an audio
-  row's with the regular headphones, both in the meta colour: 55% opacity when
-  started, full when played, nothing when unplayed. The row derives the state
-  once with the SDK's `playbackState`; the mark carries the label "Started" or
-  "Played" and no text, percentage or duration.
-- **Item actions:** a bottom sheet on the phone and a side sheet on the TV,
-  showing only what the item allows. The delete action comes last, in red.
-- **Irreversible actions** confirm with a red button: permanent delete, Empty
-  trash, Clear history, revoking a link, removing a download and Sign out.
-  Move to trash acts at once, and a snackbar offers Undo.
-- **Switch:** neutral and compact, custom-drawn: an outlined off track, an
-  `on-surface` on track. The whole row toggles.
+- **Rows:** Show the name above the metadata, one line each. Truncate long
+  names in the middle to preserve the extension. Keep dividers and progress
+  indicators out of file rows.
+- **Playback mark:** Read the SDK's `playbackState` once per row. End the
+  metadata line with a regular eye for video or headphones for audio. Use
+  the metadata colour at 55% opacity for “Started” and full opacity for
+  “Played”. Expose the label to screen readers. Omit the mark for unplayed
+  files and never show a percentage or duration in the mark.
+- **Item actions:** Show available actions in a bottom sheet on mobile or a
+  side sheet on TV. Put Delete last, in red.
+- **Confirmation:** Use a red confirmation button for permanent deletion,
+  Empty trash, Clear history, revoking a link, removing a download and Sign out.
+  Move to trash immediately and offer Undo in a snackbar.
+- **Switch:** Draw a compact neutral switch. Outline the track when off and
+  fill it with `on-surface` when on. Let the whole row toggle the switch.
 - **Empty and error states:** the
   [put.io empty-state voice](https://github.com/putdotio/putio-design/blob/main/system/preview/12-empty-state.html):
   a mono kaomoji, a one-line headline, one sentence, at most one action. No
   artwork. Lists load with skeleton rows in the row's slots; a full-screen
   state may show one centred spinner.
-- **Consent:** the product analytics prompt gives Allow and Don't allow equal
-  tonal buttons; neither is the screen's yellow action or the default.
-- **Notices:** an inactive account shows a notice card that never takes
-  focus.
+- **Consent:** Give Allow and Don't allow equal tonal buttons in the product
+  analytics prompt. Neither button is yellow or selected by default.
+- **Notices:** Keep the inactive account notice out of the focus order.
 
 ## Do's and Don'ts
 
-- Do generate every colour and type value from the tokens and front matter.
-- Do keep one yellow action per screen or dialog.
-- Do use regular-weight Phosphor glyphs for chrome; fill marks selected or
-  active states and file kinds.
-- Do keep saving to put.io and downloading to this device on distinct glyphs.
-- Don't port web recipes (`components.css`) or iOS idioms: Android uses bottom
-  sheets for actions, long-press to select, an extended FAB, and the system
-  back gesture.
-- Don't let colour carry a state alone; a word or glyph goes with it.
-- Do word one message the same on phone and TV: headlines without a closing
-  period, "trash" lowercase in running text, "…" on in-progress labels, and
-  file names in curly quotes.
-- Don't write "Please", uncontracted negatives, "request", "first page" or
-  "authentication"; `checkCopyStyle` fails on them.
+- Generate colour and type values from the tokens and front matter.
+- Use regular Phosphor icons for controls. Reserve filled icons for selected
+  or active states and file types. Give Save to put.io and Download distinct icons.
+- Use Android conventions: long-press to select, an extended floating action
+  button and the system back gesture.
+- Pair each colour cue with a word or icon.
+- Use the same wording on mobile and TV. Omit periods at the end of headlines,
+  write “trash” lowercase in running text, end progress labels with “…” and
+  put filenames in curly quotes. Follow
+  [`checkCopyStyle`](build-logic/src/main/kotlin/PutioRootPlugin.kt) for wording.
 
 ## Accessibility
 
-- Text follows the system font size up to a 1.3 font scale on mobile, as the
-  iOS app caps it, and 1.15 on TV, where type is already sized for viewing
-  distance.
-- Icon-only controls carry a name that says what they change; a cut name keeps
-  the full name as its description.
+- Respect the system font scale up to 1.3 on mobile and 1.15 on TV.
+- Name icon-only controls by what they change. Give truncated names their
+  full text as the accessibility description.
 
 ## Android TV
 
@@ -467,22 +449,20 @@ for candidates and production. Keep themed launcher icons monochrome. Match the
 [banner and fallback card](https://design.put.io/preview/01-brand-app-icon.html)
 to the square icon. Prefer real poster artwork when available.
 
-The phone contract translated to a 960x540dp screen and a D-pad: the same
-tokens, type, glyphs, rows, switch, empty-state voice and copy.
+Design for a 960 × 540dp screen and a D-pad. Keep Transfers, Downloads,
+Cast, selection, sharing and exclusive links on mobile.
 
-- **Focus:** one style. A focused row, tab, chip, card or tonal button turns
-  light with dark text, and nothing yellow sits on the focus fill. Filled
-  buttons keep their fill and gain a ring. Nothing scales on focus.
+- **Focus:** Give focused rows, tabs, chips, cards and tonal buttons a light
+  fill with dark text. Keep yellow off that fill. Add a ring to filled buttons
+  without changing their fill. Keep the focused item at its original size.
 - **Focus memory:** returning from the player, a sheet or another tab lands on
   what had focus before.
-- **Side sheets** from the right hold every secondary surface; dialogs carry
-  confirms, notices and text entry.
+- **Side sheets:** Open secondary surfaces from the right. Use dialogs for
+  confirmation, notices and text entry.
 - **Back** closes the topmost layer first: a sheet, then the player controls,
   and only then the screen.
-- **Seeking:** rewind, fast-forward, and left or right on the seek bar or with
-  the controls hidden seek at once and keep the play state; holding one speeds
-  up.
+- **Seeking:** Rewind and fast-forward seek immediately. Left and right do
+  the same when the seek bar has focus or the controls are hidden. Hold to
+  accelerate. Preserve the playing or paused state.
 - **Now Playing:** audio's controls stay visible, so Back leaves it once
   every sheet is closed.
-- **Phone-only:** Transfers, Downloads, Cast, selection, share and exclusive
-  links.

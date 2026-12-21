@@ -17,11 +17,13 @@
 
 ## Install
 
-Get the app from [Google Play](https://play.google.com/store/apps/details?id=io.put.putio).
+[Get the app on Google Play](https://play.google.com/store/apps/details?id=io.put.putio).
 
 ## Use
 
-Sign in with your put.io account to browse, search, and stream your files.
+Sign in with your put.io account. On Android TV, use the code on screen.
+Browse Files or use Search to find a video or audio file. Both apps can play
+the original file if your device supports it.
 
 <p align="center">
   <img src="./mobile/src/main/play/listings/en-US/graphics/phone-screenshots/1.png" width="32%" alt="Files on a phone">
@@ -34,21 +36,21 @@ Sign in with your put.io account to browse, search, and stream your files.
   <img src="./mobile/src/main/play/listings/en-US/graphics/tv-screenshots/1.png" width="49%" alt="Files on Android TV">
 </p>
 
-- **Mobile:** Files, Search, History, Transfers, Trash, and Account with support chat or email; offline
-  Downloads; video and audio playback, Cast, and original-file playback where
-  the device decodes the file; a widget, shortcuts, and the system file picker.
-- **TV:** device-code sign-in, Home, Files, Search, History, Trash, and
-  Account; full-screen playback, with original files where the device
-  decodes them; the launcher's Play Next row and system search.
+Both apps include History, Trash, and Account.
 
-Crash reports stay on unless Diagnostics is off. Product analytics run only
-once the account turns them on.
+- **Phones and tablets:** Manage transfers, download files for offline use,
+  or cast to another screen. Access files through the widget, shortcuts, or
+  Android's file picker. Open Account to contact support by chat or email.
+- **Android TV:** Browse Home, play videos full screen, or find files through
+  system search. Resume playback from the launcher's Play Next row.
+
+Turn off Diagnostics to stop crash reports. Product analytics require your opt-in.
 
 ## Docs
 
 - [Architecture](./docs/architecture.md): modules and playback boundaries
 - [Contributing](./CONTRIBUTING.md): setup, build, and pull requests
-- [Design](./DESIGN.md): the Android design contract
+- [Design](./DESIGN.md): Android layout, typography, and interaction rules
 - [Security policy](https://github.com/putdotio/.github/blob/main/SECURITY.md):
   report vulnerabilities privately
 
