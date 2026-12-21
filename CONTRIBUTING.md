@@ -28,6 +28,16 @@ the verify lanes.
 - `verifyScripts` requires `bash` 3.2+, `python3`, `shellcheck`, `ffprobe`, and
   `ffmpeg` with the `freezedetect` filter and `libx264` encoder on `PATH`.
 
+## Gradle dependency updates
+
+After changing a dependency, run
+`./gradlew --write-verification-metadata sha256 --no-configuration-cache verify`.
+Review the changes in `gradle/verification-metadata.xml` against the publisher's
+artifacts before committing. Check platform-specific tools on each supported OS.
+Investigate any changed checksum for an existing artifact before accepting it.
+For wrapper upgrades, update `distributionSha256Sum` from the
+[Gradle release checksums](https://gradle.org/release-checksums/).
+
 ## Unreleased Kotlin SDK
 
 `gradle/libs.versions.toml` pins the released `putio-sdk-kotlin` version. To
