@@ -13,6 +13,8 @@ import io.putdotio.android.telemetry.TelemetryFailure
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+private const val FORGOTTEN_USER_HASH = "signed-out"
+
 internal val chatConfigured: Boolean
     get() = BuildConfig.PUTIO_INTERCOM_APP_ID.isNotBlank() && BuildConfig.PUTIO_INTERCOM_API_KEY.isNotBlank()
 
@@ -34,7 +36,7 @@ private class IntercomSupportClient(
         return Intercom.client().also {
             it.setLauncherVisibility(Intercom.GONE)
             it.setInAppMessageVisibility(Intercom.GONE)
-            if (it.isUserLoggedIn()) it.logout()
+            it.forgetUser()
             sdk = it
         }
     }
@@ -77,7 +79,12 @@ private class IntercomSupportClient(
         listener?.let { attempt("unread") { client.removeUnreadConversationCountListener(it) } }
         listener = null
         attempt("hide") { client.hideIntercom() }
-        attempt("logout") { client.logout() }
+        attempt("logout") { client.forgetUser() }
+    }
+
+    private fun Intercom.forgetUser() {
+        logout()
+        setUserHash(FORGOTTEN_USER_HASH)
     }
 
     override fun present(): Boolean {
