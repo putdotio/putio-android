@@ -24,9 +24,9 @@ android {
     testOptions {
         managedDevices {
             localDevices {
-                create("pixel6Api34") {
+                create("pixel6Api37") {
                     device = "Pixel 6"
-                    apiLevel = 34
+                    apiLevel = 37
                     systemImageSource = "aosp"
                 }
             }
@@ -38,7 +38,7 @@ baselineProfile {
     if (useConnectedDevicesForProfile) {
         useConnectedDevices = true
     } else {
-        managedDevices += "pixel6Api34"
+        managedDevices += "pixel6Api37"
         useConnectedDevices = false
     }
 }

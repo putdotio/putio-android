@@ -24,9 +24,9 @@ android {
     testOptions {
         managedDevices {
             localDevices {
-                create("pixelTabletApi34") {
+                create("pixelTabletApi37") {
                     device = "Pixel Tablet"
-                    apiLevel = 34
+                    apiLevel = 37
                     systemImageSource = "aosp"
                 }
             }
@@ -38,7 +38,7 @@ baselineProfile {
     if (useConnectedDevicesForProfile) {
         useConnectedDevices = true
     } else {
-        managedDevices += "pixelTabletApi34"
+        managedDevices += "pixelTabletApi37"
         useConnectedDevices = false
     }
 }
