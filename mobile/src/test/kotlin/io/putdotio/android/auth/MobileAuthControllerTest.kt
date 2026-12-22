@@ -226,6 +226,7 @@ class MobileAuthControllerTest {
             "putio://auth?state=$OAUTH_STATE#state=older-oauth-state&access_token=$TOKEN",
             "putio://other#state=$OAUTH_STATE",
             "putio://auth#error=access_denied&state=$OAUTH_STATE",
+            "putio://auth#state=$OAUTH_STATE&access_token=",
             "putio://auth#access_token=one&access_token=two&state=$OAUTH_STATE",
             "putio://auth#access_token=$TOKEN&state=$OAUTH_STATE&state=$OAUTH_STATE",
         ).forEach { callback ->
