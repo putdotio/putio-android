@@ -26,9 +26,14 @@ class TvBaselineProfileGenerator {
     @Test
     fun linkToHome() {
         rule.collect(packageName = PACKAGE_NAME, maxIterations = 1) {
+            setLinkApproved(false)
             pressHome()
             startActivityAndWait()
-            check(awaitLinkedShell()) { "The app started signed in; generate on a fresh emulator" }
+            awaitActivationCode()
+            setLinkApproved(true)
+            check(device.wait(Until.hasObject(By.text(ACCOUNT).pkg(PACKAGE_NAME)), CONTENT_TIMEOUT_MS)) {
+                "The approved link did not reach the signed-in shell"
+            }
             check(device.wait(Until.hasObject(By.text(HOME_CONTENT)), CONTENT_TIMEOUT_MS)) {
                 "Home content never showed after offline link"
             }
@@ -67,25 +72,28 @@ class TvBaselineProfileGenerator {
         }
     }
 
-    private fun awaitLinkedShell(): Boolean {
+    private fun setLinkApproved(approved: Boolean) {
+        device.executeShellCommand("setprop $LINK_APPROVED_PROPERTY $approved")
+    }
+
+    private fun awaitActivationCode() {
         val deadline = SystemClock.uptimeMillis() + SIGN_IN_TIMEOUT_MS
-        var sawActivationCode = false
-        while (!device.hasObject(By.text(ACCOUNT).pkg(PACKAGE_NAME))) {
-            check(SystemClock.uptimeMillis() < deadline) {
-                "Offline TV link did not reach the signed-in shell within ${SIGN_IN_TIMEOUT_MS}ms"
+        while (!device.hasObject(By.descStartsWith(CODE_PREFIX).pkg(PACKAGE_NAME))) {
+            check(!device.hasObject(By.text(ACCOUNT).pkg(PACKAGE_NAME))) {
+                "The app started signed in; generate on a fresh emulator"
             }
-            if (device.hasObject(By.descStartsWith(CODE_PREFIX))) {
-                sawActivationCode = true
+            check(SystemClock.uptimeMillis() < deadline) {
+                "The activation code did not show within ${SIGN_IN_TIMEOUT_MS}ms"
             }
             SystemClock.sleep(POLL_MS)
         }
-        return sawActivationCode
     }
 
     private companion object {
         const val PACKAGE_NAME = "io.put.putio"
         const val ACCOUNT = "Account"
         const val CODE_PREFIX = "Activation code "
+        const val LINK_APPROVED_PROPERTY = "debug.putio.link_approved"
         const val POLL_MS = 250L
         const val MAX_MOVES = 12
         const val CONTENT_TIMEOUT_MS = 15_000L
