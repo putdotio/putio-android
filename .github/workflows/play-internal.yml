@@ -85,8 +85,11 @@ jobs:
 
   generate-profiles:
     if: ${{ needs.ref.outputs.sha != '' }}
-    name: Generate baseline profiles
+    name: Generate ${{ matrix.app }} baseline profile
     needs: ref
+    strategy:
+      matrix:
+        app: [mobile, tv]
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:
@@ -120,22 +123,18 @@ jobs:
         with:
           validate-wrappers: true
           cache-disabled: true
-      - name: Generate mobile baseline profile
+      - name: Generate baseline profile
+        env:
+          APP: ${{ matrix.app }}
         run: >-
-          ./gradlew --stacktrace :mobile:generateBaselineProfile
+          ./gradlew --stacktrace ":$APP:generateBaselineProfile"
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader
-      - name: Generate TV baseline profile
-        run: >-
-          ./gradlew --stacktrace :tv:generateBaselineProfile
-          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader
-      - name: Upload baseline profiles
+      - name: Upload baseline profile
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: baseline-profiles
+          name: baseline-profiles-${{ matrix.app }}
           if-no-files-found: error
-          path: |
-            mobile/src/main/generated/baselineProfiles
-            tv/src/main/generated/baselineProfiles
+          path: ${{ matrix.app }}/src/main/generated/baselineProfiles
           retention-days: 1
 
   upload:
@@ -173,10 +172,16 @@ jobs:
         with:
           validate-wrappers: true
           cache-disabled: true
-      - name: Download baseline profiles
+      - name: Download mobile baseline profile
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: baseline-profiles
+          name: baseline-profiles-mobile
+          path: mobile/src/main/generated/baselineProfiles
+      - name: Download TV baseline profile
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: baseline-profiles-tv
+          path: tv/src/main/generated/baselineProfiles
       # Release bundles fail without every locked font.
       - name: Fetch brand fonts
         run: ./scripts/sync-brand-fonts.sh --no-daemon
