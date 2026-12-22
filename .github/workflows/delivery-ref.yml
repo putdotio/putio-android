@@ -41,7 +41,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           RUN_REF: ${{ github.ref }}
           RUN_SHA: ${{ github.sha }}
-          SCHEDULED: ${{ github.event_name == 'schedule' }}
+          SCHEDULED: ${{ github.actor == 'putio-scheduler[bot]' }}
         run: |
           if [ "$RUN_REF" != "refs/heads/main" ]; then
             echo "Delivery runs only from main, not $RUN_REF" >&2
