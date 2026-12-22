@@ -5,6 +5,13 @@
   ],
   "packageRules": [
     {
+      "description": "build-logic compiles against protobuf-java, but the Android Gradle plugin supplies it at runtime; stay on the major version it loads.",
+      "matchPackageNames": [
+        "com.google.protobuf:protobuf-java"
+      ],
+      "allowedVersions": "<4"
+    },
+    {
       "description": "Robolectric's runtimes follow the robolectric release that expects them, and the API 26 one must stay on Android 8.0; a robolectric bump updates them by hand.",
       "matchPackageNames": [
         "org.robolectric:android-all-instrumented"
