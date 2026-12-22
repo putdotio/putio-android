@@ -21,9 +21,6 @@ on:
       build:
         description: Confirmed mobile and TV codes
         value: ${{ jobs.upload.outputs.build }}
-      notes:
-        description: Tester notes sent to Play
-        value: ${{ jobs.upload.outputs.notes }}
     inputs:
       expected_sha:
         required: true
@@ -77,6 +74,8 @@ jobs:
   ref:
     name: Validate ref
     uses: ./.github/workflows/delivery-ref.yml # zizmor: ignore[self-repository]
+    secrets:
+      PUTIO_CI_APP_PRIVATE_KEY: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
     permissions:
       actions: read
       contents: read
@@ -150,7 +149,7 @@ jobs:
     name: Upload to ${{ inputs.channel == 'production' && 'production' || 'internal' }}
     needs: [ref, generate-profiles]
     runs-on: ${{ inputs.channel == 'starfield' && vars.CI_RUNNER_ARM64 == 'zebroid-oss-linux' && 'zebroid-oss-linux' || 'ubuntu-26.04' }}
-    timeout-minutes: 60
+    timeout-minutes: ${{ inputs.channel == 'starfield' && 55 || 60 }}
     environment: release
     permissions:
       actions: read

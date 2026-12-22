@@ -17,7 +17,9 @@ abstract class PlayCodesTask : DefaultTask() {
         val store = DistributionStore(GitHubPlayLedger(env("GH_TOKEN")))
         val run = attempt(version.get())
         val target = Channel.parse(channel.get())
-        check(PlayCI(env("CI_TOKEN")).green(run.sha))
+        val ci = PlayCI(env("CI_TOKEN"))
+        check(ci.green(run.sha)) { "Push CI has not passed on ${run.sha}" }
+        if (target == Channel.CHARCOAL) check(ci.isHead(run.sha)) { "Main moved; dispatch the candidate again" }
         val state = store.change {
             when (target) {
                 Channel.PRODUCTION -> {

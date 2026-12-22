@@ -75,6 +75,11 @@ internal data class Distribution(
         return copy(writer = null)
     }
 
+    fun promoted(run: String): Distribution {
+        check(writer == run)
+        return copy(writer = null, candidate = null, production = checkNotNull(candidate).copy(channel = Channel.PRODUCTION))
+    }
+
     fun endCandidate(tv: Int): Distribution {
         check(idle && candidate?.codes?.tv == tv)
         return copy(candidate = null)

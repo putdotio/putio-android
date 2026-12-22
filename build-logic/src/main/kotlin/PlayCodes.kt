@@ -1,3 +1,4 @@
+import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -34,6 +35,7 @@ internal interface PlayLedger {
 internal class GitHubPlayLedger(
     private val token: String,
     private val endpoint: String = "https://api.github.com/repos/putdotio/putio-android/actions/variables/DELIVERY_STATE",
+    private val pause: Duration = Duration.ofSeconds(2),
 ) : PlayLedger {
     private val client = HttpClient.newHttpClient()
 
@@ -47,9 +49,24 @@ internal class GitHubPlayLedger(
     override fun replace(previous: PlayLedger.Entry, value: String) {
         check(read() == previous) { "Delivery checkpoint changed" }
         val body = buildJsonObject { put("value", value) }
-        send(request().header("Content-Type", "application/json")
-            .method("PATCH", HttpRequest.BodyPublishers.ofString(body.toString())), 204)
-        check(read().value == value) { "Unconfirmed checkpoint write" }
+        val patch = request().header("Content-Type", "application/json")
+            .method("PATCH", HttpRequest.BodyPublishers.ofString(body.toString()))
+        repeat(READ_ATTEMPTS) { attempt ->
+            val failure = try {
+                send(patch, 204)
+                null
+            } catch (error: IOException) {
+                error
+            } catch (error: IllegalStateException) {
+                error
+            }
+            val current = read()
+            if (current.value == value) return
+            if (current != previous || attempt == READ_ATTEMPTS - 1) {
+                throw failure ?: IllegalStateException("Unconfirmed checkpoint write")
+            }
+            Thread.sleep(pause.toMillis())
+        }
     }
 
     private fun request() = HttpRequest.newBuilder(URI.create(endpoint))
@@ -57,7 +74,10 @@ internal class GitHubPlayLedger(
         .header("Authorization", "Bearer $token")
 
     private fun send(request: HttpRequest.Builder, expected: Int): String {
-        val response = client.send(request.build(), HttpResponse.BodyHandlers.ofString())
+        val message = request.build()
+        val response = if (message.method() == "GET") client.read(message, pause) else {
+            client.send(message, HttpResponse.BodyHandlers.ofString())
+        }
         check(response.statusCode() == expected) {
             "GitHub returned ${response.statusCode()}. Inspect DELIVERY_STATE before retrying."
         }

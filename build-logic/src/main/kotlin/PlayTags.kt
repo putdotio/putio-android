@@ -15,6 +15,7 @@ internal fun tagCandidate(pair: Candidate) = CandidateTags(env("GH_TOKEN")).ensu
 internal class CandidateTags(
     private val token: String,
     private val endpoint: String = "https://api.github.com/repos/putdotio/putio-android/git",
+    private val pause: Duration = Duration.ofSeconds(2),
 ) {
     private val api = HttpClient.newHttpClient()
 
@@ -22,7 +23,8 @@ internal class CandidateTags(
         val builder = HttpRequest.newBuilder(URI.create("$endpoint/$path"))
             .timeout(Duration.ofSeconds(30)).header("Authorization", "Bearer $token")
         if (data != null) builder.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(data.toString()))
-        val response = api.send(builder.build(), HttpResponse.BodyHandlers.ofString())
+        val message = builder.build()
+        val response = if (data == null) api.read(message, pause) else api.send(message, HttpResponse.BodyHandlers.ofString())
         if (data == null && response.statusCode() == 404) return null
         check(response.statusCode() == if (data == null) 200 else 201) { "Candidate tag returned ${response.statusCode()}" }
         return Json.parseToJsonElement(response.body()).jsonObject

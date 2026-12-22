@@ -1,5 +1,6 @@
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
+import java.time.Duration
 import kotlinx.serialization.json.JsonPrimitive
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -45,7 +46,7 @@ class PlayCodesTest {
         assertEquals(2_100_000_000, start.copy(highest = 2099999998).reserve(Channel.CHARCOAL, attempt).highest)
     }
 
-    @Test fun checkpointRequiresFreshStateAndStopsOnLostAcknowledgement() {
+    @Test fun checkpointRequiresFreshStateAndAcceptsOnlyAConfirmedWrite() {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val status = AtomicInteger(404)
         val writes = AtomicInteger()
@@ -69,24 +70,26 @@ class PlayCodesTest {
         }
         server.start()
         try {
-            val checkpoint = GitHubPlayLedger("fixture", "http://127.0.0.1:${server.address.port}/actions/variables/DELIVERY_STATE")
+            val checkpoint = GitHubPlayLedger("fixture", "http://127.0.0.1:${server.address.port}/actions/variables/DELIVERY_STATE", Duration.ZERO)
             val store = DistributionStore(checkpoint)
             fun reserve() = store.change { it.reserve(Channel.CHARCOAL, attempt) }
             assertThrows(IllegalStateException::class.java) { reserve() }
             assertEquals(0, writes.get())
             status.set(409)
             assertThrows(IllegalStateException::class.java) { reserve() }
-            status.set(503)
-            assertThrows(IllegalStateException::class.java) { reserve() }
-            assertThrows(IllegalStateException::class.java) { reserve() }
             assertEquals(3, writes.get())
+            assertEquals(start, store.current())
+            status.set(503)
+            reserve()
+            assertEquals(4, writes.get())
+            assertEquals(4000002, store.current().highest)
             status.set(204)
             val stale = checkpoint.read()
-            value.set(start.copy(highest = 4000002).encode())
+            value.set(start.copy(highest = 4000006).encode())
             assertThrows(IllegalStateException::class.java) { checkpoint.replace(stale, start.encode()) }
-            assertEquals(3, writes.get())
+            assertEquals(4, writes.get())
             reserve()
-            assertEquals(4000004, store.current().highest)
+            assertEquals(4000008, store.current().highest)
         } finally {
             server.stop(0)
         }

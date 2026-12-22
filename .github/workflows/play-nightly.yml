@@ -91,7 +91,7 @@ jobs:
       dry_run: false
 
   announce:
-    needs: [eligibility, deliver]
+    needs: [eligibility, notes, deliver]
     if: ${{ needs.deliver.outputs.confirmed == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 3
@@ -106,11 +106,11 @@ jobs:
           version: ${{ needs.eligibility.outputs.version }}
           build: ${{ needs.deliver.outputs.build }}
           commit: ${{ github.sha }}
-          notes: ${{ needs.deliver.outputs.notes }}
+          notes: ${{ needs.notes.outputs.text }}
 
   failure:
     needs: [eligibility, notes, deliver]
-    if: ${{ failure() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}
@@ -121,5 +121,5 @@ jobs:
           channel-id: ${{ vars.SLACK_ALERTS_CHANNEL_ID }}
           platform: Android
           event: failure
-          stage: ${{ needs.eligibility.result == 'failure' && 'eligibility' || needs.notes.result == 'failure' && 'notes' || 'distribution' }}
+          stage: ${{ contains(fromJSON('["failure","cancelled"]'), needs.eligibility.result) && 'eligibility' || contains(fromJSON('["failure","cancelled"]'), needs.notes.result) && 'notes' || 'distribution' }}
           version: ${{ needs.eligibility.outputs.version }}

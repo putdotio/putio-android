@@ -1,13 +1,20 @@
 import com.google.api.client.http.FileContent
+import com.google.api.client.http.HttpResponseException
 import com.google.api.services.androidpublisher.AndroidPublisher
 import com.google.api.services.androidpublisher.model.LocalizedText
 import com.google.api.services.androidpublisher.model.Track
 import com.google.api.services.androidpublisher.model.TrackRelease
 import java.io.File
 import java.io.IOException
-import java.time.Duration
 
-private const val READ_ATTEMPTS = 3
+private val REJECTED = setOf(400, 403, 404, 409)
+
+internal fun AndroidPublisher.Edits.published(pair: Candidate) {
+    val id = requireNotNull(insert(PLAY_PACKAGE, null).execute().id)
+    val track = tracks().get(PLAY_PACKAGE, id, pair.trackName).execute()
+    pair.verifyTrack(track, bundles().list(PLAY_PACKAGE, id).execute().bundles.orEmpty())
+    discard(id)
+}
 
 internal fun AndroidPublisher.Edits.discard(id: String) {
     try {
@@ -19,14 +26,13 @@ internal fun AndroidPublisher.Edits.discard(id: String) {
 
 internal fun Track.requireCompletedBefore(pair: Candidate) {
     check(track == "production" && releases.orEmpty().all { release ->
-        release.status == "completed" && release.versionCodes.orEmpty().all { it < pair.codes.mobile }
+        release.status == "completed" && !release.versionCodes.isNullOrEmpty() && release.versionCodes.all { it < pair.codes.mobile }
     }) { "Inspect the existing production release before submitting another" }
 }
 
 internal class PlayDelivery(
     private val api: AndroidPublisher,
     private val store: DistributionStore,
-    private val readRetryDelay: Duration = Duration.ofSeconds(10),
     private val tag: (Candidate) -> Unit = ::tagCandidate,
 ) {
     fun upload(run: PlayAttempt, pair: Candidate, mobile: File, tv: File, notes: String) {
@@ -51,6 +57,12 @@ internal class PlayDelivery(
         store.change { it.committing(run, pair) }
         try {
             edits.commit(PLAY_PACKAGE, id).execute()
+        } catch (error: HttpResponseException) {
+            if (error.statusCode in REJECTED) {
+                store.change { it.abandon(pair.codes.tv) }
+                throw error
+            }
+            System.err.println("Play did not acknowledge the commit; checking the track: ${error.message}")
         } catch (error: IOException) {
             System.err.println("Play did not acknowledge the commit; checking the track: ${error.message}")
         }
@@ -59,24 +71,8 @@ internal class PlayDelivery(
 
     fun confirm(pair: Candidate) {
         check(store.current().pending?.receipt == pair)
-        verifyPublished(pair)
+        api.edits().published(pair)
         if (pair.channel == Channel.CHARCOAL) tag(pair)
         store.change { it.distributed(pair) }
-    }
-
-    private fun verifyPublished(pair: Candidate) {
-        repeat(READ_ATTEMPTS) { attempt ->
-            try {
-                val edits = api.edits()
-                val id = requireNotNull(edits.insert(PLAY_PACKAGE, null).execute().id)
-                val track = edits.tracks().get(PLAY_PACKAGE, id, pair.trackName).execute()
-                pair.verifyTrack(track, edits.bundles().list(PLAY_PACKAGE, id).execute().bundles.orEmpty())
-                edits.discard(id)
-                return
-            } catch (error: IOException) {
-                if (attempt == READ_ATTEMPTS - 1) throw error
-                Thread.sleep(readRetryDelay.toMillis())
-            }
-        }
     }
 }

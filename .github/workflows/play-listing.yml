@@ -31,6 +31,8 @@ jobs:
   ref:
     name: Validate ref
     uses: ./.github/workflows/delivery-ref.yml # zizmor: ignore[self-repository]
+    secrets:
+      PUTIO_CI_APP_PRIVATE_KEY: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
     permissions:
       actions: read
       contents: read

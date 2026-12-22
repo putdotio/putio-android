@@ -36,7 +36,7 @@ upload while the commit outcome is unknown.**
 | Play committed both bundles, but the workflow stopped before verification | Run `confirm-delivery`.                                    |
 | The checkpoint has a receipt, but Play never committed                    | Run `abandon-upload`. The reserved codes stay spent.       |
 | A promotion stopped midway                                                | Reconcile the production track before `finish-inspection`. |
-| Both candidate codes are live in production                               | Run `confirm-release`.                                     |
+| An interrupted promotion reached production                               | Run `confirm-release`.                                     |
 | The candidate will never ship                                             | Run `cancel-candidate`.                                    |
 
 An upload that stopped before its commit needs no recovery. The next delivery

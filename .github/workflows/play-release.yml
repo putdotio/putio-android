@@ -35,6 +35,8 @@ jobs:
     environment: release
     permissions:
       contents: read
+    outputs:
+      build: ${{ steps.promotion.outputs.receipt && fromJSON(steps.promotion.outputs.receipt).build || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,9 +84,25 @@ jobs:
           repositories: ${{ github.event.repository.name }}
           permission-contents: read
       - name: Promote the candidate
+        id: promotion
         env:
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
           VERSION: ${{ inputs.version }}
           PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: ./gradlew --no-daemon --no-configuration-cache :mobile:promotePlayCandidate
+
+  announce:
+    needs: release
+    if: ${{ needs.release.outputs.build != '' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - uses: putdotio/.github/.github/actions/slack@54f2bf9b4146a1be1eacfbc25b493f51da0b38e2 # v5.0.0
+        with:
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel-id: ${{ vars.SLACK_RELEASES_CHANNEL_ID }}
+          title: Android update submitted to Google Play
+          text: Mobile and TV will roll out to everyone after approval.
+          status: ${{ inputs.version }} ${{ needs.release.outputs.build }}

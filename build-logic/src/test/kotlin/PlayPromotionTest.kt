@@ -1,9 +1,9 @@
 import com.google.api.client.googleapis.json.GoogleJsonResponseException
 import com.google.api.client.http.HttpExecuteInterceptor
+import com.google.api.client.util.ExponentialBackOff
 import com.sun.net.httpserver.HttpServer
 import java.io.File
 import java.net.InetSocketAddress
-import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -20,7 +20,7 @@ class PlayPromotionTest {
     private val candidate = Candidate("f".repeat(40), "3.0.0", PlayCodes(4000001), "a".repeat(64), "b".repeat(64), "c".repeat(64))
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
     private val uploadTimeouts = mutableListOf<Int>()
-    private val api = publisherBuilder { request ->
+    private val api = publisherBuilder({ ExponentialBackOff.Builder().setInitialIntervalMillis(1).setMaxElapsedTimeMillis(50).build() }) { request ->
         request.interceptor = HttpExecuteInterceptor {
             if (it.url.rawPath.startsWith("/upload/")) uploadTimeouts.add(it.readTimeout)
         }
@@ -38,6 +38,7 @@ class PlayPromotionTest {
     @Volatile private var failUpload = 0
     @Volatile private var loseCommit = false
     @Volatile private var failReads = 0
+    @Volatile private var failUpdates = 0
     private val owner = PlayAttempt("1-1", candidate.sha, candidate.version)
     private var state = Distribution(4000000, "e".repeat(40))
     private val store = DistributionStore(object : PlayLedger {
@@ -50,7 +51,7 @@ class PlayPromotionTest {
     private val tags = mutableListOf<Candidate>()
     private var loseTag = false
     private var failDelete = false
-    private val delivery = PlayDelivery(api, store, Duration.ZERO) {
+    private val delivery = PlayDelivery(api, store) {
         if (it !in tags) tags.add(it)
         check(!loseTag) { "Missing tag acknowledgement" }
     }
@@ -77,7 +78,10 @@ class PlayPromotionTest {
                     status = 503
                     """{"error":{"code":503}}"""
                 } else "{}"
-                "PUT /edit1/tracks/internal" -> """{"track":"internal"}"""
+                "PUT /edit1/tracks/internal" -> if (failUpdates-- > 0) {
+                    status = 503
+                    """{"error":{"code":503}}"""
+                } else """{"track":"internal"}"""
                 "GET /edit1/tracks/production" -> production
                 "GET /edit1/tracks/internal" -> """{"track":"internal","releases":[{"status":"completed","versionCodes":[$codes]}]}"""
                 "GET /edit1/bundles" -> if (committed && failReads-- > 0) {
@@ -162,21 +166,31 @@ class PlayPromotionTest {
     }
 
     @Test fun persistentReadFailuresStopWithoutRepeatingTheCommit() {
-        failReads = 3
+        failReads = Int.MAX_VALUE
         assertThrows(GoogleJsonResponseException::class.java) { distribute() }
         assertFalse(state.idle)
         assertThrows(IllegalStateException::class.java) { distribute() }
         assertEquals(1, calls.count { it == "POST /edit1:commit" })
+        failReads = 0
         delivery.confirm(candidate)
         assertEquals(candidate, state.candidate)
         assertEquals(2, uploadCount)
     }
 
-    @Test fun aRejectedCommitIsNeverRecordedAsDelivered() {
+    @Test fun aCommitThatPlayRejectsIsNotRecordedAndDoesNotBlock() {
         invalidated = true
-        assertThrows(IllegalStateException::class.java) { distribute(candidate.copy(channel = Channel.PRODUCTION)) }
+        assertThrows(GoogleJsonResponseException::class.java) { distribute(candidate.copy(channel = Channel.PRODUCTION)) }
         assertEquals(null, state.production)
-        assertFalse(state.idle)
+        assertTrue(state.nightlyAllowed)
+        assertEquals(candidate.codes.tv, state.highest)
+    }
+
+    @Test fun aPromotionRecordsProductionAndFreesTheNextDelivery() {
+        distribute()
+        val promoted = state.acquire("9-1").promoted("9-1")
+        assertEquals(candidate.copy(channel = Channel.PRODUCTION), promoted.production)
+        assertTrue(promoted.nightlyAllowed)
+        assertThrows(IllegalStateException::class.java) { state.promoted("9-1") }
     }
 
     @Test fun nightliesNeverWriteTags() {
@@ -214,8 +228,9 @@ class PlayPromotionTest {
 
     @Test fun internalReceiptCannotConfirmProduction() {
         val pair = candidate.copy(channel = Channel.PRODUCTION)
-        failReads = 3
+        failReads = Int.MAX_VALUE
         assertThrows(GoogleJsonResponseException::class.java) { distribute(pair) }
+        failReads = 0
         production = """{"track":"internal","releases":[{"status":"completed","versionCodes":[$codes]}]}"""
         assertThrows(IllegalStateException::class.java) { delivery.confirm(pair) }
         assertEquals(null, state.production)
@@ -268,18 +283,27 @@ class PlayPromotionTest {
             }) return
             distribute(starfield)
         }
-        failReads = 3
+        failReads = Int.MAX_VALUE
         val failure = assertThrows(GoogleJsonResponseException::class.java) { tick() }
         assertEquals(503, failure.statusCode)
         assertEquals(baseline, store.current().baseline)
         tick()
         assertEquals(2, uploadCount)
+        failReads = 0
         delivery.confirm(starfield)
         assertEquals(starfield.sha, store.current().baseline)
         tick()
         assertEquals(2, uploadCount)
         assertEquals(1, calls.count { it == "POST /edit1:commit" })
         assertTrue(tags.isEmpty())
+    }
+
+    @Test fun aBriefPlayOutageBeforeTheCommitDoesNotLoseTheDelivery() {
+        failUpdates = 2
+        distribute()
+        assertEquals(candidate, state.candidate)
+        assertEquals(2, uploadCount)
+        assertEquals(1, calls.count { it == "POST /edit1:commit" })
     }
 
     @Test fun aFailedUploadLetsTheNextDeliveryStartWithNewCodes() {
@@ -379,6 +403,7 @@ class PlayPromotionTest {
             """{"versionCodes":["12","13"],"status":"halted","userFraction":0.1}""",
             """{"versionCodes":["12","13"],"status":"inProgress","userFraction":0.1}""",
             """{"versionCodes":["4000003","4000004"],"status":"completed"}""",
+            """{"status":"completed"}""",
         )) {
             production = """{"track":"production","releases":[$blocked]}"""
             assertThrows(IllegalStateException::class.java) { promotion.apply(candidate) { error("Lock taken") } }

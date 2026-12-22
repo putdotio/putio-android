@@ -14,6 +14,7 @@ class PlayCITest {
         val result = AtomicReference(success)
         server.createContext("/") { request ->
             val body = when (request.requestURI.path) {
+                "/branches/main" -> """{"commit":{"sha":"$sha"}}"""
                 "/actions/workflows/ci.yml/runs" -> {
                     check(request.requestURI.query == "event=push&branch=main&head_sha=$sha&per_page=1")
                     """{"workflow_runs":[${result.get()}]}"""
@@ -27,6 +28,8 @@ class PlayCITest {
         try {
             val ci = PlayCI("fixture", "http://127.0.0.1:${server.address.port}")
             assertTrue(ci.green(sha))
+            assertTrue(ci.isHead(sha))
+            assertFalse(ci.isHead("b".repeat(40)))
             for ((from, to) in listOf("success" to "failure", "completed" to "queued", "main" to "branch", "push" to "pull_request", sha to "old")) {
                 result.set(success.replace(from, to))
                 assertFalse(ci.green(sha))

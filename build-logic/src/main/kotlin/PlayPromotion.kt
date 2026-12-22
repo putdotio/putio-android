@@ -1,6 +1,13 @@
+import com.google.api.client.http.HttpBackOffIOExceptionHandler
+import com.google.api.client.http.HttpBackOffUnsuccessfulResponseHandler
+import com.google.api.client.http.HttpIOExceptionHandler
+import com.google.api.client.http.HttpRequest
 import com.google.api.client.http.HttpRequestInitializer
+import com.google.api.client.http.HttpUnsuccessfulResponseHandler
 import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.gson.GsonFactory
+import com.google.api.client.util.BackOff
+import com.google.api.client.util.ExponentialBackOff
 import com.google.api.services.androidpublisher.AndroidPublisher
 import com.google.api.services.androidpublisher.model.Bundle
 import com.google.api.services.androidpublisher.model.Track
@@ -13,13 +20,30 @@ import org.gradle.api.tasks.TaskAction
 internal fun publisher(): AndroidPublisher {
     val credentials = ServiceAccountCredentials.fromStream(requireNotNull(System.getenv("ANDROID_PUBLISHER_CREDENTIALS")).byteInputStream())
         .createScoped("https://www.googleapis.com/auth/androidpublisher")
-    return publisherBuilder(HttpCredentialsAdapter(credentials)).build()
+    return publisherBuilder(auth = HttpCredentialsAdapter(credentials)).build()
 }
 
-internal fun publisherBuilder(auth: HttpRequestInitializer): AndroidPublisher.Builder =
+private val HttpRequest.repeatable get() =
+    requestMethod in setOf("GET", "PUT") || requestMethod == "POST" && url.rawPath.endsWith("/edits")
+
+internal fun publisherBuilder(
+    backOff: () -> BackOff = { ExponentialBackOff.Builder().setInitialIntervalMillis(2_000).setMaxElapsedTimeMillis(60_000).build() },
+    auth: HttpRequestInitializer,
+): AndroidPublisher.Builder =
     AndroidPublisher.Builder(NetHttpTransport(), GsonFactory.getDefaultInstance()) { request ->
         auth.initialize(request)
         request.readTimeout = 120_000
+        val authorize = request.unsuccessfulResponseHandler
+        val retry = HttpBackOffUnsuccessfulResponseHandler(backOff())
+        request.unsuccessfulResponseHandler = HttpUnsuccessfulResponseHandler { sent, response, supportsRetry ->
+            authorize?.handleResponse(sent, response, supportsRetry) == true ||
+                sent.repeatable && retry.handleResponse(sent, response, supportsRetry)
+        }
+        request.ioExceptionHandler = HttpBackOffIOExceptionHandler(backOff()).let { handler ->
+            HttpIOExceptionHandler { sent, supportsRetry ->
+                sent.repeatable && handler.handleIOException(sent, supportsRetry)
+            }
+        }
     }.setApplicationName("putio-android")
 
 internal val Candidate.trackName get() = if (channel == Channel.PRODUCTION) "production" else "internal"
@@ -72,6 +96,9 @@ abstract class PlayPromotionTask : DefaultTask() {
                 state.acquire(run)
             }
         }
-        store.change { it.release(run) }
+        val released = candidate.copy(channel = Channel.PRODUCTION)
+        publisher().edits().published(released)
+        store.change { it.promoted(run) }
+        released.report()
     }
 }

@@ -1,3 +1,4 @@
+import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -8,6 +9,21 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+
+internal const val READ_ATTEMPTS = 3
+
+internal fun HttpClient.read(request: HttpRequest, pause: Duration = Duration.ofSeconds(2)): HttpResponse<String> {
+    repeat(READ_ATTEMPTS - 1) {
+        try {
+            val response = send(request, HttpResponse.BodyHandlers.ofString())
+            if (response.statusCode() < 500) return response
+        } catch (error: IOException) {
+            System.err.println("Retrying ${request.uri()}: ${error.message}")
+        }
+        Thread.sleep(pause.toMillis())
+    }
+    return send(request, HttpResponse.BodyHandlers.ofString())
+}
 
 internal class PlayCI(
     private val token: String,
@@ -24,10 +40,13 @@ internal class PlayCI(
             field("status") == "completed" && field("conclusion") == "success"
     }
 
+    fun isHead(sha: String) =
+        get("branches/main").getValue("commit").jsonObject.getValue("sha").jsonPrimitive.content == sha
+
     private fun get(path: String): JsonObject {
         val request = HttpRequest.newBuilder(URI.create("$endpoint/$path"))
             .timeout(Duration.ofSeconds(30)).header("Authorization", "Bearer $token").GET().build()
-        val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+        val response = client.read(request)
         check(response.statusCode() == 200) { "CI verification returned ${response.statusCode()}" }
         return Json.parseToJsonElement(response.body()).jsonObject
     }

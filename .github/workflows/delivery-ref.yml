@@ -2,6 +2,8 @@ name: Delivery ref
 
 on:
   workflow_call:
+    secrets:
+      PUTIO_CI_APP_PRIVATE_KEY: { required: true }
     inputs:
       expected_sha:
         description: Full SHA of the main commit to deliver
@@ -55,6 +57,18 @@ jobs:
             echo "This run is for $RUN_SHA, not the expected $EXPECTED_SHA" >&2
             exit 1
           fi
+
+          gh() {
+            local body
+            for _ in 1 2 3; do
+              if body="$(command gh "$@")"; then
+                printf '%s\n' "$body"
+                return
+              fi
+              sleep 5
+            done
+            return 1
+          }
 
           head="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
           if [ "$SCHEDULED" != true ] && [ "$head" != "$RUN_SHA" ]; then
