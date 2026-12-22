@@ -43,6 +43,8 @@ internal class RenewingDownloadTokenDataSource(
     private val upstream: DataSource,
     private val renewals: DownloadTokenRenewals,
 ) : DataSource by upstream {
+    override fun getResponseHeaders(): Map<String, List<String>> = upstream.responseHeaders
+
     override fun open(dataSpec: DataSpec): Long {
         val sent = dataSpec.uri.downloadToken() ?: return upstream.open(dataSpec)
         val current = renewals.current(sent)

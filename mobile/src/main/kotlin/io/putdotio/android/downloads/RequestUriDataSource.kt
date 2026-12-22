@@ -11,6 +11,8 @@ import androidx.media3.datasource.cache.DefaultContentMetadata
 
 @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 internal class RequestUriDataSource(private val upstream: DataSource) : DataSource by upstream {
+    override fun getResponseHeaders(): Map<String, List<String>> = upstream.responseHeaders
+
     private var requestUri: Uri? = null
 
     override fun open(dataSpec: DataSpec): Long = upstream.open(dataSpec).also { requestUri = dataSpec.uri }

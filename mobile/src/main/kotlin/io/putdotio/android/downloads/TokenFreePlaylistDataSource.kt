@@ -16,6 +16,8 @@ import java.io.IOException
 
 @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 internal class TokenFreePlaylistDataSource(private val upstream: DataSource) : DataSource by upstream {
+    override fun getResponseHeaders(): Map<String, List<String>> = upstream.responseHeaders
+
     private var playlist: ByteArrayInputStream? = null
 
     override fun open(dataSpec: DataSpec): Long {

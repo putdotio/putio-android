@@ -85,6 +85,15 @@ class PlaybackDownloadTokenRenewalTest {
         assertEquals(0, renewals.get())
     }
 
+    @Test
+    fun responseHeadersReachThePlayerAfterARenewal() {
+        val source = server.factory().renewingDownloadTokens { token(SECOND) }.createDataSource()
+
+        source.open(DataSpec(Uri.parse("https://api.put.io/v2/files/9/stream?oauth_token=$FIRST")))
+
+        assertEquals(mapOf("Content-Type" to listOf("video/x-matroska")), source.responseHeaders)
+    }
+
     private fun DataSource.Factory.open(uri: String) {
         createDataSource().run {
             try {
@@ -120,6 +129,8 @@ class PlaybackDownloadTokenRenewalTest {
                 override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
 
                 override fun getUri(): Uri? = uri
+
+                override fun getResponseHeaders() = mapOf("Content-Type" to listOf("video/x-matroska"))
 
                 override fun close() {
                     uri = null

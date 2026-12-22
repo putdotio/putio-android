@@ -290,6 +290,8 @@ private class RefusedTokenDataSource(
     private val upstream: DataSource,
     private val onRefused: (AccountDownloadToken) -> Unit,
 ) : DataSource by upstream {
+    override fun getResponseHeaders(): Map<String, List<String>> = upstream.responseHeaders
+
     override fun open(dataSpec: DataSpec): Long =
         try {
             upstream.open(dataSpec)
