@@ -1,8 +1,7 @@
 name: Google Play Nightly
 
 on:
-  schedule:
-    - cron: '17 3,9,15,21 * * *'
+  workflow_dispatch:
 
 permissions: {}
 
