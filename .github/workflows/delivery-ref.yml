@@ -57,8 +57,7 @@ jobs:
           fi
 
           head="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
-          if [ "$head" != "$RUN_SHA" ]; then
-            if [ "$SCHEDULED" = true ]; then exit 0; fi
+          if [ "$SCHEDULED" != true ] && [ "$head" != "$RUN_SHA" ]; then
             echo "main moved to $head after this run started" >&2
             exit 1
           fi
@@ -98,4 +97,4 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/variables/DELIVERY_STATE" |
             jq -e '.value | fromjson | (.baseline | test("^[0-9a-f]{40}$")) and (.highest | type == "number")
-              and (has("writer") or has("pending") | not)' >/dev/null
+              and (has("writer") or .pending.receipt | not)' >/dev/null

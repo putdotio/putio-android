@@ -23,8 +23,7 @@ class PlayCodesTest {
             assertEquals(state.highest + 1, codes.mobile)
             assertEquals(state.highest + 2, codes.tv)
             val receipt = Candidate(owner.sha, version, codes, "c".repeat(64), "d".repeat(64), "e".repeat(64))
-            state = reserved.claim(owner, receipt, "edit")
-                .advance(owner, Progress.READY).advance(owner, Progress.MOBILE).advance(owner, Progress.TV).distributed(receipt)
+            state = reserved.committing(owner, receipt).distributed(receipt)
             assertEquals(state, Distribution.decode(state.encode()))
         }
     }
@@ -33,10 +32,10 @@ class PlayCodesTest {
         val reserved = start.reserve(Channel.CHARCOAL, attempt)
         val pair = Candidate(attempt.sha, attempt.version, PlayCodes(4000001), "c".repeat(64), "d".repeat(64), "e".repeat(64))
         val stale = listOf(attempt.copy(run = "42-2"), attempt.copy(sha = "b".repeat(40)), attempt.copy(version = "3.2.1"))
-        stale.forEach { assertThrows(IllegalStateException::class.java) { reserved.claim(it, pair, "edit") } }
-        assertThrows(IllegalArgumentException::class.java) { reserved.claim(attempt, pair.copy(codes = PlayCodes(4000003)), "edit") }
-        val uploading = reserved.claim(attempt, pair, "edit")
-        assertThrows(IllegalStateException::class.java) { uploading.claim(attempt, pair, "edit") }
+        stale.forEach { assertThrows(IllegalStateException::class.java) { reserved.committing(it, pair) } }
+        assertThrows(IllegalArgumentException::class.java) { reserved.committing(attempt, pair.copy(codes = PlayCodes(4000003))) }
+        val uploading = reserved.committing(attempt, pair)
+        assertThrows(IllegalStateException::class.java) { uploading.committing(attempt, pair) }
     }
 
     @Test fun refusesCollidingAndExhaustedFloors() {
@@ -80,12 +79,12 @@ class PlayCodesTest {
             status.set(503)
             assertThrows(IllegalStateException::class.java) { reserve() }
             assertThrows(IllegalStateException::class.java) { reserve() }
-            assertEquals(2, writes.get())
+            assertEquals(3, writes.get())
             status.set(204)
             val stale = checkpoint.read()
             value.set(start.copy(highest = 4000002).encode())
             assertThrows(IllegalStateException::class.java) { checkpoint.replace(stale, start.encode()) }
-            assertEquals(2, writes.get())
+            assertEquals(3, writes.get())
             reserve()
             assertEquals(4000004, store.current().highest)
         } finally {

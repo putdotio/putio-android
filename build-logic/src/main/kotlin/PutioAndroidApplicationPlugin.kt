@@ -153,7 +153,7 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
 
             onVariants { variant ->
                 val artwork = Artwork.select(
-                    variant.name, providers.gradleProperty("playArtwork").orNull, providers.gradleProperty("playMobileCode").isPresent,
+                    variant.name, providers.gradleProperty("playChannel").orNull, providers.gradleProperty("playMobileCode").isPresent,
                 )
                 if (artwork != Artwork.CHARCOAL) {
                     variant.sources.res?.addStaticSourceDirectory("src/${artwork.directory}/res")
@@ -292,12 +292,9 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
             ?: error("ANDROID_KEYSTORE_PATH is set, so $name must be too")
 
     private fun Project.sentryDsn(): String {
-        val dsn = providers.gradleProperty("putioSentryDsn")
-            .orElse(providers.environmentVariable("PUTIO_SENTRY_DSN"))
-            .getOrElse("")
-            .trim()
+        val dsn = providers.environmentVariable("PUTIO_SENTRY_DSN").getOrElse("").trim()
         require(dsn.isEmpty() || SENTRY_DSN.matches(dsn)) {
-            "putioSentryDsn must be empty or https://<key>@<host>/<project id>"
+            "PUTIO_SENTRY_DSN must be empty or https://<key>@<host>/<project id>"
         }
         return dsn
     }

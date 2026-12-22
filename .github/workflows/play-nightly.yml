@@ -1,12 +1,6 @@
 name: Google Play Nightly
 
 on:
-  workflow_dispatch:
-    inputs:
-      preview_base:
-        description: Generate notes only since this commit. Skip distribution and Slack.
-        type: string
-        required: false
   schedule:
     - cron: '17 3,9,15,21 * * *'
 
@@ -18,10 +12,8 @@ env:
 jobs:
   eligibility:
     if: >-
-      inputs.preview_base == '' &&
       github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
-      fromJSON(vars.DELIVERY_STATE || '{}').baseline != github.sha &&
-      github.event_name == 'schedule'
+      fromJSON(vars.DELIVERY_STATE || '{}').baseline != github.sha
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -47,14 +39,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DELIVERY_STATE: ${{ vars.DELIVERY_STATE }}
-        run: ./gradlew --no-daemon --no-configuration-cache :mobile:planNightly
+        run: ./gradlew --no-daemon --no-configuration-cache -PplayChannel=starfield :mobile:planPlayDelivery
 
   notes:
     needs: eligibility
     environment: beta-notes
-    if: >-
-      github.repository == 'putdotio/putio-android' && !cancelled() && github.ref == 'refs/heads/main' &&
-      (inputs.preview_base != '' || needs.eligibility.outputs.base != '')
+    if: ${{ needs.eligibility.outputs.base != '' }}
     permissions:
       contents: read
     runs-on: ubuntu-26.04
@@ -71,7 +61,7 @@ jobs:
         with:
           openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
           app: put.io for Android and Android TV
-          base: ${{ inputs.preview_base || needs.eligibility.outputs.base }}
+          base: ${{ needs.eligibility.outputs.base }}
           max-length: '500'
           fallback: Bug fixes and improvements.
 
@@ -96,6 +86,7 @@ jobs:
       expected_sha: ${{ github.sha }}
       version: ${{ needs.eligibility.outputs.version }}
       base: ${{ needs.eligibility.outputs.base }}
+      channel: starfield
       notes: ${{ needs.notes.outputs.text }}
       dry_run: false
 
@@ -119,7 +110,7 @@ jobs:
 
   failure:
     needs: [eligibility, notes, deliver]
-    if: ${{ failure() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' && !inputs.preview_base }}
+    if: ${{ failure() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}

@@ -229,7 +229,7 @@ private fun TvSignedInApp(
                 ConvertingPlaybackRepository(
                     runtime.putioClient,
                     playbackPreference = { appConfig().playbackPreference() },
-                    originalVideoPolicy = { OriginalVideoPolicy.valueOf(BuildConfig.PUTIO_ORIGINAL_VIDEO) },
+                    originalVideoPolicy = { OriginalVideoPolicy.Check },
                     decoders = MediaCodecDecoderInventory(appContext),
                     switchedToConverted = DataStoreSwitchedToConvertedFiles.get(appContext),
                 )

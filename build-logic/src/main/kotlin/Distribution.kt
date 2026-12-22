@@ -5,20 +5,22 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-internal enum class Channel { CHARCOAL, STARFIELD, PRODUCTION }
-internal enum class Progress { RESERVED, READY, MOBILE, TV, COMMITTING }
+internal enum class Channel {
+    CHARCOAL, STARFIELD, PRODUCTION;
+
+    companion object {
+        fun parse(value: String) =
+            requireNotNull(entries.find { it.name.lowercase() == value }) { "Unknown Play channel $value" }
+    }
+}
 
 internal data class Delivery(
     val channel: Channel,
     val attempt: PlayAttempt,
     val codes: PlayCodes,
-    val progress: Progress = Progress.RESERVED,
     val receipt: Candidate? = null,
-    val edit: String? = null,
 ) {
     init {
-        require((receipt == null) == (progress == Progress.RESERVED))
-        require((edit == null) == (progress == Progress.RESERVED))
         receipt?.let { require(it.channel == channel && it.codes == codes && it.sha == attempt.sha && it.version == attempt.version) }
     }
 }
@@ -29,7 +31,6 @@ internal data class Distribution(
     val candidate: Candidate? = null,
     val pending: Delivery? = null,
     val writer: String? = null,
-    val firstAttempt: String? = null,
     val production: Candidate? = null,
 ) {
     init {
@@ -40,10 +41,9 @@ internal data class Distribution(
         require(pending == null || candidate == null || pending.codes.mobile > candidate.codes.tv)
         require(pending == null || pending.channel == Channel.CHARCOAL || candidate == null)
         require(production == null || production.channel == Channel.PRODUCTION && production.codes.tv <= highest)
-        require(firstAttempt == null || firstAttempt.matches(Regex("[0-9a-f]{40}")))
     }
 
-    val idle get() = pending == null && writer == null
+    val idle get() = pending?.receipt == null && writer == null
     val nightlyAllowed get() = idle && candidate == null
 
     fun reserve(channel: Channel, attempt: PlayAttempt): Distribution {
@@ -52,34 +52,22 @@ internal data class Distribution(
         return copy(highest = next.tv, pending = Delivery(channel, attempt, next))
     }
 
-    fun claim(attempt: PlayAttempt, pair: Candidate, edit: String): Distribution {
+    fun committing(attempt: PlayAttempt, pair: Candidate): Distribution {
         val intent = checkNotNull(pending)
-        check(intent.attempt == attempt && intent.progress == Progress.RESERVED)
-        return copy(pending = intent.copy(receipt = pair, edit = edit, progress = Progress.READY))
-    }
-
-    fun advance(attempt: PlayAttempt, expected: Progress): Distribution {
-        val intent = checkNotNull(pending)
-        check(intent.attempt == attempt && intent.progress == expected)
-        val next = when (expected) {
-            Progress.READY -> Progress.MOBILE
-            Progress.MOBILE -> Progress.TV
-            Progress.TV -> Progress.COMMITTING
-            else -> error("Unexpected delivery step")
-        }
-        return copy(pending = intent.copy(progress = next))
+        check(intent.attempt == attempt && intent.receipt == null)
+        return copy(pending = intent.copy(receipt = pair))
     }
 
     fun distributed(pair: Candidate): Distribution {
         val intent = checkNotNull(pending)
-        check(intent.receipt == pair && intent.progress == Progress.COMMITTING)
+        check(intent.receipt == pair)
         if (intent.channel == Channel.PRODUCTION) return copy(production = pair, pending = null)
         return copy(baseline = pair.sha, pending = null, candidate = pair.takeIf { intent.channel == Channel.CHARCOAL })
     }
 
     fun acquire(run: String): Distribution {
         check(idle && run.isNotBlank())
-        return copy(writer = run)
+        return copy(writer = run, pending = null)
     }
 
     fun release(run: String): Distribution {
@@ -100,7 +88,6 @@ internal data class Distribution(
     fun encode(): String = buildJsonObject {
         put("highest", highest)
         put("baseline", baseline)
-        firstAttempt?.let { put("firstAttempt", it) }
         production?.let { put("production", it.receipt) }
         candidate?.let { put("candidate", it.receipt) }
         writer?.let { put("writer", it) }
@@ -110,9 +97,7 @@ internal data class Distribution(
                 put("run", intent.attempt.run)
                 put("sha", intent.attempt.sha)
                 put("version", intent.attempt.version)
-                put("progress", intent.progress.name)
                 intent.receipt?.let { put("receipt", it.receipt) }
-                intent.edit?.let { put("edit", it) }
             })
         }
     }.toString()
@@ -131,13 +116,10 @@ internal data class Distribution(
                         Channel.valueOf(it.string("channel")),
                         PlayAttempt(it.string("run"), it.string("sha"), it.string("version")),
                         PlayCodes(highest - 1),
-                        Progress.valueOf(it.string("progress")),
                         it["receipt"]?.let { receipt -> Candidate.parse(receipt.jsonPrimitive.content, Channel.valueOf(it.string("channel"))) },
-                        it["edit"]?.jsonPrimitive?.content,
                     )
                 },
                 root["writer"]?.jsonPrimitive?.content,
-                root["firstAttempt"]?.jsonPrimitive?.content,
                 root["production"]?.let { Candidate.parse(it.jsonPrimitive.content, Channel.PRODUCTION) },
             )
             check(state.encode() == value) { "Non-canonical distribution state" }

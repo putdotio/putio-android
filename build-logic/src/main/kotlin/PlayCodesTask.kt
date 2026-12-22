@@ -10,26 +10,25 @@ internal fun attempt(version: String) = PlayAttempt(runId(), env("GITHUB_SHA"), 
 
 abstract class PlayCodesTask : DefaultTask() {
     @get:Input abstract val version: Property<String>
-    @get:Input abstract val artwork: Property<String>
+    @get:Input abstract val channel: Property<String>
 
     @TaskAction
     fun reserve() {
         val store = DistributionStore(GitHubPlayLedger(env("GH_TOKEN")))
         val run = attempt(version.get())
-        val channel = Weekly.channel(artwork.get())
+        val target = Channel.parse(channel.get())
         check(PlayCI(env("CI_TOKEN")).green(run.sha))
         val state = store.change {
-            when (channel) {
+            when (target) {
                 Channel.PRODUCTION -> {
                     check(Weekly.base(it) == env("PLAY_BASE") && run.sha != Weekly.base(it))
-                    it.reserve(channel, run)
+                    it.reserve(target, run)
                 }
                 Channel.CHARCOAL -> {
                     Weekly.checkPromotion(it, run.version)
-                    it.reserve(channel, run)
+                    it.reserve(target, run)
                 }
                 Channel.STARFIELD -> {
-                    check(Nightly.configured())
                     Nightly.reserve(it, run, env("PLAY_BASE"))
                 }
             }

@@ -31,16 +31,19 @@ upload while the commit outcome is unknown.**
 3. Choose the [recovery operation](build-logic/src/main/kotlin/OwnerTask.kt)
    below. Use the latest digest from `inspect` for each change.
 
-| Situation                                                                 | Action                                                                   |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Play committed both bundles, but the workflow stopped before verification | Run `confirm-delivery`.                                                  |
-| The upload never committed                                                | Discard the edit before `abandon-upload`. The reserved codes stay spent. |
-| A promotion stopped midway                                                | Reconcile the production track before `finish-inspection`.               |
-| Both candidate codes are live in production                               | Run `confirm-release`.                                                   |
-| The candidate will never ship                                             | Run `cancel-candidate`.                                                  |
+| Situation                                                                 | Action                                                     |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Play committed both bundles, but the workflow stopped before verification | Run `confirm-delivery`.                                    |
+| The checkpoint has a receipt, but Play never committed                    | Run `abandon-upload`. The reserved codes stay spent.       |
+| A promotion stopped midway                                                | Reconcile the production track before `finish-inspection`. |
+| Both candidate codes are live in production                               | Run `confirm-release`.                                     |
+| The candidate will never ship                                             | Run `cancel-candidate`.                                    |
 
-[Play Release](.github/workflows/play-release.yml) can halt only staged rollouts.
-[Weekly submissions](.github/workflows/play-weekly.yml) roll out to everyone
+An upload that stopped before its commit needs no recovery. The next delivery
+replaces it, and its version codes stay spent.
+
+[Play Release](.github/workflows/play-release.yml) and
+[weekly submissions](.github/workflows/play-weekly.yml) roll out to everyone
 after approval. If Play rejects a submission, fix the cause on `main` and
 check the next submission in Play Console.
 

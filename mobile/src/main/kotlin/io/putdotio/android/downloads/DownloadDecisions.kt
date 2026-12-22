@@ -5,7 +5,6 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import io.putdotio.android.BuildConfig
 import io.putdotio.android.playback.DataStoreSwitchedToConvertedFiles
 import io.putdotio.android.playback.DirectPlayDownload
 import io.putdotio.android.playback.DirectPlayDownloadSource
@@ -25,7 +24,7 @@ import kotlinx.coroutines.flow.emptyFlow
 internal fun mobileDirectPlayDownloads(context: Context, client: PutioClient): DirectPlayDownloads =
     DirectPlayDownloads(
         client,
-        originalVideoPolicy = { OriginalVideoPolicy.valueOf(BuildConfig.PUTIO_ORIGINAL_VIDEO) },
+        originalVideoPolicy = { OriginalVideoPolicy.Check },
         decoders = MediaCodecDecoderInventory(context),
         switchedToConverted = DataStoreSwitchedToConvertedFiles.get(context),
     )

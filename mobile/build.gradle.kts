@@ -15,9 +15,6 @@ fun localMobileOAuthClientIdOverride(): String {
     return value
 }
 
-fun originalVideoPolicy(): String =
-    if (providers.gradleProperty("putioForceOriginalVideo").orNull == "true") "Always" else "Check"
-
 plugins {
     id("putio.android.application")
     alias(libs.plugins.play.publisher)
@@ -34,7 +31,6 @@ android {
         }
         buildConfigField("String", "PUTIO_MOBILE_OAUTH_CLIENT_ID", "\"9677\"")
         buildConfigField("String", "PUTIO_MOBILE_OAUTH_CLIENT_ID_DEBUG_OVERRIDE", "\"\"")
-        buildConfigField("String", "PUTIO_ORIGINAL_VIDEO", "\"Check\"")
     }
 
     buildTypes {
@@ -45,7 +41,6 @@ android {
                 "PUTIO_MOBILE_OAUTH_CLIENT_ID_DEBUG_OVERRIDE",
                 "\"${localMobileOAuthClientIdOverride()}\"",
             )
-            buildConfigField("String", "PUTIO_ORIGINAL_VIDEO", "\"${originalVideoPolicy()}\"")
         }
     }
 
@@ -139,7 +134,8 @@ val tvPlayBundleFiles = configurations.resolvable("tvPlayBundleFiles") {
 
 val playCode = providers.gradleProperty("playMobileCode").map(String::toInt)
 val playVersion = requireNotNull(android.defaultConfig.versionName)
-tasks.register<PlanNightlyTask>("planNightly") {
+tasks.register<PlanPlayTask>("planPlayDelivery") {
+    channel.set(providers.gradleProperty("playChannel"))
     root.set(rootProject.layout.projectDirectory)
     version.set(playVersion)
 }
@@ -172,7 +168,7 @@ val checkedPlayBundles = tasks.register("checkPlayBundles") {
 tasks.register<PlayUploadTask>("uploadPlayPair") {
     dependsOn(checkedPlayBundles)
     bundles.set(playBundles.flatMap { it.outputDirectory })
-    artwork.set(providers.gradleProperty("playArtwork"))
+    channel.set(providers.gradleProperty("playChannel"))
     mobileCode.set(playCode)
     version.set(playVersion)
 }
@@ -182,7 +178,7 @@ tasks.register<PlayPromotionTask>("promotePlayCandidate")
 tasks.register<PlayRecoveryTask>("recoverPlayDelivery")
 tasks.register<PlayCodesTask>("reservePlayCodes") {
     version.set(playVersion)
-    artwork.set(providers.gradleProperty("playArtwork"))
+    channel.set(providers.gradleProperty("playChannel"))
 }
 
 tasks.matching { it.name in setOf("promoteProductionReleaseArtifact", "publishProductionReleaseBundle", "publishProductionReleaseApk") }.configureEach {

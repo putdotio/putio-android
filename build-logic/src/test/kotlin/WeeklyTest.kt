@@ -20,20 +20,20 @@ class WeeklyTest {
     @Test fun blockedWeeksHaveAnActionableReasonButIdleWeeksStayQuiet() {
         assertNull(Weekly.blocked(state))
         checkNotNull(Weekly.blocked(state.acquire("writer")))
-        checkNotNull(Weekly.blocked(state.reserve(Channel.PRODUCTION, PlayAttempt("1-1", head, "3.7.10"))))
+        val run = PlayAttempt("1-1", head, "3.7.10")
+        val reserved = state.reserve(Channel.PRODUCTION, run)
+        assertNull(Weekly.blocked(reserved))
+        val pair = previous.copy(sha = head, version = run.version, codes = PlayCodes(state.highest + 1))
+        checkNotNull(Weekly.blocked(reserved.committing(run, pair)))
         checkNotNull(Weekly.blocked(state.copy(candidate = previous.copy(sha = head, channel = Channel.CHARCOAL))))
     }
 
-    @Test fun firstWeekUsesTheExistingReleaseAndOnlyRunsOnTheProductionSchedule() {
+    @Test fun firstWeekUsesTheExistingRelease() {
         val first = state.copy(production = null)
         assertEquals("3.7.1", Weekly.plan(first, head, "3.7.0") {
             assertEquals("c8a22ca8cc8b470f8b0be6483d2153b2e9eea050", it)
             listOf("tv/src/main/App.kt")
         })
-        for (event in listOf("schedule", "workflow_dispatch", "push")) {
-            assertEquals(event == "schedule", Weekly.armed(event, "0 8 * * 2"))
-            assertEquals(false, Weekly.armed(event, "17 3,9,15,21 * * *"))
-        }
     }
 
     @Test fun productionUsesItsOwnRangeEvenWhenInternalAlreadyShippedHead() {
@@ -54,8 +54,7 @@ class WeeklyTest {
     @Test fun anInternalUploadCannotAdvanceTheProductionCheckpoint() {
         val run = PlayAttempt("2-1", "3".repeat(40), "3.7.0")
         val pair = previous.copy(sha = run.sha, version = run.version, codes = PlayCodes(state.highest + 1), channel = Channel.STARFIELD)
-        val next = state.reserve(pair.channel, run).claim(run, pair, "edit")
-            .advance(run, Progress.READY).advance(run, Progress.MOBILE).advance(run, Progress.TV).distributed(pair)
+        val next = state.reserve(pair.channel, run).committing(run, pair).distributed(pair)
         assertEquals(previous, next.production)
         assertEquals(run.sha, next.baseline)
     }

@@ -26,8 +26,8 @@ internal val Candidate.trackName get() = if (channel == Channel.PRODUCTION) "pro
 
 internal fun Candidate.verifyTrack(track: Track, bundles: List<Bundle>): TrackRelease {
     check(track.track == trackName)
-    val release = track.releases.orEmpty().single()
-    check(release.status == "completed" && release.versionCodes.orEmpty().sorted() ==
+    val release = track.releases?.singleOrNull()
+    check(release?.status == "completed" && release.versionCodes.orEmpty().sorted() ==
         listOf(codes.mobile.toLong(), codes.tv.toLong())) { "$trackName must contain exactly the expected pair" }
     for ((code, expected) in listOf(codes.mobile to mobileHash, codes.tv to tvHash)) {
         check(bundles.single { it.versionCode == code }.sha256 == expected) { "Unknown bundle hash for $code" }
@@ -43,35 +43,16 @@ internal fun Candidate.verifyTag(tag: String, target: String, versionName: Strin
 }
 
 internal class PlayPromotion(private val api: AndroidPublisher) {
-    fun apply(candidate: Candidate?, percent: Int?, revalidate: () -> Unit) {
-        if (percent == null) require(candidate == null) else require(percent in 1..100)
-        revalidate()
+    fun apply(candidate: Candidate, beforeCommit: () -> Unit) {
         val edits = api.edits()
         val id = requireNotNull(edits.insert(PLAY_PACKAGE, null).execute().id?.takeIf(String::isNotBlank))
         val production = edits.tracks().get(PLAY_PACKAGE, id, "production").execute()
-        check(production.track == "production")
-        check(production.releases.orEmpty().all { it.status in setOf("completed", "inProgress", "halted") }) {
-            "Inspect the production release before changing this track"
-        }
-        val staged = production.releases.orEmpty().filter { it.status in setOf("inProgress", "halted") }
-        val target = if (candidate == null) {
-            staged.single().also {
-                check(it.status == "inProgress" || percent != null)
-                if (percent != null) require(percent / 100.0 >= requireNotNull(it.userFraction))
-            }
-        } else {
-            check(staged.isEmpty()) { "Finish the current production rollout first" }
-            val internal = edits.tracks().get(PLAY_PACKAGE, id, "internal").execute()
-            val bundles = edits.bundles().list(PLAY_PACKAGE, id).execute().bundles.orEmpty()
-            candidate.verifyTrack(internal, bundles).also { production.releases = listOf(it) }
-        }
-        when (percent) {
-            null -> target.status = "halted"
-            100 -> production.releases = listOf(target.setStatus("completed").setUserFraction(null))
-            else -> target.setStatus("inProgress").setUserFraction(percent / 100.0)
-        }
+        production.requireCompletedBefore(candidate)
+        val internal = edits.tracks().get(PLAY_PACKAGE, id, "internal").execute()
+        val release = candidate.verifyTrack(internal, edits.bundles().list(PLAY_PACKAGE, id).execute().bundles.orEmpty())
+        production.releases = listOf(release)
         edits.tracks().update(PLAY_PACKAGE, id, "production", production).execute()
-        revalidate()
+        beforeCommit()
         edits.commit(PLAY_PACKAGE, id).execute()
     }
 }
@@ -79,24 +60,17 @@ internal class PlayPromotion(private val api: AndroidPublisher) {
 abstract class PlayPromotionTask : DefaultTask() {
     @TaskAction
     fun promote() {
-        fun env(name: String) = requireNotNull(System.getenv(name)) { "Missing $name" }
-        val candidate = when (env("FROM_TRACK")) {
-            "internal" -> Candidate.parse(env("CANDIDATE_RECEIPT"))
-            "production" -> null
-            else -> error("Unsupported track")
-        }
-        val percent = if (env("HALT").toBooleanStrict()) null else env("ROLLOUT_PERCENT").toInt()
+        val candidate = Candidate.parse(env("CANDIDATE_RECEIPT"))
         val store = DistributionStore(GitHubPlayLedger(env("GH_TOKEN")))
         val run = runId()
-        fun validate(state: Distribution) {
-            if (candidate != null) Weekly.checkPromotion(state, candidate.version)
-            candidate?.verifyTag(env("CANDIDATE_TAG"), env("CANDIDATE_SHA"), env("VERSION"), env("PLAY_UPLOAD_CERT_SHA256"), state.candidate)
-        }
-        store.change { state -> validate(state); state.acquire(run) }
-        PlayPromotion(publisher()).apply(candidate, percent) {
-            val current = store.current()
-            check(current.writer == run)
-            validate(current)
+        PlayPromotion(publisher()).apply(candidate) {
+            store.change { state ->
+                Weekly.checkPromotion(state, candidate.version)
+                candidate.verifyTag(
+                    env("CANDIDATE_TAG"), env("CANDIDATE_SHA"), env("VERSION"), env("PLAY_UPLOAD_CERT_SHA256"), state.candidate,
+                )
+                state.acquire(run)
+            }
         }
         store.change { it.release(run) }
     }

@@ -12,8 +12,7 @@ env:
 jobs:
   plan:
     if: >-
-      github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'schedule'
+      github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -40,9 +39,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DELIVERY_STATE: ${{ vars.DELIVERY_STATE }}
-          PLAY_WEEKLY: 'true'
-          PLAY_SCHEDULE: ${{ github.event.schedule }}
-        run: ./gradlew --no-daemon --no-configuration-cache :mobile:planNightly
+        run: ./gradlew --no-daemon --no-configuration-cache -PplayChannel=production :mobile:planPlayDelivery
 
   submit:
     needs: plan
@@ -65,7 +62,7 @@ jobs:
       expected_sha: ${{ github.sha }}
       version: ${{ needs.plan.outputs.version }}
       base: ${{ needs.plan.outputs.base }}
-      weekly: true
+      channel: production
       dry_run: false
 
   report:

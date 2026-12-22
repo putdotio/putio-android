@@ -7,15 +7,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayCITest {
-    @Test fun latestPushOnTheCurrentMainCommitIsTheOnlyEligibleVerdict() {
+    @Test fun onlyTheLatestSuccessfulMainPushRunMakesACommitEligible() {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val sha = "a".repeat(40)
         val success = """{"head_sha":"$sha","event":"push","head_branch":"main","status":"completed","conclusion":"success"}"""
         val result = AtomicReference(success)
-        val head = AtomicReference(sha)
         server.createContext("/") { request ->
             val body = when (request.requestURI.path) {
-                "/branches/main" -> """{"commit":{"sha":"${head.get()}"}}"""
                 "/actions/workflows/ci.yml/runs" -> {
                     check(request.requestURI.query == "event=push&branch=main&head_sha=$sha&per_page=1")
                     """{"workflow_runs":[${result.get()}]}"""
@@ -34,9 +32,6 @@ class PlayCITest {
                 assertFalse(ci.green(sha))
             }
             result.set("")
-            assertFalse(ci.green(sha))
-            result.set(success)
-            head.set("b".repeat(40))
             assertFalse(ci.green(sha))
             result.set("error")
             assertThrows(IllegalStateException::class.java) { ci.green(sha) }

@@ -11,6 +11,7 @@ class ArtworkTest {
             }
         }
         assertEquals(Artwork.CHARCOAL, Artwork.select("productionRelease", "charcoal", true))
+        assertEquals(Artwork.CHARCOAL, Artwork.select("productionRelease", "production", true))
         assertEquals(Artwork.STARFIELD, Artwork.select("productionRelease", "starfield", true))
     }
 

@@ -10,10 +10,8 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
 
 internal object Nightly {
-    fun configured() = System.getenv("GITHUB_EVENT_NAME") == "schedule"
-
     fun reserve(state: Distribution, run: PlayAttempt, base: String): Distribution {
-        check(state.baseline == base && base != run.sha && state.firstAttempt != run.sha)
+        check(state.baseline == base && base != run.sha)
         return state.reserve(Channel.STARFIELD, run)
     }
 
@@ -31,7 +29,7 @@ internal object Nightly {
     }
 
     fun eligible(state: Distribution, head: String, changes: (String) -> List<String>): Boolean {
-        if (!state.nightlyAllowed || state.baseline == head || state.firstAttempt == head) return false
+        if (!state.nightlyAllowed || state.baseline == head) return false
         return changes(state.baseline).any(::relevant)
     }
 
@@ -44,19 +42,19 @@ internal object Nightly {
     }
 }
 
-abstract class PlanNightlyTask @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
+abstract class PlanPlayTask @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
     @get:Internal abstract val root: DirectoryProperty
     @get:Input abstract val version: Property<String>
+    @get:Input abstract val channel: Property<String>
 
     @TaskAction
     fun plan() {
         val head = env("GITHUB_SHA")
-        val weekly = System.getenv("PLAY_WEEKLY") == "true"
-        if (weekly) check(Weekly.configured()) else if (!Nightly.configured()) return
+        val weekly = Channel.parse(channel.get()) == Channel.PRODUCTION
         val token = env("GH_TOKEN")
         val output = File(env("GITHUB_OUTPUT"))
         if (!PlayCI(token).green(head)) {
-            if (weekly) output.appendText("blocked=Main moved or its push CI has not passed.\n")
+            if (weekly) output.appendText("blocked=Push CI has not passed on this commit.\n")
             return
         }
         val state = Distribution.decode(env("DELIVERY_STATE"))
@@ -80,6 +78,7 @@ abstract class PlanNightlyTask @Inject constructor(private val exec: ExecOperati
             }
             Weekly.plan(state, head, version.get(), ::changes) ?: return
         } else {
+            check(state.idle) { "Another Play operation is unresolved. Inspect the delivery checkpoint." }
             if (!Nightly.eligible(state, head, ::changes)) return
             version.get()
         }

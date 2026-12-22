@@ -3,6 +3,7 @@ import com.google.api.client.http.HttpExecuteInterceptor
 import com.sun.net.httpserver.HttpServer
 import java.io.File
 import java.net.InetSocketAddress
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -36,6 +37,7 @@ class PlayPromotionTest {
     @Volatile private var uploadCount = 0
     @Volatile private var failUpload = 0
     @Volatile private var loseCommit = false
+    @Volatile private var failReads = 0
     private val owner = PlayAttempt("1-1", candidate.sha, candidate.version)
     private var state = Distribution(4000000, "e".repeat(40))
     private val store = DistributionStore(object : PlayLedger {
@@ -48,7 +50,7 @@ class PlayPromotionTest {
     private val tags = mutableListOf<Candidate>()
     private var loseTag = false
     private var failDelete = false
-    private val delivery = PlayDelivery(api, store) {
+    private val delivery = PlayDelivery(api, store, Duration.ZERO) {
         if (it !in tags) tags.add(it)
         check(!loseTag) { "Missing tag acknowledgement" }
     }
@@ -72,13 +74,16 @@ class PlayPromotionTest {
             val body = when (call) {
                 "POST " -> """{"id":"edit1"}"""
                 "DELETE /edit1" -> if (failDelete) {
-                    status = 409
-                    """{"error":{"code":409}}"""
+                    status = 503
+                    """{"error":{"code":503}}"""
                 } else "{}"
                 "PUT /edit1/tracks/internal" -> """{"track":"internal"}"""
                 "GET /edit1/tracks/production" -> production
                 "GET /edit1/tracks/internal" -> """{"track":"internal","releases":[{"status":"completed","versionCodes":[$codes]}]}"""
-                "GET /edit1/bundles" -> """{"bundles":[$hashes]}"""
+                "GET /edit1/bundles" -> if (committed && failReads-- > 0) {
+                    status = 503
+                    """{"error":{"code":503}}"""
+                } else """{"bundles":[$hashes]}"""
                 "PUT /edit1/tracks/production" -> {
                     val input = if (exchange.requestHeaders.getFirst("Content-Encoding") == "gzip") {
                         java.util.zip.GZIPInputStream(exchange.requestBody)
@@ -110,7 +115,7 @@ class PlayPromotionTest {
 
     @After fun stop() = server.stop(0)
 
-    private fun distribute(pair: Candidate = candidate, validate: () -> Boolean = { true }) {
+    private fun distribute(pair: Candidate = candidate) {
         store.change {
             if (pair.channel == Channel.STARFIELD) Nightly.reserve(it, owner, it.baseline)
             else it.reserve(pair.channel, owner)
@@ -118,7 +123,7 @@ class PlayPromotionTest {
         val file = File.createTempFile("offline", ".aab")
         try {
             file.writeText("offline")
-            delivery.upload(owner, pair, file, file, "Notes", validate)
+            delivery.upload(owner, pair, file, file, "Notes")
         } finally {
             file.delete()
         }
@@ -142,12 +147,36 @@ class PlayPromotionTest {
         assertEquals(candidate.sha, state.baseline)
     }
 
-    @Test fun aFailedReadbackCleanupCannotHideAnUnverifiedTrack() {
-        failDelete = true
+    @Test fun anUnverifiedTrackStaysUnresolved() {
         codes = """"4000001""""
         assertThrows(IllegalStateException::class.java) { distribute(candidate.copy(channel = Channel.STARFIELD)) }
-        assertEquals(Progress.COMMITTING, state.pending?.progress)
-        assertFalse(state.nightlyAllowed)
+        assertEquals(1, calls.count { it == "POST /edit1:commit" })
+        assertFalse(state.idle)
+    }
+
+    @Test fun brieflyFailingReadsStillConfirmTheDelivery() {
+        failReads = 2
+        distribute()
+        assertEquals(candidate, state.candidate)
+        assertEquals(1, calls.count { it == "POST /edit1:commit" })
+    }
+
+    @Test fun persistentReadFailuresStopWithoutRepeatingTheCommit() {
+        failReads = 3
+        assertThrows(GoogleJsonResponseException::class.java) { distribute() }
+        assertFalse(state.idle)
+        assertThrows(IllegalStateException::class.java) { distribute() }
+        assertEquals(1, calls.count { it == "POST /edit1:commit" })
+        delivery.confirm(candidate)
+        assertEquals(candidate, state.candidate)
+        assertEquals(2, uploadCount)
+    }
+
+    @Test fun aRejectedCommitIsNeverRecordedAsDelivered() {
+        invalidated = true
+        assertThrows(IllegalStateException::class.java) { distribute(candidate.copy(channel = Channel.PRODUCTION)) }
+        assertEquals(null, state.production)
+        assertFalse(state.idle)
     }
 
     @Test fun nightliesNeverWriteTags() {
@@ -161,10 +190,7 @@ class PlayPromotionTest {
         val pair = candidate.copy(channel = Channel.PRODUCTION)
         val previous = state.baseline
         loseCommit = true
-        assertThrows(GoogleJsonResponseException::class.java) { distribute(pair) }
-        assertEquals(null, state.production)
-        assertFalse(state.nightlyAllowed)
-        delivery.confirm(pair)
+        distribute(pair)
         assertEquals(pair, state.production)
         assertEquals(previous, state.baseline)
         assertTrue(state.nightlyAllowed)
@@ -184,17 +210,16 @@ class PlayPromotionTest {
         assertTrue(updates.isEmpty())
         assertTrue(state.nightlyAllowed)
         assertEquals(candidate.codes.tv, state.highest)
-        assertTrue("DELETE /edit1" in calls)
     }
 
     @Test fun internalReceiptCannotConfirmProduction() {
         val pair = candidate.copy(channel = Channel.PRODUCTION)
-        loseCommit = true
+        failReads = 3
         assertThrows(GoogleJsonResponseException::class.java) { distribute(pair) }
         production = """{"track":"internal","releases":[{"status":"completed","versionCodes":[$codes]}]}"""
         assertThrows(IllegalStateException::class.java) { delivery.confirm(pair) }
         assertEquals(null, state.production)
-        assertEquals(Progress.COMMITTING, state.pending?.progress)
+        assertFalse(state.idle)
         assertEquals(1, calls.count { it == "POST /edit1:commit" })
     }
 
@@ -222,7 +247,6 @@ class PlayPromotionTest {
         loseTag = true
         val before = state.baseline
         assertThrows(IllegalStateException::class.java) { distribute() }
-        assertEquals(Progress.COMMITTING, state.pending?.progress)
         assertEquals(before, state.baseline)
         assertFalse(state.nightlyAllowed)
         assertThrows(IllegalStateException::class.java) { distribute() }
@@ -244,7 +268,7 @@ class PlayPromotionTest {
             }) return
             distribute(starfield)
         }
-        loseCommit = true
+        failReads = 3
         val failure = assertThrows(GoogleJsonResponseException::class.java) { tick() }
         assertEquals(503, failure.statusCode)
         assertEquals(baseline, store.current().baseline)
@@ -258,84 +282,49 @@ class PlayPromotionTest {
         assertTrue(tags.isEmpty())
     }
 
-    @Test fun partialUploadPausesUntilReconciled() {
+    @Test fun aFailedUploadLetsTheNextDeliveryStartWithNewCodes() {
         failUpload = 2
         val before = state.baseline
         assertThrows(GoogleJsonResponseException::class.java) { distribute() }
-        assertEquals(Progress.MOBILE, state.pending?.progress)
-        assertEquals(before, state.baseline)
-        assertThrows(IllegalStateException::class.java) { distribute() }
-        assertEquals(2, uploadCount)
         assertFalse(committed)
         assertTrue(tags.isEmpty())
-    }
-
-    @Test fun changedHeadStopsBeforeSendingTheNextBundle() {
-        assertThrows(IllegalStateException::class.java) { distribute { uploadCount == 0 } }
-        assertEquals(1, uploadCount)
-        assertFalse(committed)
+        assertEquals(before, state.baseline)
         assertTrue(state.nightlyAllowed)
-        assertEquals(candidate.codes.tv, state.highest)
-        assertTrue("DELETE /edit1" in calls)
+        assertEquals(PlayCodes(candidate.codes.tv + 1), state.reserve(Channel.PRODUCTION, owner.copy(run = "2-1")).pending?.codes)
     }
 
-    @Test fun aStaleHeadBeforeOpeningAnEditReleasesOnlyTheReservation() {
-        assertThrows(IllegalStateException::class.java) { distribute { false } }
-        assertTrue(calls.isEmpty())
-        assertTrue(state.nightlyAllowed)
-        assertEquals(candidate.codes.tv, state.highest)
-    }
-
-    @Test fun aStaleHeadAfterBothUploadsDiscardsTheUncommittedEdit() {
-        assertThrows(IllegalStateException::class.java) { distribute { uploadCount < 2 } }
-        assertEquals(2, uploadCount)
-        assertFalse(committed)
-        assertEquals("DELETE /edit1", calls.last())
-        assertTrue(state.nightlyAllowed)
-    }
-
-    @Test fun failedEditDeletionKeepsTheCheckpointForInspection() {
-        failDelete = true
-        assertThrows(GoogleJsonResponseException::class.java) { distribute { uploadCount == 0 } }
-        assertFalse(committed)
-        assertEquals(Progress.MOBILE, state.pending?.progress)
-        assertFalse(state.nightlyAllowed)
-    }
-
-    @Test fun lostCommitResponseRequiresReconciliationAndNeverReuploads() {
+    @Test fun aLostCommitResponseConfirmsFromTheTrackWithoutUploadingAgain() {
         loseCommit = true
-        val before = state.baseline
-        assertThrows(GoogleJsonResponseException::class.java) { distribute() }
-        assertTrue(committed)
-        assertEquals(before, state.baseline)
-        assertThrows(IllegalStateException::class.java) { distribute() }
-        val valid = hashes
-        hashes = hashes.replace(candidate.tvHash, candidate.mobileHash)
-        assertThrows(IllegalStateException::class.java) { delivery.confirm(candidate) }
-        assertEquals(before, state.baseline)
-        assertTrue(tags.isEmpty())
-        hashes = valid
-        delivery.confirm(candidate)
+        distribute()
         assertEquals(listOf(candidate), tags)
         assertEquals(candidate, state.candidate)
         assertEquals(2, uploadCount)
         assertEquals(1, calls.count { it == "POST /edit1:commit" })
     }
 
+    @Test fun aLostCommitWithTheWrongBundlesStaysUnresolved() {
+        loseCommit = true
+        hashes = hashes.replace(candidate.tvHash, candidate.mobileHash)
+        assertThrows(IllegalStateException::class.java) { distribute() }
+        assertFalse(state.idle)
+        assertTrue(tags.isEmpty())
+    }
+
     private fun updated() = Json.parseToJsonElement(updates.last()).jsonObject.getValue("releases").jsonArray.single().jsonObject
 
     @Test fun exactPairUsesOneEdit() {
-        promotion.apply(candidate, 10) {}
+        promotion.apply(candidate) {}
         assertTrue(committed)
         assertEquals(listOf("4000002", "4000001"), updated().getValue("versionCodes").jsonArray.map { it.jsonPrimitive.content })
-        assertEquals("0.1", updated().getValue("userFraction").toString())
+        assertEquals("completed", updated().getValue("status").jsonPrimitive.content)
+        assertFalse("userFraction" in updated())
         assertEquals(1, calls.count { it == "POST " })
     }
 
     @Test fun rejectDifferentMissingExtraOrDuplicateCodes() {
         for (wrong in listOf(emptyList(), listOf(4000001), listOf(1, 4000002), listOf(4000001, 4000001), listOf(4000001, 4000002, 4000003))) {
             codes = wrong.joinToString(",") { "\"$it\"" }
-            assertThrows(IllegalStateException::class.java) { promotion.apply(candidate, 100) {} }
+            assertThrows(IllegalStateException::class.java) { promotion.apply(candidate) {} }
         }
         assertTrue(updates.isEmpty())
         assertFalse(committed)
@@ -345,7 +334,7 @@ class PlayPromotionTest {
         val valid = hashes
         for (wrong in listOf("", valid.replace(candidate.tvHash, candidate.mobileHash), valid.replace(candidate.mobileHash, "unknown"))) {
             hashes = wrong
-            assertThrows(RuntimeException::class.java) { promotion.apply(candidate, 100) {} }
+            assertThrows(RuntimeException::class.java) { promotion.apply(candidate) {} }
         }
         assertTrue(updates.isEmpty())
         assertFalse(committed)
@@ -370,7 +359,7 @@ class PlayPromotionTest {
 
     @Test fun trackReplacementInvalidatesTheEditWithoutRetry() {
         assertThrows(GoogleJsonResponseException::class.java) {
-            promotion.apply(candidate, 100) { if (updates.isNotEmpty()) invalidated = true }
+            promotion.apply(candidate) { if (updates.isNotEmpty()) invalidated = true }
         }
         assertEquals(1, updates.size)
         assertEquals(1, calls.count { it == "POST /edit1:commit" })
@@ -379,45 +368,23 @@ class PlayPromotionTest {
 
     @Test fun changedReservationPreventsCommit() {
         assertThrows(IllegalStateException::class.java) {
-            promotion.apply(candidate, 100) { check(updates.isEmpty()) }
+            promotion.apply(candidate) { check(updates.isEmpty()) }
         }
         assertEquals(1, updates.size)
         assertFalse(committed)
     }
 
-    @Test fun aCandidateCannotReplaceAStagedRollout() {
-        production = """{"track":"production","releases":[{"versionCodes":["12","13"],"status":"halted","userFraction":0.1}]}"""
-        assertThrows(IllegalStateException::class.java) { promotion.apply(candidate, 100) {} }
-        assertThrows(IllegalArgumentException::class.java) { promotion.apply(null, 5) {} }
-        assertThrows(IllegalArgumentException::class.java) { promotion.apply(candidate, null) {} }
+    @Test fun aRejectedPromotionStopsBeforeTakingTheLock() {
+        for (blocked in listOf(
+            """{"versionCodes":["12","13"],"status":"halted","userFraction":0.1}""",
+            """{"versionCodes":["12","13"],"status":"inProgress","userFraction":0.1}""",
+            """{"versionCodes":["4000003","4000004"],"status":"completed"}""",
+        )) {
+            production = """{"track":"production","releases":[$blocked]}"""
+            assertThrows(IllegalStateException::class.java) { promotion.apply(candidate) { error("Lock taken") } }
+                .also { assertTrue(it.message.orEmpty().startsWith("Inspect")) }
+        }
         assertTrue(updates.isEmpty())
         assertFalse(committed)
-    }
-
-    @Test fun haltResumeAndCompleteTouchProductionOnly() {
-        production = """{"track":"production","releases":[{"versionCodes":["12","13"],"status":"inProgress","userFraction":0.1}]}"""
-        promotion.apply(null, null) {}
-        assertEquals("halted", updated().getValue("status").jsonPrimitive.content)
-        production = updates.last()
-        promotion.apply(null, 20) {}
-        assertEquals("inProgress", updated().getValue("status").jsonPrimitive.content)
-        production = updates.last()
-        promotion.apply(null, 100) {}
-        assertEquals("completed", updated().getValue("status").jsonPrimitive.content)
-        assertFalse("userFraction" in updated())
-        production = updates.last()
-        assertThrows(NoSuchElementException::class.java) { promotion.apply(null, 40) {} }
-        assertFalse(calls.any { "internal" in it || "bundles" in it })
-    }
-
-    @Test fun completingARolloutReplacesThePreviousCompletedRelease() {
-        production = """{"track":"production","releases":[
-            {"versionCodes":["10","11"],"status":"completed"},
-            {"versionCodes":["12","13"],"status":"inProgress","userFraction":0.2}
-        ]}"""
-        promotion.apply(null, 100) {}
-        assertEquals(listOf("12", "13"), updated().getValue("versionCodes").jsonArray.map { it.jsonPrimitive.content })
-        assertEquals("completed", updated().getValue("status").jsonPrimitive.content)
-        assertFalse("userFraction" in updated())
     }
 }

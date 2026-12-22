@@ -1,34 +1,17 @@
 name: Google Play Release
-run-name: Play release ${{ inputs.halt && 'halt' || inputs.from_track == 'internal' && format('{0} from internal at {1}%', inputs.version, inputs.rollout_percent) || format('rollout at {0}%', inputs.rollout_percent) }}
+run-name: Play release ${{ inputs.version }} from internal
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version to promote from internal, for example 3.0.0; production runs take none
-        required: false
+        description: Version to promote from internal to everyone, for example 3.0.0
+        required: true
         type: string
-        default: ""
       candidate_tv_code:
-        description: Exact TV code from the candidate tag. Leave blank for production rollout changes.
-        required: false
-        type: string
-      from_track:
-        description: internal promotes that track's release to production; production changes a staged production rollout, never a completed release
-        required: true
-        type: choice
-        options: [internal, production]
-        default: internal
-      rollout_percent:
-        description: Share of production users, 1 to 100; below 100 is a staged rollout
+        description: Exact TV code from the candidate tag
         required: true
         type: string
-        default: "10"
-      halt:
-        description: Halt the production rollout instead of changing it; needs from_track production and ignores rollout_percent. Run again without it to resume at rollout_percent
-        required: false
-        type: boolean
-        default: false
 
 permissions: {}
 
@@ -53,40 +36,18 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Validate inputs
-        env:
-          VERSION: ${{ inputs.version }}
-          TV_CODE: ${{ inputs.candidate_tv_code }}
-          FROM_TRACK: ${{ inputs.from_track }}
-          ROLLOUT_PERCENT: ${{ inputs.rollout_percent }}
-          HALT: ${{ inputs.halt }}
-        run: |
-          if [ "$FROM_TRACK" = production ] && [ -n "$VERSION$TV_CODE" ]; then
-            echo "version needs from_track internal; production runs change the staged release" >&2
-            exit 1
-          fi
-          if [ "$FROM_TRACK" = internal ] && { [ -z "$VERSION" ] || ! [[ "$TV_CODE" =~ ^[1-9][0-9]{0,9}$ ]]; }; then
-            echo "Internal promotion needs the version and exact TV code" >&2
-            exit 1
-          fi
-          if [ "$HALT" = true ]; then
-            if [ "$FROM_TRACK" != production ]; then
-              echo "halt needs from_track production" >&2
-              exit 1
-            fi
-          elif ! [[ "$ROLLOUT_PERCENT" =~ ^[1-9][0-9]?$|^100$ ]]; then
-            echo "rollout_percent must be an integer from 1 to 100" >&2
-            exit 1
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Read the annotated candidate tag
-        if: ${{ inputs.from_track == 'internal' }}
         env:
           TV_CODE: ${{ inputs.candidate_tv_code }}
         run: |
+          if ! [[ "$TV_CODE" =~ ^[1-9][0-9]{0,9}$ ]]; then
+            echo "Enter the exact TV code" >&2
+            exit 1
+          fi
           tag="play-candidate/$TV_CODE"
           ref="refs/tags/$tag"
           test "$(git cat-file -t "$ref")" = tag
@@ -109,7 +70,7 @@ jobs:
         with:
           validate-wrappers: true
           cache-disabled: true
-      - name: Mint a putio-ci token for the rollout checkpoint
+      - name: Mint a putio-ci token for the delivery checkpoint
         id: ledger
         env:
           INPUT_PERMISSION-ACTIONS-VARIABLES: write
@@ -120,13 +81,10 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
           permission-contents: read
-      - name: Promote or change the rollout
+      - name: Promote the candidate
         env:
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
           VERSION: ${{ inputs.version }}
           PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          FROM_TRACK: ${{ inputs.from_track }}
-          ROLLOUT_PERCENT: ${{ inputs.rollout_percent }}
-          HALT: ${{ inputs.halt }}
         run: ./gradlew --no-daemon --no-configuration-cache :mobile:promotePlayCandidate

@@ -85,18 +85,17 @@ internal fun signedBundleHash(bundle: File, certificate: String): String {
 
 abstract class PlayUploadTask : DefaultTask() {
     @get:InputDirectory abstract val bundles: DirectoryProperty
-    @get:Input abstract val artwork: Property<String>
+    @get:Input abstract val channel: Property<String>
     @get:Input abstract val mobileCode: Property<Int>
     @get:Input abstract val version: Property<String>
 
     @TaskAction
     fun upload() {
-        val channel = Weekly.channel(artwork.get())
+        val target = Channel.parse(channel.get())
         val run = attempt(version.get())
-        val notes = when (channel) {
-            Channel.PRODUCTION -> env("PLAY_NOTES").trim()
+        val notes = when (target) {
             Channel.STARFIELD -> Nightly.notes(System.getenv("PLAY_NOTES").orEmpty(), env("PLAY_BASE"), run.sha)
-            Channel.CHARCOAL -> env("PLAY_NOTES").trim()
+            Channel.CHARCOAL, Channel.PRODUCTION -> env("PLAY_NOTES").trim()
         }
         require(notes.length in 1..500)
         val certificate = requireNotNull(System.getenv("PLAY_UPLOAD_CERT_SHA256"))
@@ -109,20 +108,19 @@ abstract class PlayUploadTask : DefaultTask() {
             return signedBundleHash(file, certificate)
         }
         val candidate = Candidate(
-            run.sha, version.get(), codes, hash("mobile", codes.mobile), hash("tv", codes.tv), certificate, channel,
+            run.sha, version.get(), codes, hash("mobile", codes.mobile), hash("tv", codes.tv), certificate, target,
         )
-        val ci = PlayCI(env("CI_TOKEN"))
         val store = DistributionStore(GitHubPlayLedger(env("GH_TOKEN")))
         val state = store.current()
-        if (channel == Channel.PRODUCTION) check(Weekly.base(state) == env("PLAY_BASE"))
-        if (channel == Channel.STARFIELD) {
-            check(Nightly.configured() && state.baseline == env("PLAY_BASE") && state.candidate == null)
+        if (target == Channel.PRODUCTION) check(Weekly.base(state) == env("PLAY_BASE"))
+        if (target == Channel.STARFIELD) {
+            check(state.baseline == env("PLAY_BASE") && state.candidate == null)
         }
         val pending = checkNotNull(state.pending)
-        check(pending.attempt == run && pending.codes == codes && pending.channel == channel && pending.progress == Progress.RESERVED)
+        check(pending.attempt == run && pending.codes == codes && pending.channel == target && pending.receipt == null)
         PlayDelivery(publisher(), store).upload(
             run, candidate, files.single { it.name.startsWith("mobile-") }, files.single { it.name.startsWith("tv-") }, notes,
-        ) { ci.green(run.sha) }
+        )
         candidate.report(notes = notes)
     }
 }

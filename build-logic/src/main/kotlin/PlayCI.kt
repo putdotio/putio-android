@@ -17,8 +17,6 @@ internal class PlayCI(
 
     fun green(sha: String): Boolean {
         require(sha.matches(Regex("[a-f0-9]{40}")))
-        val head = get("branches/main").getValue("commit").jsonObject.getValue("sha").jsonPrimitive.content
-        if (sha != head) return false
         val runs = get("actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$sha&per_page=1")
         val latest = runs.getValue("workflow_runs").jsonArray.singleOrNull()?.jsonObject ?: return false
         fun field(name: String) = latest.getValue(name).jsonPrimitive.content

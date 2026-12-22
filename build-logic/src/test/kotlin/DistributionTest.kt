@@ -10,27 +10,28 @@ class DistributionTest {
     private val rival = run.copy(run = "2-1", sha = "b".repeat(40))
     private val pair = Candidate(run.sha, run.version, PlayCodes(4000001), "c".repeat(64), "d".repeat(64), "e".repeat(64))
 
-    @Test fun crashAtEveryBoundaryKeepsTheOldBaselineAndBlocksCompetingWriters() {
+    @Test fun onlyAnUnresolvedCommitBlocksOtherWriters() {
         for (kind in Channel.entries) {
             val pair = this.pair.copy(channel = kind)
             val reserved = start.reserve(kind, run)
-            val ready = reserved.claim(run, pair, "first")
-            val mobile = ready.advance(run, Progress.READY)
-            val tv = mobile.advance(run, Progress.MOBILE)
-            val committing = tv.advance(run, Progress.TV)
-            for (snapshot in listOf(reserved, ready, mobile, tv, committing)) {
-                val restored = Distribution.decode(snapshot.encode())
-                assertEquals(snapshot, restored)
-                assertEquals(start.baseline, restored.baseline)
-                assertFalse(restored.nightlyAllowed)
-                Channel.entries.forEach {
-                    assertThrows(IllegalStateException::class.java) { restored.reserve(it, rival) }
-                }
-                assertThrows(IllegalStateException::class.java) { restored.acquire(rival.run) }
-                assertThrows(IllegalStateException::class.java) { restored.endCandidate(pair.codes.tv) }
-                assertThrows(IllegalStateException::class.java) { restored.advance(rival, Progress.READY) }
-                if (snapshot != committing) assertThrows(IllegalStateException::class.java) { restored.distributed(pair) }
+            val committing = reserved.committing(run, pair)
+            for (snapshot in listOf(reserved, committing)) {
+                assertEquals(snapshot, Distribution.decode(snapshot.encode()))
+                assertEquals(start.baseline, snapshot.baseline)
+                assertThrows(IllegalStateException::class.java) { snapshot.committing(rival, pair) }
             }
+            assertThrows(IllegalStateException::class.java) { reserved.distributed(pair) }
+            assertThrows(IllegalStateException::class.java) { committing.committing(run, pair) }
+            assertFalse(committing.nightlyAllowed)
+            for (next in Channel.entries) {
+                assertThrows(IllegalStateException::class.java) { committing.reserve(next, rival) }
+                val replacement = reserved.reserve(next, rival)
+                assertEquals(PlayCodes(pair.codes.tv + 1), replacement.pending?.codes)
+                assertThrows(IllegalStateException::class.java) { replacement.committing(run, pair) }
+            }
+            assertThrows(IllegalStateException::class.java) { committing.acquire(rival.run) }
+            assertThrows(IllegalStateException::class.java) { committing.endCandidate(pair.codes.tv) }
+            assertEquals(null, reserved.acquire(rival.run).pending)
             val delivered = committing.distributed(pair)
             assertEquals(if (kind == Channel.PRODUCTION) start.baseline else pair.sha, delivered.baseline)
             assertEquals(pair.takeIf { kind == Channel.PRODUCTION }, delivered.production)
@@ -77,7 +78,6 @@ class DistributionTest {
                 }
             }
             assertEquals(first(start), store.current())
-            assertThrows(IllegalStateException::class.java) { store.change(second) }
         }
     }
 
@@ -88,8 +88,7 @@ class DistributionTest {
     }
 
     @Test fun delayedWritesCannotUndoAReplacementOrCancelTheNextCandidate() {
-        val active = start.reserve(Channel.CHARCOAL, run).claim(run, pair, "edit")
-            .advance(run, Progress.READY).advance(run, Progress.MOBILE).advance(run, Progress.TV).distributed(pair)
+        val active = start.reserve(Channel.CHARCOAL, run).committing(run, pair).distributed(pair)
         val actions = listOf<(Distribution) -> Distribution>(
             { it.endCandidate(pair.codes.tv) },
             { it.reserve(Channel.CHARCOAL, rival) },

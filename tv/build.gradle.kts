@@ -2,9 +2,6 @@ import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.HostTestBuilder
 import com.android.build.api.variant.ResValue
 
-fun originalVideoPolicy(): String =
-    if (providers.gradleProperty("putioForceOriginalVideo").orNull == "true") "Always" else "Check"
-
 plugins {
     id("putio.android.application")
     alias(libs.plugins.androidx.baselineprofile)
@@ -15,12 +12,6 @@ android {
         applicationId = "io.put.putio"
         buildConfigField("String", "PUTIO_TV_OAUTH_CLIENT_ID_ANDROID_TV", "\"6221\"")
         buildConfigField("String", "PUTIO_TV_OAUTH_CLIENT_ID_FIRE_TV", "\"6233\"")
-        buildConfigField("String", "PUTIO_ORIGINAL_VIDEO", "\"Check\"")
-    }
-    buildTypes {
-        debug {
-            buildConfigField("String", "PUTIO_ORIGINAL_VIDEO", "\"${originalVideoPolicy()}\"")
-        }
     }
     buildFeatures.resValues = true
     sourceSets.named("test") {

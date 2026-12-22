@@ -17,7 +17,6 @@ abstract class PlayRecoveryTask : DefaultTask() {
         check(env("OWNER_CONFIRMED").toBooleanStrict()) { "Verify Play state before recovery" }
         val next = when (operation) {
             "confirm-delivery" -> {
-                check(state.pending?.progress == Progress.COMMITTING)
                 val pair = checkNotNull(state.pending?.receipt)
                 PlayDelivery(publisher(), store).confirm(pair)
                 pair.report()
@@ -34,7 +33,7 @@ abstract class PlayRecoveryTask : DefaultTask() {
                 check(track.track == "production")
                 val codes = listOf(candidate.codes.mobile.toLong(), candidate.codes.tv.toLong())
                 check(track.releases.single().let { it.status == "completed" && it.versionCodes.sorted() == codes })
-                edits.discardReadback(id)
+                edits.discard(id)
                 released.copy(production = candidate.copy(channel = Channel.PRODUCTION))
             }
             "abandon-upload" -> state.abandon(env("EXPECTED_TV_CODE").toInt())

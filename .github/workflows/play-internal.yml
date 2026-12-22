@@ -32,12 +32,12 @@ on:
         required: true
         type: string
       base:
+        description: Commit the plan compared against; delivery stops if the checkpoint moved
         required: true
         type: string
-      weekly:
-        required: false
-        type: boolean
-        default: false
+      channel:
+        required: true
+        type: string
       notes:
         required: false
         type: string
@@ -75,12 +75,6 @@ defaults:
 
 jobs:
   ref:
-    if: &authorized >-
-      (inputs.weekly && inputs.base && github.repository == 'putdotio/putio-android' &&
-      github.workflow == 'Google Play Weekly' && github.event_name == 'schedule' &&
-      github.event.schedule == '0 8 * * 2') ||
-      (!inputs.weekly && github.event_name == 'workflow_dispatch' && !inputs.base) ||
-      (!inputs.weekly && inputs.base && github.event_name == 'schedule')
     name: Validate ref
     uses: ./.github/workflows/delivery-ref.yml # zizmor: ignore[self-repository]
     permissions:
@@ -90,46 +84,10 @@ jobs:
       expected_sha: ${{ inputs.expected_sha }}
       version: ${{ inputs.version }}
 
-  notes:
-    if: ${{ needs.ref.outputs.sha != '' }}
-    name: Check tester notes source
-    needs: ref
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - name: Recheck the nightly range after acquiring the writer
-        if: ${{ inputs.base != '' && !inputs.weekly }}
-        id: range
-        env:
-          DELIVERY_STATE: ${{ vars.DELIVERY_STATE }}
-          BASE: ${{ inputs.base }}
-        run: |
-          state="${DELIVERY_STATE:?Missing delivery checkpoint}"
-          jq -e '.baseline | test("^[0-9a-f]{40}$")' <<< "$state" >/dev/null
-          if jq -e --arg base "$BASE" --arg head "$GITHUB_SHA" '.baseline != $base or .baseline == $head or .firstAttempt == $head or has("pending") or has("candidate") or has("writer")' <<< "$state" >/dev/null; then
-            echo 'skip=true' >> "$GITHUB_OUTPUT"
-          fi
-      - name: Require play/whats-new/${{ inputs.version }}/en-US.txt
-        if: ${{ !inputs.base }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ needs.ref.outputs.sha }}
-          VERSION: ${{ inputs.version }}
-        run: |
-          path="play/whats-new/$VERSION/en-US.txt"
-          if ! gh api "repos/$GITHUB_REPOSITORY/contents/$path?ref=$SHA" --silent; then
-            echo "$path is missing at $SHA; add it on main first" >&2
-            exit 1
-          fi
-    outputs:
-      skip: ${{ steps.range.outputs.skip }}
-
   generate-profiles:
-    if: ${{ needs.notes.outputs.skip != 'true' }}
+    if: ${{ needs.ref.outputs.sha != '' }}
     name: Generate baseline profiles
-    needs: [ref, notes]
+    needs: ref
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:
@@ -186,16 +144,13 @@ jobs:
       confirmed: ${{ steps.delivery.outputs.receipt != '' }}
       build: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).build || '' }}
       notes: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).notes || '' }}
-    if: *authorized
     env:
-      PLAY_ARTWORK: ${{ inputs.base && !inputs.weekly && 'starfield' || 'charcoal' }}
-      PLAY_WEEKLY: ${{ inputs.weekly || false }}
-      PLAY_SCHEDULE: ${{ github.event.schedule }}
+      PLAY_CHANNEL: ${{ inputs.channel || 'charcoal' }}
       PLAY_BASE: ${{ inputs.base }}
-    name: Upload to ${{ inputs.weekly && 'production' || 'internal' }}
+    name: Upload to ${{ inputs.channel == 'production' && 'production' || 'internal' }}
     needs: [ref, generate-profiles]
-    runs-on: ${{ inputs.base && !inputs.weekly && vars.CI_RUNNER_ARM64 == 'zebroid-oss-linux' && 'zebroid-oss-linux' || 'ubuntu-26.04' }}
-    timeout-minutes: ${{ inputs.base && !inputs.weekly && vars.CI_RUNNER_ARM64 == 'zebroid-oss-linux' && 55 || 60 }}
+    runs-on: ${{ inputs.channel == 'starfield' && vars.CI_RUNNER_ARM64 == 'zebroid-oss-linux' && 'zebroid-oss-linux' || 'ubuntu-26.04' }}
+    timeout-minutes: 60
     environment: release
     permissions:
       actions: read
@@ -251,7 +206,7 @@ jobs:
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
           CI_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
-        run: ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" -PplayArtwork="$PLAY_ARTWORK" :mobile:reservePlayCodes
+        run: ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" -PplayChannel="$PLAY_CHANNEL" :mobile:reservePlayCodes
       - name: Write the upload key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -272,7 +227,7 @@ jobs:
           PUTIO_INTERCOM_API_KEY: ${{ secrets.PUTIO_INTERCOM_API_KEY }}
         run: |
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
-            -PplayArtwork=charcoal -PplayMobileCode=3000002 :mobile:checkPlayBundles
+            -PplayChannel=charcoal -PplayMobileCode=3000002 :mobile:checkPlayBundles
       - name: Build, sign and upload
         id: delivery
         if: ${{ !inputs.dry_run }}
@@ -280,7 +235,6 @@ jobs:
           VERSION: ${{ inputs.version }}
           PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           PLAY_NOTES: ${{ inputs.notes }}
-          CI_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
@@ -300,17 +254,15 @@ jobs:
               exit 1
             fi
           done
-          if [ "$PLAY_WEEKLY" = true ]; then
+          if [ "$PLAY_CHANNEL" != starfield ]; then
             PLAY_NOTES="Bug fixes and improvements."
             if [ -f "play/whats-new/$VERSION/en-US.txt" ]; then
               PLAY_NOTES="$(cat "play/whats-new/$VERSION/en-US.txt")"
             fi
-          elif [ "$PLAY_ARTWORK" = charcoal ]; then
-            PLAY_NOTES="$(cat "play/whats-new/$VERSION/en-US.txt")"
           fi
           export PLAY_NOTES
           ./gradlew --no-daemon --no-configuration-cache -PputioVersionName="$VERSION" \
-            -PplayArtwork="$PLAY_ARTWORK" -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:uploadPlayPair
+            -PplayChannel="$PLAY_CHANNEL" -PplayMobileCode="$PLAY_MOBILE_CODE" :mobile:uploadPlayPair
 
       - name: Remove the upload key
         if: always()

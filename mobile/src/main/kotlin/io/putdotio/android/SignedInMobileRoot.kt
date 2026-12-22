@@ -396,7 +396,7 @@ private fun SignedInMobileSession(
         val streaming = ConvertingPlaybackRepository(
             runtime.putioClient,
             playbackPreference = { appConfigController.state.value.playbackPreference() },
-            originalVideoPolicy = { OriginalVideoPolicy.valueOf(BuildConfig.PUTIO_ORIGINAL_VIDEO) },
+            originalVideoPolicy = { OriginalVideoPolicy.Check },
             decoders = MediaCodecDecoderInventory(appContext),
             switchedToConverted = DataStoreSwitchedToConvertedFiles.get(appContext),
         )

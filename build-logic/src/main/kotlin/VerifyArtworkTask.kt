@@ -18,10 +18,10 @@ enum class Artwork(val directory: String) {
 
     companion object {
         fun select(variant: String, requested: String?, distribution: Boolean): Artwork {
-            require(requested == null || requested in setOf("charcoal", "starfield")) { "Unknown Play artwork" }
+            val channel = requested?.let(Channel::parse)
             if (variant != "productionRelease") return BLUEPRINT
-            require(!distribution || requested != null) { "Select playArtwork=charcoal or starfield for Play bundles" }
-            return if (requested == "starfield") STARFIELD else CHARCOAL
+            require(!distribution || channel != null) { "Select playChannel for Play bundles" }
+            return if (channel == Channel.STARFIELD) STARFIELD else CHARCOAL
         }
     }
 }

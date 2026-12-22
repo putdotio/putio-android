@@ -9,15 +9,15 @@ class NightlyTest {
     private val head = "b".repeat(40)
     private val state = Distribution(4000000, base)
 
-    @Test fun reservesOnlyFromTheConfirmedBaselineAndNeverRepeatsARecordedAttempt() {
+    @Test fun reservesOnlyFromTheConfirmedBaselineAndRetriesAnUnsentCommitWithNewCodes() {
         val run = PlayAttempt("1-1", head, "3.0.0")
         assertThrows(IllegalStateException::class.java) { Nightly.reserve(state, run, head) }
         assertThrows(IllegalStateException::class.java) { Nightly.reserve(state.copy(baseline = head), run, head) }
-        assertEquals(Channel.STARFIELD, Nightly.reserve(state, run, base).pending?.channel)
-        val attempted = Distribution.decode(state.copy(firstAttempt = head).encode())
-        assertFalse(Nightly.eligible(attempted, head) { error("Already attempted") })
-        assertThrows(IllegalStateException::class.java) { Nightly.reserve(attempted, run, base) }
-        assertTrue(Nightly.eligible(attempted, "c".repeat(40)) { listOf("settings.gradle.kts") })
+        val failed = Nightly.reserve(state, run, base)
+        assertEquals(Channel.STARFIELD, failed.pending?.channel)
+        assertTrue(Nightly.eligible(failed, head) { listOf("settings.gradle.kts") })
+        val retry = Nightly.reserve(failed, run.copy(run = "2-1"), base)
+        assertEquals(PlayCodes(state.highest + 3), retry.pending?.codes)
     }
 
     @Test fun comparesTheConfirmedRangeAndIncludesUnknownChanges() {
@@ -42,7 +42,11 @@ class NightlyTest {
         assertFalse(Nightly.eligible(state, base) { error("Already shipped") })
         assertFalse(Nightly.eligible(state.acquire("2-1"), head) { error("Release in progress") })
         for (kind in Channel.entries) {
-            assertFalse(Nightly.eligible(state.reserve(kind, owner), head) { error("Unresolved delivery") })
+            val reserved = state.reserve(kind, owner)
+            val pair = Candidate(
+                head, owner.version, checkNotNull(reserved.pending).codes, "c".repeat(64), "d".repeat(64), "e".repeat(64), kind,
+            )
+            assertFalse(Nightly.eligible(reserved.committing(owner, pair), head) { error("Unresolved delivery") })
         }
     }
 
