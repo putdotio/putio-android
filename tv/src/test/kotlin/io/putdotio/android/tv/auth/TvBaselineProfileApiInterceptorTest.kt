@@ -22,8 +22,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TvBaselineProfileApiInterceptorTest {
+    private var linkApproved = true
+
     private val httpClient = PutioHttpClient.newBuilder()
-        .addInterceptor(TvBaselineProfileApiInterceptor())
+        .addInterceptor(TvBaselineProfileApiInterceptor(linkApproved = { linkApproved }))
         .build()
 
     private val sdk = PutioClient(
@@ -48,6 +50,20 @@ class TvBaselineProfileApiInterceptorTest {
         assertTrue(linked.account.settings.historyEnabled)
         assertFalse(linked.account.settings.diagnosticsEnabled)
         assertFalse(linked.account.settings.productAnalyticsEnabled)
+    }
+
+    @Test
+    fun deviceCodeLinkStaysPendingUntilApproved() = runBlocking {
+        linkApproved = false
+        val states = sdk.deviceCodeAuth.link(
+            DeviceCodeAuthOptions(pollInterval = 1.milliseconds, budget = 100.milliseconds),
+        ).toList()
+
+        assertTrue(states.any { it is DeviceCodeAuthState.AwaitingLink })
+        assertEquals(
+            DeviceCodeAuthState.Expired(DeviceCodeAuthState.Expired.Reason.BUDGET_ELAPSED),
+            states.last(),
+        )
     }
 
     @Test

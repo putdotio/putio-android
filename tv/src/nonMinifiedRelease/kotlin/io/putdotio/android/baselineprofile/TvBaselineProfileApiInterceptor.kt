@@ -7,7 +7,9 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 
-internal class TvBaselineProfileApiInterceptor : Interceptor {
+internal class TvBaselineProfileApiInterceptor(
+    private val linkApproved: () -> Boolean,
+) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val (code, body) = route(request.method, request.url)
@@ -35,7 +37,7 @@ internal class TvBaselineProfileApiInterceptor : Interceptor {
         return when {
             staticBody != null -> HTTP_OK to staticBody
             path.startsWith("/oauth2/oob/code/") && path.length > OOB_CODE_PREFIX_LENGTH ->
-                HTTP_OK to OOB_MATCH_JSON
+                HTTP_OK to if (linkApproved()) OOB_MATCH_JSON else OOB_PENDING_JSON
             path == "/files/list" -> {
                 val parentId = url.queryParameter("parent_id")?.toLongOrNull() ?: ROOT_ID
                 HTTP_OK to filesListJson(parentId)
@@ -128,6 +130,7 @@ internal class TvBaselineProfileApiInterceptor : Interceptor {
             """{"code":"BP0001","qr_code_url":"https://put.io/link?code=BP0001","status":"OK"}"""
         const val OOB_MATCH_JSON =
             """{"oauth_token":"BP_OFFLINE_TOKEN_00000001","status":"OK"}"""
+        const val OOB_PENDING_JSON = """{"oauth_token":null,"status":"OK"}"""
         const val VALIDATE_JSON =
             """{"result":true,"token_id":1,"token_scope":"all","user_id":1001}"""
         const val SETTINGS_BODY =
