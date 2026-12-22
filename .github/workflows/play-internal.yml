@@ -11,8 +11,8 @@ on:
       ANDROID_KEY_PASSWORD: { required: true }
       PLAY_SERVICE_ACCOUNT_JSON: { required: true }
       SENTRY_AUTH_TOKEN: { required: true }
-      PUTIO_INTERCOM_APP_ID: { required: false }
-      PUTIO_INTERCOM_API_KEY: { required: false }
+      PUTIO_INTERCOM_APP_ID: { required: true }
+      PUTIO_INTERCOM_API_KEY: { required: true }
       SLACK_BOT_TOKEN: { required: false }
     outputs:
       confirmed:
@@ -242,6 +242,13 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
           permission-contents: ${{ inputs.base && 'read' || 'write' }}
+      - name: Require support chat credentials
+        env:
+          PUTIO_INTERCOM_APP_ID: ${{ secrets.PUTIO_INTERCOM_APP_ID }}
+          PUTIO_INTERCOM_API_KEY: ${{ secrets.PUTIO_INTERCOM_API_KEY }}
+        run: |
+          : "${PUTIO_INTERCOM_APP_ID:?The release Environment must set it}"
+          : "${PUTIO_INTERCOM_API_KEY:?The release Environment must set it}"
       - name: Reserve the next pair
         if: ${{ !inputs.dry_run }}
         env:
