@@ -1,6 +1,6 @@
 name: Emulator smoke
 
-# Opt-in / scheduled lane: boots the app on a Gradle Managed Device and runs
+# Runs weekly from AWS and by hand: boots the app on a Gradle Managed Device and runs
 # LaunchSmokeTest (RESUMED + stability + composited pixels) and the credential-free
 # stale OAuth callback regression. Each suite passes only when its own named
 # XML result passed (verifyCiPhone*Proof); an empty or skipped run fails.
@@ -8,8 +8,6 @@ name: Emulator smoke
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "23 5 * * 1"
 
 permissions:
   contents: read
@@ -90,3 +88,17 @@ jobs:
           name: oauth-smoke-results
           if-no-files-found: warn
           path: mobile/build/outputs/androidTest-results/**
+
+  alert:
+    needs: smoke
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && contains(fromJSON('["failure","cancelled"]'), needs.smoke.result) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: putdotio/.github/.github/actions/slack@54f2bf9b4146a1be1eacfbc25b493f51da0b38e2 # v5.0.0
+        with:
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel-id: ${{ vars.SLACK_ALERTS_CHANNEL_ID }}
+          title: Android emulator smoke failed
+          text: The launch or OAuth smoke test did not pass on main. Open the run to see which one.
