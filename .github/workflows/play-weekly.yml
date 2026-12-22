@@ -14,7 +14,7 @@ jobs:
     if: >-
       github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 45
     permissions:
       actions: read
       contents: read
@@ -35,6 +35,16 @@ jobs:
         with:
           validate-wrappers: true
           cache-disabled: true
+      - name: Wait for push CI on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in {1..60}; do
+            status="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --branch main --event push \
+              --limit 1 --json status --jq '.[0].status // empty')"
+            if [ "$status" = completed ]; then exit 0; fi
+            sleep 30
+          done
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
