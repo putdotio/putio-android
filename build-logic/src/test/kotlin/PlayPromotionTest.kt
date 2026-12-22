@@ -134,6 +134,22 @@ class PlayPromotionTest {
         assertFalse(state.nightlyAllowed)
     }
 
+    @Test fun aFailedReadbackCleanupStillRecordsTheVerifiedDelivery() {
+        failDelete = true
+        distribute(candidate.copy(channel = Channel.STARFIELD))
+        assertEquals("DELETE /edit1", calls.last())
+        assertTrue(state.nightlyAllowed)
+        assertEquals(candidate.sha, state.baseline)
+    }
+
+    @Test fun aFailedReadbackCleanupCannotHideAnUnverifiedTrack() {
+        failDelete = true
+        codes = """"4000001""""
+        assertThrows(IllegalStateException::class.java) { distribute(candidate.copy(channel = Channel.STARFIELD)) }
+        assertEquals(Progress.COMMITTING, state.pending?.progress)
+        assertFalse(state.nightlyAllowed)
+    }
+
     @Test fun nightliesNeverWriteTags() {
         distribute(candidate.copy(channel = Channel.STARFIELD))
         assertTrue(tags.isEmpty())

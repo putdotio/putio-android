@@ -4,6 +4,15 @@ import com.google.api.services.androidpublisher.model.LocalizedText
 import com.google.api.services.androidpublisher.model.Track
 import com.google.api.services.androidpublisher.model.TrackRelease
 import java.io.File
+import java.io.IOException
+
+internal fun AndroidPublisher.Edits.discardReadback(id: String) {
+    try {
+        delete(PLAY_PACKAGE, id).execute()
+    } catch (error: IOException) {
+        System.err.println("Play kept read-only edit $id after verification: ${error.message}")
+    }
+}
 
 internal class PlayDelivery(
     private val api: AndroidPublisher,
@@ -66,7 +75,7 @@ internal class PlayDelivery(
         val id = requireNotNull(edits.insert(PLAY_PACKAGE, null).execute().id)
         val track = edits.tracks().get(PLAY_PACKAGE, id, pair.trackName).execute()
         pair.verifyTrack(track, edits.bundles().list(PLAY_PACKAGE, id).execute().bundles.orEmpty())
-        edits.delete(PLAY_PACKAGE, id).execute()
+        edits.discardReadback(id)
         if (pair.channel == Channel.CHARCOAL) tag(pair)
         store.change { it.distributed(pair) }
     }
