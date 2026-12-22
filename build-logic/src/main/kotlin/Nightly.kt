@@ -10,23 +10,11 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
 
 internal object Nightly {
-    fun armed(head: String, daily: String, first: String, event: String): Boolean =
-        head.matches(Regex("[0-9a-f]{40}")) && when (event) {
-            "workflow_dispatch" -> daily != "true" && first == head
-            "schedule" -> if (daily == "true") first.isEmpty() else first == head
-            else -> false
-        }
+    fun configured() = System.getenv("GITHUB_EVENT_NAME") == "schedule"
 
-    fun configured(head: String) = armed(
-        head, System.getenv("PLAY_NIGHTLY_ENABLED").orEmpty(), System.getenv("PLAY_NIGHTLY_FIRST_SHA").orEmpty(),
-        System.getenv("GITHUB_EVENT_NAME").orEmpty(),
-    )
-
-    fun reserve(state: Distribution, run: PlayAttempt, base: String, first: String): Distribution {
+    fun reserve(state: Distribution, run: PlayAttempt, base: String): Distribution {
         check(state.baseline == base && base != run.sha && state.firstAttempt != run.sha)
-        check(first.isEmpty() || first == run.sha)
-        val next = state.reserve(Channel.STARFIELD, run)
-        return if (first.isEmpty()) next else next.copy(firstAttempt = first)
+        return state.reserve(Channel.STARFIELD, run)
     }
 
     private val testTree = Regex("""(?:^|/)src/(?:testFixtures|(?:test|androidTest)(?:Production|Nightly)?(?:Debug|Release)?)/""")
@@ -64,7 +52,7 @@ abstract class PlanNightlyTask @Inject constructor(private val exec: ExecOperati
     fun plan() {
         val head = env("GITHUB_SHA")
         val weekly = System.getenv("PLAY_WEEKLY") == "true"
-        if (weekly) check(Weekly.configured()) else if (!Nightly.configured(head)) return
+        if (weekly) check(Weekly.configured()) else if (!Nightly.configured()) return
         val token = env("GH_TOKEN")
         val output = File(env("GITHUB_OUTPUT"))
         if (!PlayCI(token).green(head)) {

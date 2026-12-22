@@ -9,31 +9,15 @@ class NightlyTest {
     private val head = "b".repeat(40)
     private val state = Distribution(4000000, base)
 
-    @Test fun aFirstTickPinsOneUnshippedMainCommitAndCannotBeRetriedAfterAbandonment() {
+    @Test fun reservesOnlyFromTheConfirmedBaselineAndNeverRepeatsARecordedAttempt() {
         val run = PlayAttempt("1-1", head, "3.0.0")
-        for (event in listOf("schedule", "workflow_dispatch")) {
-            for (daily in listOf("", "false")) {
-                assertFalse(Nightly.armed(head, daily, "", event))
-                assertTrue(Nightly.armed(head, daily, head, event))
-                assertFalse(Nightly.armed(head, daily, head.take(7), event))
-            }
-            assertFalse(Nightly.armed(head, "true", head, event))
-        }
-        assertFalse(Nightly.armed(head, "false", head, "push"))
-        assertFalse(Nightly.armed(head, "true", "", "workflow_dispatch"))
-        assertTrue(Nightly.armed(head, "true", "", "schedule"))
-        assertThrows(IllegalStateException::class.java) { Nightly.reserve(state, run, base, base) }
-        assertThrows(IllegalStateException::class.java) { Nightly.reserve(state.copy(baseline = head), run, head, head) }
-        val reserved = Nightly.reserve(state, run, base, head)
-        val abandoned = Distribution.decode(reserved.encode()).abandon(4000002)
-        assertEquals(base, abandoned.baseline)
-        assertFalse(Nightly.eligible(abandoned, head) { error("Already attempted") })
-        for (pin in listOf("", head)) {
-            assertThrows(IllegalStateException::class.java) { Nightly.reserve(abandoned, run, base, pin) }
-        }
-        val newer = "c".repeat(40)
-        assertTrue(Nightly.eligible(abandoned, newer) { listOf("settings.gradle.kts") })
-        assertFalse(Nightly.armed(newer, "false", head, "schedule"))
+        assertThrows(IllegalStateException::class.java) { Nightly.reserve(state, run, head) }
+        assertThrows(IllegalStateException::class.java) { Nightly.reserve(state.copy(baseline = head), run, head) }
+        assertEquals(Channel.STARFIELD, Nightly.reserve(state, run, base).pending?.channel)
+        val attempted = Distribution.decode(state.copy(firstAttempt = head).encode())
+        assertFalse(Nightly.eligible(attempted, head) { error("Already attempted") })
+        assertThrows(IllegalStateException::class.java) { Nightly.reserve(attempted, run, base) }
+        assertTrue(Nightly.eligible(attempted, "c".repeat(40)) { listOf("settings.gradle.kts") })
     }
 
     @Test fun comparesTheConfirmedRangeAndIncludesUnknownChanges() {

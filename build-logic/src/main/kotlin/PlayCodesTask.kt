@@ -29,8 +29,8 @@ abstract class PlayCodesTask : DefaultTask() {
                     it.reserve(channel, run)
                 }
                 Channel.STARFIELD -> {
-                    check(Nightly.configured(run.sha))
-                    Nightly.reserve(it, run, env("PLAY_BASE"), System.getenv("PLAY_NIGHTLY_FIRST_SHA").orEmpty())
+                    check(Nightly.configured())
+                    Nightly.reserve(it, run, env("PLAY_BASE"))
                 }
             }
         }

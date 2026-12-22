@@ -31,10 +31,8 @@ class WeeklyTest {
             listOf("tv/src/main/App.kt")
         })
         for (event in listOf("schedule", "workflow_dispatch", "push")) {
-            for (enabled in listOf("true", "false", "")) {
-                assertEquals(event == "schedule" && enabled == "true", Weekly.armed(event, enabled, "0 8 * * 2"))
-                assertEquals(false, Weekly.armed(event, enabled, "17 3,9,15,21 * * *"))
-            }
+            assertEquals(event == "schedule", Weekly.armed(event, "0 8 * * 2"))
+            assertEquals(false, Weekly.armed(event, "17 3,9,15,21 * * *"))
         }
     }
 

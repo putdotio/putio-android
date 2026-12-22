@@ -21,8 +21,7 @@ jobs:
       inputs.preview_base == '' &&
       github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
       fromJSON(vars.DELIVERY_STATE || '{}').baseline != github.sha &&
-      ((vars.PLAY_NIGHTLY_FIRST_SHA == github.sha && vars.PLAY_NIGHTLY_ENABLED != 'true') ||
-      (github.event_name == 'schedule' && !vars.PLAY_NIGHTLY_FIRST_SHA && vars.PLAY_NIGHTLY_ENABLED == 'true'))
+      github.event_name == 'schedule'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -48,8 +47,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DELIVERY_STATE: ${{ vars.DELIVERY_STATE }}
-          PLAY_NIGHTLY_ENABLED: ${{ vars.PLAY_NIGHTLY_ENABLED }}
-          PLAY_NIGHTLY_FIRST_SHA: ${{ vars.PLAY_NIGHTLY_FIRST_SHA }}
         run: ./gradlew --no-daemon --no-configuration-cache :mobile:planNightly
 
   notes:
@@ -122,7 +119,7 @@ jobs:
 
   failure:
     needs: [eligibility, notes, deliver]
-    if: ${{ failure() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' && !inputs.preview_base && (vars.PLAY_NIGHTLY_FIRST_SHA == github.sha || (vars.PLAY_NIGHTLY_FIRST_SHA == '' && vars.PLAY_NIGHTLY_ENABLED == 'true')) }}
+    if: ${{ failure() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' && !inputs.preview_base }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}

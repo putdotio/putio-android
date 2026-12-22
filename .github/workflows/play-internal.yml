@@ -78,10 +78,9 @@ jobs:
     if: &authorized >-
       (inputs.weekly && inputs.base && github.repository == 'putdotio/putio-android' &&
       github.workflow == 'Google Play Weekly' && github.event_name == 'schedule' &&
-      github.event.schedule == '0 8 * * 2' && vars.PLAY_WEEKLY_ENABLED == 'true') ||
+      github.event.schedule == '0 8 * * 2') ||
       (!inputs.weekly && github.event_name == 'workflow_dispatch' && !inputs.base) ||
-      (!inputs.weekly && inputs.base && ((vars.PLAY_NIGHTLY_FIRST_SHA == github.sha && vars.PLAY_NIGHTLY_ENABLED != 'true') ||
-      (github.event_name == 'schedule' && !vars.PLAY_NIGHTLY_FIRST_SHA && vars.PLAY_NIGHTLY_ENABLED == 'true')))
+      (!inputs.weekly && inputs.base && github.event_name == 'schedule')
     name: Validate ref
     uses: ./.github/workflows/delivery-ref.yml # zizmor: ignore[self-repository]
     permissions:
@@ -191,11 +190,8 @@ jobs:
     env:
       PLAY_ARTWORK: ${{ inputs.base && !inputs.weekly && 'starfield' || 'charcoal' }}
       PLAY_WEEKLY: ${{ inputs.weekly || false }}
-      PLAY_WEEKLY_ENABLED: ${{ vars.PLAY_WEEKLY_ENABLED }}
       PLAY_SCHEDULE: ${{ github.event.schedule }}
       PLAY_BASE: ${{ inputs.base }}
-      PLAY_NIGHTLY_ENABLED: ${{ vars.PLAY_NIGHTLY_ENABLED }}
-      PLAY_NIGHTLY_FIRST_SHA: ${{ vars.PLAY_NIGHTLY_FIRST_SHA }}
     name: Upload to ${{ inputs.weekly && 'production' || 'internal' }}
     needs: [ref, generate-profiles]
     runs-on: ${{ inputs.base && !inputs.weekly && vars.CI_RUNNER_ARM64 == 'zebroid-oss-linux' && 'zebroid-oss-linux' || 'ubuntu-26.04' }}

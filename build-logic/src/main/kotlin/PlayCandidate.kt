@@ -116,8 +116,7 @@ abstract class PlayUploadTask : DefaultTask() {
         val state = store.current()
         if (channel == Channel.PRODUCTION) check(Weekly.base(state) == env("PLAY_BASE"))
         if (channel == Channel.STARFIELD) {
-            check(Nightly.configured(run.sha) && state.baseline == env("PLAY_BASE") && state.candidate == null)
-            if (!System.getenv("PLAY_NIGHTLY_FIRST_SHA").isNullOrEmpty()) check(state.firstAttempt == run.sha)
+            check(Nightly.configured() && state.baseline == env("PLAY_BASE") && state.candidate == null)
         }
         val pending = checkNotNull(state.pending)
         check(pending.attempt == run && pending.codes == codes && pending.channel == channel && pending.progress == Progress.RESERVED)

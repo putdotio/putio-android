@@ -1,10 +1,9 @@
 internal object Weekly {
     private const val INITIAL_SHA = "c8a22ca8cc8b470f8b0be6483d2153b2e9eea050"
 
-    fun armed(event: String, enabled: String, schedule: String) =
-        event == "schedule" && enabled == "true" && schedule == "0 8 * * 2"
+    fun armed(event: String, schedule: String) = event == "schedule" && schedule == "0 8 * * 2"
 
-    fun configured() = armed(env("GITHUB_EVENT_NAME"), env("PLAY_WEEKLY_ENABLED"), env("PLAY_SCHEDULE"))
+    fun configured() = armed(env("GITHUB_EVENT_NAME"), env("PLAY_SCHEDULE"))
 
     fun base(state: Distribution) = state.production?.sha ?: INITIAL_SHA
 
