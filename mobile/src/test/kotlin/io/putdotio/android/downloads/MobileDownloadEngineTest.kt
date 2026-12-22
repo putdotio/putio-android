@@ -534,7 +534,8 @@ class MobileDownloadEngineTest {
         }
         awaitMain(10.seconds) { store.find(FilesItemId(REJECTED))?.artifact == DownloadArtifact.HLS }
         assertEquals(DownloadStatus.Queued, store.status(REJECTED))
-        val intent = checkNotNull(shadowOf(context).nextStartedService) { "The fallback sent no request" }
+        awaitMain(10.seconds) { shadowOf(context).peekNextStartedService() != null }
+        val intent = shadowOf(context).nextStartedService
         val resent = checkNotNull(
             IntentCompat.getParcelableExtra(intent, DownloadService.KEY_DOWNLOAD_REQUEST, DownloadRequest::class.java),
         )
