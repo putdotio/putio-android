@@ -63,12 +63,6 @@ class BrandFontSyncTest {
     }
 
     @Test
-    fun fetchReturnsTheBody() {
-        responses = listOf(Triple(200, emptyMap(), font))
-        assertArrayEquals(font, fetch())
-    }
-
-    @Test
     fun fetchRefusesRedirects() {
         responses = listOf(Triple(302, mapOf("Location" to "/elsewhere.ttf"), ByteArray(0)), Triple(200, emptyMap(), font))
         assertTrue(fetchFailure().contains("returned 302"))

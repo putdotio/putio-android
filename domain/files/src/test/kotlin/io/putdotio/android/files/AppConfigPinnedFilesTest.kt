@@ -42,7 +42,7 @@ class AppConfigPinnedFilesTest {
         advanceUntilIdle()
 
         assertEquals(listOf(9L, 5L, 7L), pins.pins.value?.map { it.value })
-        assertEquals(listOf(AppConfigUpdate(PINNED_FILES_KEY, ids(9L, 5L, 7L))), server.writes)
+        assertEquals(listOf(AppConfigUpdate("pinned_files", ids(9L, 5L, 7L))), server.writes)
         assertEquals(JsonPrimitive("hls"), server.values["playbackType"])
         pins.close()
     }

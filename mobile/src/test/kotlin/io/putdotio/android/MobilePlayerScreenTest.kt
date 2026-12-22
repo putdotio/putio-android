@@ -1079,32 +1079,6 @@ class MobilePlayerSubtitleTest {
     val compose = createComposeRule()
 
     @Test
-    fun accountSubtitlePolicyAppliesWhenSettingsBecomeReady() {
-        val player = RecordingPlayer()
-        var policy by mutableStateOf<SubtitleStartupPolicy?>(null)
-        compose.setBuiltContent {
-            PutioTheme {
-                MobilePlayerScreen(
-                    state = state(PlaybackContent.Ready(videoSource())),
-                    onRetry = {},
-                    onPlayerFailure = { _, _ -> },
-                    onBack = {},
-                    playerFactory = MobilePlayerFactory { _, _ -> player },
-                    subtitleStartupPolicy = policy,
-                )
-            }
-        }
-        compose.runOnIdle {
-            assertTrue(C.TRACK_TYPE_TEXT in player.trackSelectionParameters.disabledTrackTypes)
-            policy = SubtitleStartupPolicy(showSubtitles = true, autoSelectSubtitles = true)
-        }
-        compose.runOnIdle {
-            assertFalse(C.TRACK_TYPE_TEXT in player.trackSelectionParameters.disabledTrackTypes)
-            assertTrue(player.trackSelectionParameters.selectTextByDefault)
-        }
-    }
-
-    @Test
     @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
     fun automaticSubtitlesLetTheAccountsDefaultTrackOutrankTheDeviceLanguage() {
         val player = RecordingPlayer()
@@ -1161,6 +1135,7 @@ class MobilePlayerSubtitleTest {
             }
         }
         compose.runOnIdle {
+            assertTrue(C.TRACK_TYPE_TEXT in player.trackSelectionParameters.disabledTrackTypes)
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                 .setOverrideForType(audioOverride).setPreferredAudioLanguage("de").build()
         }

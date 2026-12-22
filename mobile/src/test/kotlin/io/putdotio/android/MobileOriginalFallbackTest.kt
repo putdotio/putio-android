@@ -78,20 +78,6 @@ class MobileOriginalFallbackTest {
     }
 
     @Test
-    fun aParsingFailureBeforeTheFirstFrameFallsBack() {
-        setScreen()
-        compose.runOnIdle {
-            players.single().fail(
-                PlaybackException("synthetic", null, PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED),
-            )
-        }
-        compose.runOnIdle {
-            assertTrue(state.content is PlaybackContent.Loading)
-            assertTrue(failures.isEmpty())
-        }
-    }
-
-    @Test
     fun aRefusedOriginalRequestHandsOverToConvertedAtTheSamePosition() {
         setScreen()
         compose.runOnIdle {

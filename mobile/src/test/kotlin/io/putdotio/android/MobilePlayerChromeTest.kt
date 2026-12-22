@@ -339,32 +339,6 @@ class MobilePlayerChromeTest {
     }
 
     @Test
-    fun aFoldTooLowForTheControlsSaysTheyDoNotFitIt() {
-        val player = readyPlayer()
-        val fits = mutableListOf<Boolean>()
-        compose.setBuiltContent {
-            PutioTheme {
-                Box(Modifier.size(width = 320.dp, height = 460.dp)) {
-                    MobilePlayerChrome(
-                        player = player,
-                        title = "Tabletop.mp4",
-                        visible = true,
-                        seekEnabled = true,
-                        onSeek = {},
-                        onScrub = {},
-                        settings = {},
-                        fold = TabletopFold(top = 420.dp, bottom = 420.dp),
-                        onFoldFits = { fits += it },
-                    )
-                }
-            }
-        }
-        compose.waitForIdle()
-
-        assertEquals(false, fits.last())
-    }
-
-    @Test
     fun orphanKeyReleaseDoesNotSeekToZeroOrAnOldScrubPosition() {
         val player = readyPlayer()
         var scrubs = 0

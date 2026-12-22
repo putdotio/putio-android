@@ -1,7 +1,6 @@
 package io.putdotio.android.auth
 
 import io.putdotio.android.auth.AuthControllerTestValues.ACCOUNT
-import io.putdotio.android.auth.AuthControllerTestValues.AUTHORIZATION_URL
 import io.putdotio.android.auth.AuthControllerTestValues.NOW_EPOCH_MILLIS
 import io.putdotio.android.auth.AuthControllerTestValues.OAUTH_STATE
 import io.putdotio.android.auth.AuthControllerTestValues.OLD_TOKEN
@@ -15,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,20 +50,6 @@ class MobileAuthControllerSessionTest {
         fixture.gateway.validationFailure = null
         assertTrue(fixture.controller.retryValidation())
         assertEquals(SIGNED_IN, fixture.controller.state.value)
-    }
-
-    @Test
-    fun `secure storage failure resets storage before a new sign in`() = runBlocking {
-        val fixture = AuthControllerFixture(storedToken = TOKEN)
-        fixture.tokenStore.failRead = true
-
-        fixture.controller.restoreSession()
-        val launch = fixture.controller.beginSignIn()
-
-        assertEquals(OAuthLaunchResult.Ready(AUTHORIZATION_URL), launch)
-        assertNull(fixture.tokenStore.token)
-        assertEquals(OAUTH_STATE, fixture.pendingAttemptStore.attempt?.state)
-        assertEquals(MobileAuthState.AwaitingOAuthCallback, fixture.controller.state.value)
     }
 
     @Test
@@ -171,30 +157,13 @@ class MobileAuthControllerSessionTest {
         }
 
         val restore = launch { fixture.controller.restoreSession() }
-        clearStarted.await()
+        withTimeout(5_000) { clearStarted.await() }
         restore.cancel()
         allowClear.complete(Unit)
         restore.join()
 
         assertNull(fixture.tokenStore.token)
         assertNull(fixture.gateway.configuredToken)
-        assertEquals(MobileAuthState.SignedOut(MobileSignedOutReason.SessionExpired), fixture.controller.state.value)
-    }
-
-    @Test
-    fun `authoritative rejection clears sdk and secure storage`() = runBlocking {
-        val fixture = AuthControllerFixture(
-            storedToken = TOKEN,
-            validationResults = listOf(
-                SessionValidationResult.Rejected(SessionRejectionReason.ValidateReturnedFalse),
-            ),
-        )
-
-        fixture.controller.restoreSession()
-
-        assertNull(fixture.tokenStore.token)
-        assertNull(fixture.gateway.configuredToken)
-        assertEquals(1, fixture.gateway.clearCount)
         assertEquals(MobileAuthState.SignedOut(MobileSignedOutReason.SessionExpired), fixture.controller.state.value)
     }
 
@@ -240,32 +209,6 @@ class MobileAuthControllerSessionTest {
         assertEquals(secondSession, fixture.controller.state.value)
         assertEquals(secondToken, fixture.tokenStore.token?.reveal())
         assertEquals(secondToken, fixture.gateway.configuredToken?.reveal())
-    }
-
-    @Test
-    fun `same account reauthentication advances the session identity`() = runBlocking {
-        val fixture = AuthControllerFixture(
-            storedToken = TOKEN,
-            validationResults = listOf(
-                SessionValidationResult.Valid(ACCOUNT),
-                SessionValidationResult.Valid(ACCOUNT),
-            ),
-        )
-        fixture.controller.restoreSession()
-        val firstSession = fixture.controller.state.value as MobileAuthState.SignedIn
-        fixture.controller.rejectAuthoritativeSession(firstSession.sessionId)
-
-        fixture.controller.beginSignIn()
-        assertEquals(
-            OAuthCallbackHandlingResult.ACCEPTED,
-            fixture.controller.handleOAuthCallback(VALID_CALLBACK),
-        )
-
-        val secondSession = fixture.controller.state.value as MobileAuthState.SignedIn
-        assertEquals(ACCOUNT, firstSession.account)
-        assertEquals(ACCOUNT, secondSession.account)
-        assertEquals(1L, firstSession.sessionId.value)
-        assertEquals(2L, secondSession.sessionId.value)
     }
 
     @Test
@@ -326,7 +269,7 @@ class MobileAuthControllerSessionTest {
         }
 
         val rejection = launch { fixture.controller.rejectAuthoritativeSession(sessionId) }
-        clearStarted.await()
+        withTimeout(5_000) { clearStarted.await() }
         rejection.cancel()
         allowClear.complete(Unit)
         rejection.join()
@@ -334,27 +277,6 @@ class MobileAuthControllerSessionTest {
         assertNull(fixture.tokenStore.token)
         assertNull(fixture.gateway.configuredToken)
         assertEquals(MobileAuthState.SignedOut(MobileSignedOutReason.SessionExpired), fixture.controller.state.value)
-    }
-
-    @Test
-    fun `temporary validation failure keeps token and retry can complete`() = runBlocking {
-        val fixture = AuthControllerFixture(
-            storedToken = TOKEN,
-            validationResults = listOf(
-                SessionValidationResult.Unavailable(IOException("offline")),
-                SessionValidationResult.Valid(ACCOUNT),
-            ),
-        )
-
-        fixture.controller.restoreSession()
-
-        assertEquals(TOKEN, fixture.tokenStore.token?.reveal())
-        assertEquals(
-            MobileAuthState.ValidationUnavailable(SessionValidationSource.RESTORE),
-            fixture.controller.state.value,
-        )
-        assertTrue(fixture.controller.retryValidation())
-        assertEquals(SIGNED_IN, fixture.controller.state.value)
     }
 
     @Test

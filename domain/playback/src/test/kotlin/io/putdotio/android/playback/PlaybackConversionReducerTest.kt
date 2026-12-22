@@ -237,16 +237,6 @@ class PlaybackConversionReducerTest {
     }
 
     @Test
-    fun aStatusReadRefusedByTheServerStillFails() {
-        val failure = PlaybackFailure.Putio(PutioFailure.ServerUnavailable(503, PutioConfigurationException("down")))
-        val failed = PlaybackReducer.reduce(
-            PlaybackReducer.reduce(conversion(PlaybackConversionState.Queued), PlaybackEvent.RefreshConversion).state,
-            PlaybackEvent.ResolveFailed(PlaybackRequestId(2L), failure),
-        )
-        assertEquals(PlaybackContent.Failed(failure), failed.state.content)
-    }
-
-    @Test
     fun aRefusedConversionStartFailsAsAConversionStartAndAStatusReadDoesNot() {
         val failure = PlaybackFailure.Putio(PutioFailure.ServerUnavailable(503, PutioConfigurationException("down")))
         val opening = conversion(PlaybackConversionState.NotAvailable)

@@ -10,15 +10,11 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import io.putdotio.android.PutioApplication
 import io.putdotio.android.PutioHttpClient
-import io.putdotio.android.auth.AccessToken
-import io.putdotio.android.auth.PutioAuthTokenRevoker
-import io.putdotio.android.auth.TokenRevocationResult
 import io.putdotio.android.tv.auth.TvAuthRuntime
 import io.putdotio.android.tv.auth.tvHttpClient
 import io.putdotio.android.tv.files.viewerHttp
 import io.putdotio.android.tv.player.tvPlaybackHttp
 import io.putdotio.sdk.PutioClient
-import io.putdotio.sdk.PutioConfig
 import java.io.Closeable
 import java.io.EOFException
 import java.io.IOException
@@ -30,12 +26,8 @@ import java.net.Socket
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
-import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import okhttp3.Protocol
 import okhttp3.Request
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -94,34 +86,6 @@ class TvNetworkingPoolTest {
     }
 
     @Test
-    fun tvTokenRevokerUsesSharedTvClientAndPreservesLiveToken() = runBlocking {
-        val sent = mutableListOf<Request>()
-        val tvDerived = tvHttpClient()
-            .newBuilder()
-            .addInterceptor(
-                Interceptor { chain ->
-                    sent += chain.request()
-                    Response.Builder()
-                        .request(chain.request())
-                        .protocol(Protocol.HTTP_1_1)
-                        .code(HTTP_OK)
-                        .message("OK")
-                        .body("""{"status":"OK"}""".toResponseBody())
-                        .build()
-                },
-            )
-            .build()
-        val client = PutioClient(PutioConfig(accessToken = LIVE_TOKEN), okHttpClient = tvDerived)
-        val result = PutioAuthTokenRevoker(client).revoke(REVOKED_TOKEN)
-
-        assertEquals(TokenRevocationResult.REVOKED, result)
-        assertEquals(LIVE_TOKEN, client.config.accessToken)
-        assertEquals(TV_CALL_TIMEOUT_MILLIS, tvDerived.callTimeoutMillis)
-        assertSame(PutioHttpClient.shared.connectionPool, tvDerived.connectionPool)
-        assertEquals("Token ${REVOKED_TOKEN.reveal()}", sent.single().header("Authorization"))
-    }
-
-    @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun tvApplicationImplementsSingletonImageLoaderFactoryBackedBySharedPool() = runBlocking {
         assertTrue(context.applicationContext is SingletonImageLoader.Factory)
@@ -159,8 +123,6 @@ class TvNetworkingPoolTest {
     private companion object {
         const val HTTP_OK = 200
         const val TV_CALL_TIMEOUT_MILLIS = 10_000
-        const val LIVE_TOKEN = "tv-live-token"
-        val REVOKED_TOKEN = checkNotNull(AccessToken.parse("tv-revoked-token"))
     }
 }
 

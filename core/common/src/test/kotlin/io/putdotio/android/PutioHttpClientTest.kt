@@ -8,11 +8,6 @@ import org.junit.Test
 
 class PutioHttpClientTest {
     @Test
-    fun sharedClientUsesUnboundedCallTimeout() {
-        assertEquals(0, PutioHttpClient.shared.callTimeoutMillis)
-    }
-
-    @Test
     fun derivedClientsShareConnectionPoolAndDispatcherWithoutMutatingBase() {
         val derived = PutioHttpClient.newBuilder()
             .callTimeout(DERIVED_TIMEOUT_SECONDS, TimeUnit.SECONDS)

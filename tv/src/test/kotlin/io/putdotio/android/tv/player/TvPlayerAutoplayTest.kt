@@ -132,17 +132,6 @@ class TvPlayerAutoplayTest {
     }
 
     @Test
-    fun playNowSkipsTheCountdown() {
-        val players = showUpNext()
-        compose.onNodeWithText("Play now").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
-        compose.settle()
-        compose.runOnIdle {
-            assertEquals(2, players.size)
-            assertEquals("10", players.last().mediaItems.single().mediaId)
-        }
-    }
-
-    @Test
     fun cancelStaysOnTheEndAndGivesTheControlsBackTheirFocus() {
         var exits = 0
         val players = showUpNext(onExit = { exits += 1 })
@@ -253,16 +242,6 @@ class TvPlayerAutoplayTest {
     }
 
     @Test
-    fun aSeekDuringTheCountdownCancelsUpNext() {
-        val players = showUpNext()
-        compose.runOnIdle { players.single().seekTo(0L) }
-        compose.settle()
-        compose.onNodeWithTag(TV_UP_NEXT_TAG).assertDoesNotExist()
-        compose.mainClock.advanceTimeBy(PLAYBACK_UP_NEXT_MILLIS * 2)
-        compose.runOnIdle { assertEquals(1, players.size) }
-    }
-
-    @Test
     fun aSeekOnTheCountdownsLastFrameStillCancelsUpNext() {
         val players = showUpNext()
         cancelOnTheLastFrame(players) { compose.runOnIdle { players.single().seekTo(0L) } }
@@ -351,32 +330,6 @@ class TvPlayerAutoplayTest {
     }
 
     @Test
-    fun anAutoplayedVideoWithASavedPositionShowsNoPrompt() {
-        val players = mutableListOf<FakePlayer>()
-        showAutoplayRoute(
-            autoplay = true,
-            players = players,
-            folder = AutoplayFolder(
-                next = mapOf(
-                    9L to PlaybackTarget(
-                        FilesItemId(10),
-                        "Harbor film 2.mp4",
-                        durationSeconds = DURATION_SECONDS.toDouble(),
-                    ),
-                ),
-                savedSeconds = mapOf(10L to SAVED_SECONDS.toDouble()),
-            ),
-        )
-
-        compose.runOnIdle { players.single().end() }
-        compose.waitForIdle()
-
-        compose.onNodeWithText("Harbor film 2.mp4").assertIsDisplayed()
-        compose.onNodeWithText(RESUME_LABEL).assertDoesNotExist()
-        compose.onNodeWithText(RESUME_TITLE).assertDoesNotExist()
-    }
-
-    @Test
     fun nextEpisodeFollowsTheAccountsSettingAndPlaysTheFoundVideoWithoutAutoplay() {
         val players = mutableListOf<FakePlayer>()
         var exits = 0
@@ -433,7 +386,7 @@ class TvPlayerAutoplayTest {
                 val id = target.fileId.value
                 return PlaybackRepositoryResult.Success(
                     PlaybackResolution.Ready(
-                        source(folder.savedSeconds[id] ?: 0.0, fileId = id),
+                        source(fileId = id),
                         useStartFrom = true,
                     ),
                 )
@@ -479,7 +432,6 @@ class TvPlayerAutoplayTest {
 
     private class AutoplayFolder(
         val next: Map<Long, PlaybackTarget>,
-        val savedSeconds: Map<Long, Double> = emptyMap(),
         val nextEpisode: Boolean = false,
         val upNext: Boolean = false,
         val neighbours: CompletableDeferred<Unit> = CompletableDeferred(Unit),

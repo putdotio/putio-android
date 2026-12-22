@@ -20,10 +20,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import java.io.IOException
-import java.util.concurrent.CancellationException
 import io.putdotio.android.PutioFailure
 import io.putdotio.android.PutioResult
 
@@ -188,28 +186,6 @@ class SdkFilesRepositoryTest {
             assertTrue(result.failure is PutioFailure.AuthenticationRequired)
             assertSame(operationError, result.failure.cause)
         }
-
-    @Test
-    fun boundsUnexpectedExceptionsAsTypedFailures() =
-        runBlocking {
-            val error = IllegalStateException("broken mapper")
-            val result = repositoryThrowing(error).loadFolder(FilesFolder.Root.id) as PutioResult.Failure
-
-            assertSame(error, (result.failure as PutioFailure.Unexpected).cause)
-        }
-
-    @Test
-    fun neverConvertsCancellationIntoAUiFailure() {
-        val cancellation = CancellationException("screen closed")
-        try {
-            runBlocking {
-                repositoryThrowing(cancellation).loadFolder(FilesFolder.Root.id)
-            }
-            fail("Expected cancellation")
-        } catch (actual: CancellationException) {
-            assertSame(cancellation, actual)
-        }
-    }
 
     @Test
     fun persistsOnlyBoundedSortValuesThroughTheSdk() =

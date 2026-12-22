@@ -235,7 +235,7 @@ class TvHistoryScreenTest {
             pressKey(Key.DirectionRight)
         }
         compose.onNodeWithContentDescription("clip.mp4").assertIsFocused()
-        compose.onNode(hasText("Open folder") and hasClickAction()).assertDoesNotExist()
+        compose.onNode(hasText("Go to folder") and hasClickAction()).assertDoesNotExist()
     }
 
     @Test

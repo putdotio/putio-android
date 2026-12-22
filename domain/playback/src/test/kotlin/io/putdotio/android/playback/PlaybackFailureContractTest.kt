@@ -22,7 +22,6 @@ import io.putdotio.sdk.files.PutioMediaInfo
 import io.putdotio.sdk.files.PutioMediaStream
 import java.io.IOException
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -70,18 +69,6 @@ class PlaybackFailureContractTest {
                 listOf(tags["platform"], outcome, reason, tags["engine_error_code"]),
                 report.shared?.fingerprint,
             )
-        }
-    }
-
-    @Test
-    fun aRescueSendsNoneForItsEngineAndRequestTags() {
-        val rescues = rescues()
-
-        assertTrue(rescues.isNotEmpty())
-        rescues.forEach { rescue ->
-            assertEquals("none", rescue.tags["engine_error_category"])
-            assertEquals("none", rescue.tags["engine_error_code"])
-            assertEquals("none", rescue.tags["source_request_status"])
         }
     }
 

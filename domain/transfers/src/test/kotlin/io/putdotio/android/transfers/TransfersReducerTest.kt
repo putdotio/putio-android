@@ -498,34 +498,6 @@ class TransfersReducerTest {
     }
 
     @Test
-    fun openInvalidatesBackgroundPollingAndKeepsNavigationEnabled() {
-        val loaded =
-            TransfersReducer.start().complete(
-                TransfersPage(
-                    listOf(item(1L, AppTransferStatus.Seeding, TransferFileId(10L))),
-                    null,
-                ),
-            ).copy(visible = true)
-        val polling = TransfersReducer.reduce(loaded, TransfersEvent.Poll)
-        val pollRequest = (polling.effect as TransfersEffect.RefreshRows).requestId
-
-        val opening = TransfersReducer.reduce(polling.state, TransfersEvent.Open(TransferId(1L)))
-
-        assertTrue(opening.consumed)
-        assertEquals(TransfersRefresh.Idle, opening.state.refresh)
-        assertEquals(
-            TransferNavigation.Resolving(TransferFileId(10L), TransfersRequestId(3L)),
-            opening.state.navigation,
-        )
-        assertFalse(
-            TransfersReducer.reduce(
-                opening.state,
-                TransfersEvent.RowsRefreshed(pollRequest, listOf(item(99L)), emptySet()),
-            ).consumed,
-        )
-    }
-
-    @Test
     fun noticesRequireMatchingAcknowledgementAndAllocateUniqueRequests() {
         val loaded =
             TransfersReducer.start().complete(

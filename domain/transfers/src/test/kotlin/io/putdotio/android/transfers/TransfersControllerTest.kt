@@ -128,6 +128,7 @@ class TransfersControllerTest {
             }
             controller.awaitState { refreshes == 2 && it.refresh == TransfersRefresh.Idle }
         } finally {
+            releaseRefresh.complete(Unit)
             controller.close()
         }
     }

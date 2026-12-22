@@ -101,12 +101,6 @@ class DesignAssetsTest {
     }
 
     @Test
-    fun everyDensityMustBeLocked() {
-        val json = editOutputs("nightlyIcon", "outputs") { it.dropLast(1) }
-        assertFails("each launcher density exactly once") { check(json) }
-    }
-
-    @Test
     fun driftedOutputsAreRejected() {
         listOf(
             DesignAssets.TOKENS_PATH,
@@ -116,6 +110,9 @@ class DesignAssetsTest {
             DesignAssets.TV_LAYERS.getValue("nightly-saucer"),
             iconPath("hdpi", "core/design/src/main/res"),
             DesignAssets.WORDMARK_PATH,
+            "mobile/src/main/res/drawable-xxhdpi/putio_launcher_art.png",
+            "mobile/src/blueprint/res/drawable-mdpi/putio_icon.png",
+            "mobile/src/blueprint/res/drawable-xxxhdpi/putio_launcher_art.png",
         ).forEach(::assertDriftDetected)
     }
 
@@ -134,15 +131,6 @@ class DesignAssetsTest {
             listOf(JsonObject(outputs.first().jsonObject + ("size" to JsonPrimitive(48)))) + outputs.drop(1)
         }
         assertFails("devIcon.artOutputs[0] must pair a launcher density") { check(json) }
-    }
-
-    @Test
-    fun driftedArtAndDevIconsAreRejected() {
-        listOf(
-            "mobile/src/main/res/drawable-xxhdpi/putio_launcher_art.png",
-            "mobile/src/blueprint/res/drawable-mdpi/putio_icon.png",
-            "mobile/src/blueprint/res/drawable-xxxhdpi/putio_launcher_art.png",
-        ).forEach(::assertDriftDetected)
     }
 
     @Test

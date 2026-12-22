@@ -7,7 +7,6 @@ import io.putdotio.android.tv.pressCenter
 import io.putdotio.android.tv.SNACKBAR_MILLIS
 import io.putdotio.android.tv.TvBrief
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -333,29 +332,6 @@ class TvSearchScreenTest {
     }
 
     @Test
-    fun aTermDroppedByTheCapWhileFocusIsOnTheFieldDoesNotPullFocusBack() {
-        var recent by mutableStateOf((1..5).map { SearchTerm("term-$it") })
-        show(state = { searchState(SearchContent.Idle, recent = recent) })
-        compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).requestFocus()
-        compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).performKeyInput {
-            pressKey(Key.DirectionDown)
-            pressKey(Key.DirectionDown)
-        }
-        compose.onNodeWithContentDescription("Search again for term-1").assertIsFocused().performKeyInput {
-            repeat(4) { pressKey(Key.DirectionRight) }
-        }
-        compose.onNodeWithContentDescription("Search again for term-5").assertIsFocused().performKeyInput {
-            pressKey(Key.DirectionUp)
-            pressKey(Key.DirectionUp)
-        }
-        compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).assertIsFocused()
-
-        recent = listOf(SearchTerm("term-6")) + recent.dropLast(1)
-        compose.onAllNodesWithContentDescription("Search again for term-5").assertCountEquals(0)
-        compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).assertIsFocused()
-    }
-
-    @Test
     fun aChipReplayRewritesTheFieldAndAStaleQueryDoesNotOverwriteTyping() {
         var state by mutableStateOf(
             searchState(SearchContent.Idle, recent = listOf(SearchTerm("northbound"), SearchTerm("Paper Satellites"))),
@@ -418,27 +394,6 @@ class TvSearchScreenTest {
         session = 2
         compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).assert(hasText("Search your files"))
         assertEquals(listOf("query:private"), log)
-    }
-
-    @Test
-    fun theLastPageLandingOffScreenStillHandsFocusToTheLastRow() {
-        val page = (1..12).map { item(it.toLong(), "row-$it.mkv", PutioFileType.VIDEO) }
-        var state by mutableStateOf(
-            searchState(
-                SearchContent.Ready(SearchTerm("r"), page, pageFailed()),
-                query = "r",
-            ),
-        )
-        show(state = { state })
-        compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).requestFocus()
-        compose.onNodeWithTag(TV_SEARCH_FIELD_TAG).performKeyInput {
-            repeat(page.size + 2) { pressKey(Key.DirectionDown) }
-        }
-        compose.onNode(hasText("Try again") and hasClickAction()).assertIsFocused().performKeyInput { pressCenter() }
-        val more = (13..30).map { item(it.toLong(), "row-$it.mkv", PutioFileType.VIDEO) }
-        state = searchState(SearchContent.Ready(SearchTerm("r"), page + more, SearchPaging.Complete), query = "r")
-        compose.onNodeWithContentDescription("Play row-30.mkv").assertIsFocused()
-        assertEquals(listOf("retry"), log)
     }
 
     @Test

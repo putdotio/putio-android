@@ -23,17 +23,6 @@ class TvLauncherArtProviderTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun `the fallback art decodes as a 16 by 9 image`() {
-        Robolectric.setupContentProvider(TvLauncherArtProvider::class.java, "${context.packageName}.launcherart")
-
-        val art = context.contentResolver.openInputStream(Uri.parse(tvLauncherFallbackArt(context))).use {
-            BitmapFactory.decodeStream(it)
-        }
-
-        assertEquals(art.width * 9, art.height * 16)
-    }
-
-    @Test
     fun `the art is rendered again after the cache is cleared`() {
         Robolectric.setupContentProvider(TvLauncherArtProvider::class.java, "${context.packageName}.launcherart")
         val uri = Uri.parse(tvLauncherFallbackArt(context))

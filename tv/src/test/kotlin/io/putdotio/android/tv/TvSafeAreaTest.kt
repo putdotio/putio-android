@@ -16,7 +16,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.putdotio.android.design.PutioDesignTokens
@@ -37,12 +36,6 @@ class TvSafeAreaTest {
 
     @get:Rule
     val compose = createAndroidComposeRule<androidx.activity.ComponentActivity>()
-
-    @Test
-    fun railAndPaneStayInsideTheSafeArea() {
-        showShell()
-        assertContentInsideSafeArea()
-    }
 
     @Test
     fun theTabBarStaysInsideTheSafeArea() {

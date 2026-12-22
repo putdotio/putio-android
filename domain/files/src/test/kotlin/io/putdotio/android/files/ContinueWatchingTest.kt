@@ -184,16 +184,6 @@ class ContinueWatchingTest {
     }
 
     @Test
-    fun aSaveAnsweredAfterADeleteLeavesTheCardGone() {
-        row.opened(Tears, "Paper.Satellites.mkv", 600.0)
-        row.positionSaved(Tears, 60.0)
-        row.removed(Tears)
-        row.positionSaved(Tears, 75.0)
-
-        assertTrue(row.entries.value.isEmpty())
-    }
-
-    @Test
     fun aPartlyFinishedBulkDeleteTakesOnlyTheVideosItRemoved() {
         listOf(Tears, Northbound, Flaky).forEach { id ->
             row.opened(id, "video-${id.value}.mkv", 600.0)

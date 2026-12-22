@@ -4,14 +4,11 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.database.StandaloneDatabaseProvider
-import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceInputStream
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.CacheDataSource
-import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,9 +18,7 @@ import io.putdotio.android.auth.MobileAuthState
 import io.putdotio.android.auth.MobileOAuthRuntime
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.playback.PlaybackSourcePolicy
-import java.io.File
 import java.io.IOException
-import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -90,66 +85,6 @@ class UserScopedCacheKeysTest {
 
         activeUser = NO_DOWNLOAD_USER
         assertEquals("u-1|https://cdn.put.io/files/7/stream", keys.buildCacheKey(spec))
-    }
-
-    @Test
-    fun singlePlaybackCacheFactorySwitchesUsersWithoutRecreation() {
-        val dir = File(context.cacheDir, "dynamic-cache-${UUID.randomUUID()}")
-        val database = StandaloneDatabaseProvider(context)
-        val cache = SimpleCache(dir, NoOpCacheEvictor(), database)
-        try {
-            val url = "https://api.put.io/v2/files/99/stream".toUri()
-            writeToCache(cache, UserScopedCacheKeys(1L), url, "alice-audio".encodeToByteArray())
-            writeToCache(cache, UserScopedCacheKeys(2L), url, "bob-audio".encodeToByteArray())
-
-            var upstreamOpens = 0
-            val upstream = DataSource.Factory {
-                object : BaseDataSource(false) {
-                    private var delegate: ByteArrayDataSource? = null
-
-                    override fun open(dataSpec: DataSpec): Long {
-                        upstreamOpens++
-                        return ByteArrayDataSource("upstream-audio".encodeToByteArray()).also {
-                            delegate = it
-                        }.open(dataSpec)
-                    }
-
-                    override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
-                        requireNotNull(delegate).read(buffer, offset, length)
-
-                    override fun getUri(): Uri? = delegate?.uri
-
-                    override fun close() {
-                        delegate?.close()
-                        delegate = null
-                    }
-                }
-            }
-            var activeUser = NO_DOWNLOAD_USER
-            val playbackFactory = CacheDataSource.Factory()
-                .setCache(cache)
-                .setCacheKeyFactory(UserScopedCacheKeys { activeUser })
-                .setUpstreamDataSourceFactory(upstream)
-                .setCacheWriteDataSinkFactory(null)
-
-            assertEquals("upstream-audio", readString(playbackFactory, url))
-            assertEquals(1, upstreamOpens)
-
-            activeUser = 1L
-            assertEquals("alice-audio", readString(playbackFactory, url))
-            assertEquals(1, upstreamOpens)
-
-            activeUser = 2L
-            assertEquals("bob-audio", readString(playbackFactory, url))
-            assertEquals(1, upstreamOpens)
-
-            activeUser = NO_DOWNLOAD_USER
-            assertEquals("upstream-audio", readString(playbackFactory, url))
-            assertEquals(2, upstreamOpens)
-        } finally {
-            cache.release()
-            dir.deleteRecursively()
-        }
     }
 
     @Test

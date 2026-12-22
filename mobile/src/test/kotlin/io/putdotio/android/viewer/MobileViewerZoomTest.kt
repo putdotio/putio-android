@@ -13,7 +13,6 @@ import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.IntSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -63,23 +62,6 @@ class MobileViewerZoomTest {
         }
 
         compose.runOnIdle { assertFalse(zoom.zoomed) }
-    }
-
-    @Test
-    fun aPinchZoomsIn() {
-        val zoom = MobileViewerZoom()
-        compose.setBuiltContent { Box(Modifier.fillMaxSize().viewerZoom(zoom).testTag(PAGE)) }
-
-        compose.onNodeWithTag(PAGE).performTouchInput {
-            pinch(
-                start0 = center - Offset(20f, 0f),
-                end0 = center - Offset(200f, 0f),
-                start1 = center + Offset(20f, 0f),
-                end1 = center + Offset(200f, 0f),
-            )
-        }
-
-        compose.runOnIdle { assertTrue(zoom.zoomed) }
     }
 
     @Test

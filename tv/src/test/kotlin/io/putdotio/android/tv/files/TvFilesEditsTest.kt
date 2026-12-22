@@ -465,7 +465,7 @@ class TvFilesEditsTest {
             )
         }
 
-        compose.onAllNodesWithText("old-name.txt is still in Files", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("“old-name.txt” is still in Files", substring = true).assertCountEquals(0)
         compose.runOnIdle { assertEquals(TvItemEditState.Idle, edits.state.value) }
     }
 
