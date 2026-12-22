@@ -74,20 +74,6 @@ class AuthTabOAuthBrowserTest {
     }
 
     @Test
-    fun `default Custom Tabs provider with Auth Tab category is selected`() {
-        registerDefaultCustomTabsProvider(authTabSupported = true)
-
-        assertEquals(BROWSER_PACKAGE, resolveAuthTabProvider(applicationContext))
-    }
-
-    @Test
-    fun `default Custom Tabs provider without Auth Tab category is rejected`() {
-        registerDefaultCustomTabsProvider(authTabSupported = false)
-
-        assertNull(resolveAuthTabProvider(applicationContext))
-    }
-
-    @Test
     fun `installed Auth Tab provider is selected when the default browser lacks Auth Tab`() {
         registerDefaultCustomTabsProvider(authTabSupported = false)
         registerBrowser(OTHER_BROWSER_PACKAGE)

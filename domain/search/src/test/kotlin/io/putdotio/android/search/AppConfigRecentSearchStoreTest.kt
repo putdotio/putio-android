@@ -26,8 +26,8 @@ class AppConfigRecentSearchStoreTest {
         val config =
             AppConfig(
                 mapOf(
-                    SEARCH_HISTORY_ENABLED_KEY to JsonPrimitive(false),
-                    SEARCH_HISTORY_KEY to JsonArray(listOf(JsonPrimitive("one"), JsonPrimitive("two"))),
+                    "searchHistoryEnabled" to JsonPrimitive(false),
+                    "searchHistory" to JsonArray(listOf(JsonPrimitive("one"), JsonPrimitive("two"))),
                 ),
             )
 
@@ -36,8 +36,8 @@ class AppConfigRecentSearchStoreTest {
             JsonArray(listOf(JsonPrimitive("one"), JsonPrimitive("two"))),
             recentSearchConfigUpdate(listOf("one", "two")).value,
         )
-        assertEquals(SEARCH_HISTORY_KEY, recentSearchConfigUpdate(emptyList()).key)
-        assertEquals(SEARCH_HISTORY_ENABLED_KEY, recentSearchEnabledConfigUpdate(false).key)
+        assertEquals("searchHistory", recentSearchConfigUpdate(emptyList()).key)
+        assertEquals("searchHistoryEnabled", recentSearchEnabledConfigUpdate(false).key)
         assertEquals(JsonPrimitive(false), recentSearchEnabledConfigUpdate(false).value)
     }
 

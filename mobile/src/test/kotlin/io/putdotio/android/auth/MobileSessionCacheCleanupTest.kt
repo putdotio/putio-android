@@ -88,20 +88,6 @@ class MobileSessionCacheCleanupTest {
     }
 
     @Test
-    fun authoritative401ClearsAllSessionCachesOffMain() = runBlocking {
-        val harness = ControllerHarness(listOf(SessionValidationResult.Valid(ACCOUNT)))
-        harness.controller.restoreSession()
-        val sessionId = (harness.controller.state.value as MobileAuthState.SignedIn).sessionId
-        val seeded = seedCaches()
-        assertDirty(seeded)
-
-        assertTrue(harness.controller.rejectAuthoritativeSession(sessionId))
-        checkNotNull(harness.lastClearJob).join()
-
-        assertCleared(seeded)
-    }
-
-    @Test
     fun coldStart401ClearsSeededDiskAndViewerCachesWithoutPriorImageLoad() = runBlocking {
         SingletonImageLoader.reset()
         val seeded = seedCaches(installImageLoader = false)

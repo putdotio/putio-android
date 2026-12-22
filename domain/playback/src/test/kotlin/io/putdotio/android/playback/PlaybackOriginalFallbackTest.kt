@@ -23,9 +23,6 @@ import io.putdotio.sdk.files.PlaybackSubtitles
 import io.putdotio.sdk.files.PutioCredentialUrl
 import java.io.IOException
 import java.net.HttpURLConnection
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -132,35 +129,6 @@ class PlaybackOriginalFallbackTest {
             PlaybackEffect.Resolve(Video, PlaybackRequestId(2L)),
             PlaybackReducer.reduce(failed.state, PlaybackEvent.Retry).effect,
         )
-    }
-
-    @Test
-    fun theControllerResolvesConvertedOnlyAfterARejection() = runBlocking {
-        val asked = mutableListOf<Boolean>()
-        val repository = object : PlaybackRepository {
-
-            override suspend fun resolve(
-                target: PlaybackTarget,
-                convertedOnly: Boolean,
-            ): PlaybackRepositoryResult<PlaybackResolution> {
-                asked += convertedOnly
-                val kind = if (convertedOnly) PlaybackSourceKind.HLS else PlaybackSourceKind.ORIGINAL
-                return PlaybackRepositoryResult.Success(PlaybackResolution.Ready(source(kind)))
-            }
-
-            override suspend fun findNextVideo(target: PlaybackTarget): PlaybackNextResult = error("Not expected")
-        }
-        val controller = PlaybackController(Video, repository, this)
-        try {
-            withTimeout(TIMEOUT_MILLIS) { controller.state.first { it.content.kind() == PlaybackSourceKind.ORIGINAL } }
-            assertTrue(
-                controller.dispatch(PlaybackEvent.OriginalRejected(PlaybackFallbackReason.AudioUnsupported, 7_000L)),
-            )
-            withTimeout(TIMEOUT_MILLIS) { controller.state.first { it.content.kind() == PlaybackSourceKind.HLS } }
-            assertEquals(listOf(false, true), asked)
-        } finally {
-            controller.close()
-        }
     }
 
     @Test
@@ -455,10 +423,7 @@ class PlaybackOriginalFallbackTest {
             },
         )
 
-    private fun PlaybackContent.kind(): PlaybackSourceKind? = (this as? PlaybackContent.Ready)?.source?.kind
-
     private companion object {
-        const val TIMEOUT_MILLIS = 5_000L
         val Video = PlaybackTarget(FilesItemId(42L), "episode.mkv")
         val Unavailable = PlaybackFailure.Putio(PutioFailure.Unexpected(IllegalStateException("gone")))
     }

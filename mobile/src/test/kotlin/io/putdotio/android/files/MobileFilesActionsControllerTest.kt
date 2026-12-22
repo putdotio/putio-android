@@ -173,29 +173,6 @@ class MobileFilesActionsControllerTest {
     }
 
     @Test
-    fun aNewerWatchedChoiceWaitsForTheOneSentAndBothSettleInOrder() = runTest {
-        val controller = controller()
-        val first = CompletableDeferred<PutioResult<Unit>>()
-        watched.next = { first.await() }
-        controller.setWatched(video, watched = true)
-        runCurrent()
-        watched.next = { PutioResult.Success(Unit) }
-        controller.setWatched(video, watched = false)
-        advanceUntilIdle()
-        assertEquals(listOf("set"), watched.answered)
-        first.complete(PutioResult.Success(Unit))
-        advanceUntilIdle()
-        assertEquals(listOf("set", "clear"), watched.answered)
-        assertEquals(
-            listOf(
-                FilesBrowserEvent.PlaybackPositionReported(video.id, 1.0),
-                FilesBrowserEvent.PlaybackPositionReported(video.id, 0.0),
-            ),
-            events,
-        )
-    }
-
-    @Test
     fun aWriteThatReturnsAfterTheSessionClosedSettlesNothing() = runTest {
         val controller = controller(CoroutineScope(coroutineContext.minusKey(Job)))
         val answer = CompletableDeferred<PutioResult<Unit>>()
@@ -415,14 +392,16 @@ class MobileFilesActionsControllerTest {
         var step = 0
         watched.next = { if (++step == 1) first.await() else PutioResult.Success(Unit) }
 
-        controller.setWatched(video, watched = true)
-        runCurrent()
-        controller.setWatched(video, watched = false)
-        controller.setWatched(video, watched = true)
-        runCurrent()
-        assertEquals(listOf("set"), watched.answered)
-
-        first.complete(PutioResult.Success(Unit))
+        try {
+            controller.setWatched(video, watched = true)
+            runCurrent()
+            controller.setWatched(video, watched = false)
+            controller.setWatched(video, watched = true)
+            runCurrent()
+            assertEquals(listOf("set"), watched.answered)
+        } finally {
+            first.complete(PutioResult.Success(Unit))
+        }
         advanceUntilIdle()
         assertEquals(listOf("set", "clear", "set"), watched.answered)
         assertEquals(

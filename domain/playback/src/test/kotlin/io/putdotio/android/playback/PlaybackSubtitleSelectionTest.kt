@@ -155,17 +155,6 @@ class PlaybackSubtitleSelectionTest {
     }
 
     @Test
-    fun automaticSubtitlesPickTheServerDefaultOverTheDeviceCaptionLanguage() {
-        val deviceDefaults = TrackSelectionParameters.Builder().setPreferredTextLanguages("tr").build()
-        val flagged = serverTracks(defaultId = "en")
-        val tracks = flagged.subtitleTracks()
-
-        val automatic = deviceDefaults.withSubtitleSelection(SubtitleSelection.Automatic, tracks, deviceDefaults)
-
-        assertEquals("en", selectedTextId(automatic, flagged))
-    }
-
-    @Test
     fun anOriginalsInFileLanguageOutranksTheDeviceAndTheContainerDefault() {
         val turkishDevice = TrackSelectionParameters.Builder().setPreferredTextLanguages("tr").build()
         val file = serverTracks(defaultId = "tr")

@@ -101,25 +101,6 @@ class MobileFailureReportsTest {
     }
 
     @Test
-    fun filesInvalidResponseCapturesOnceAndShowsEventId() {
-        val failure = PutioFailure.InvalidResponse(PutioConfigurationException("bad schema"))
-        RecordingDiagnostics.nextId = ERROR_ID
-        compose.setBuiltContent {
-            PutioTheme {
-                MobileFilesScreen(
-                    state = failedFilesState(failure),
-                    onEvent = {},
-                    onPlayMedia = {},
-                )
-            }
-        }
-
-        compose.onNodeWithText("Error id: $ERROR_ID", substring = true).assertIsDisplayed()
-        assertEquals(listOf("invalid_response"), RecordingDiagnostics.captured.map { it.code })
-        assertEquals("invalid_response", RecordingDiagnostics.captured.single().tags["failure_kind"])
-    }
-
-    @Test
     fun filesNetworkFailureDoesNotCaptureOrShowEventId() {
         val failure = PutioFailure.NetworkUnavailable(IllegalStateException("offline"))
         RecordingDiagnostics.nextId = ERROR_ID

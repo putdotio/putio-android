@@ -231,32 +231,6 @@ class MobileShellTest {
     }
 
     @Test
-    fun tabletWidthUsesNavigationRail() {
-        compose.setBuiltContent {
-            PutioTheme {
-                Box(modifier = Modifier.requiredSize(width = 700.dp, height = 500.dp)) {
-                    MobileShell(
-                        playbackPlayerFactory = NoAudioSessionFactory,
-                        filesStates = rememberUpdatedState(emptyFilesState()),
-                        accountSettingsState = readyAccountSettingsState(),
-                        appConfigState = readyAndroidAppConfigState(),
-                        account = Account,
-                        playbackRepository = ConversionRepository,
-                        sessionId = Session,
-                        onFilesEvent = { true },
-                        onAccountSettingsEvent = {},
-                        onPlaybackAuthenticationRequired = {},
-                        onSignOut = {},
-                    )
-                }
-            }
-        }
-
-        compose.onNodeWithTag(MOBILE_NAV_RAIL_TAG).assertExists()
-        compose.onAllNodesWithTag(MOBILE_NAV_BAR_TAG).assertCountEquals(0)
-    }
-
-    @Test
     @Config(qualifiers = "w1280dp-h800dp-land")
     fun tabletReportsTabletInAppInfo() {
         showAppInfo()

@@ -39,7 +39,6 @@ import io.putdotio.android.playback.playbackState
 
 internal const val SOURCE_URL = "https://api.put.io/v2/files/9/hls/media.m3u8?token=t"
 internal const val SAVED_SECONDS = 210f
-internal const val DURATION_SECONDS = 840f
 internal const val RESUME_TITLE = "Resume from 3:30?"
 internal const val RESUME_LABEL = "Resume"
 private const val SETTLE_MILLIS = 50L

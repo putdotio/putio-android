@@ -74,6 +74,7 @@ class PostHogAnalyticsSdkTest {
         sdk.capture("screen_viewed", mapOf("screen" to "files"), 1_000L)
         assertEquals("/batch", requests.poll(5, TimeUnit.SECONDS)?.first?.trimEnd('/'))
         assertEquals(emptyList<String>(), analyticsFiles())
+        application.noBackupFilesDir.resolve("io.put.analytics").mkdirs()
 
         sdk.stop()
 

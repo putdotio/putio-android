@@ -1,5 +1,6 @@
 import org.gradle.api.GradleException
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -41,19 +42,20 @@ class VerifyLauncherManifestTest {
 
     @Test
     fun rejectsMissingActivity() {
-        writeManifest("", otherActivity = filter(MAIN, LAUNCHER))
-        assertThrows(GradleException::class.java) { verify(LAUNCHER) }
+        writeManifest(filter(MAIN, LAUNCHER), activity = "io.putdotio.android.RenamedActivity")
+        val error = assertThrows(GradleException::class.java) { verify(LAUNCHER) }
+        assertTrue(error.message.orEmpty().contains("declares no $ACTIVITY"))
     }
 
     private fun verify(vararg categories: String) =
         requireLauncherEntries(temporaryFolder.root.resolve("AndroidManifest.xml"), ACTIVITY, categories.toList())
 
-    private fun writeManifest(filters: String, otherActivity: String = "") {
+    private fun writeManifest(filters: String, otherActivity: String = "", activity: String = ACTIVITY) {
         temporaryFolder.root.resolve("AndroidManifest.xml").writeText(
             """
             <manifest xmlns:android="http://schemas.android.com/apk/res/android">
                 <application>
-                    <activity android:name="$ACTIVITY" android:exported="true">$filters</activity>
+                    <activity android:name="$activity" android:exported="true">$filters</activity>
                     <activity android:name="io.putdotio.android.OtherActivity" android:exported="true">$otherActivity</activity>
                 </application>
             </manifest>

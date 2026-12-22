@@ -46,7 +46,7 @@ class SearchControllerTest {
 
             controller.use {
                 assertTrue(controller.updateQuery("  movie  "))
-                assertEquals(SEARCH_DEBOUNCE_MILLIS, withTimeout(TIMEOUT) { delayStarted.await() })
+                assertEquals(300L, withTimeout(TIMEOUT) { delayStarted.await() })
                 val debouncing = controller.state.value.content as SearchContent.Debouncing
                 assertEquals(SearchTerm("movie"), debouncing.term)
 

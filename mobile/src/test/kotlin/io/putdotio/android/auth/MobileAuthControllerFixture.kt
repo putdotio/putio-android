@@ -137,7 +137,6 @@ internal class FakeAuthSessionGateway(
     val calls = mutableListOf<String>()
     val results = ArrayDeque(validationResults)
     var configuredToken: AccessToken? = null
-    var clearCount = 0
     var validationFailure: Throwable? = null
     var beforeValidate: (suspend () -> Unit)? = null
 
@@ -154,7 +153,6 @@ internal class FakeAuthSessionGateway(
 
     override fun clearAccessToken() {
         calls += "clear-token"
-        clearCount += 1
         configuredToken = null
     }
 

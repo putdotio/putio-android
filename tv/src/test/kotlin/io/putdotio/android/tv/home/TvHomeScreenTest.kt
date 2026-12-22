@@ -95,23 +95,6 @@ class TvHomeScreenTest {
     }
 
     @Test
-    fun aPinnedRowThatFailedOffersTryAgain() {
-        compose.setTvContent {
-            TvHomeScreen(
-                listOf(entry),
-                PinnedRow.Failed(PutioFailure.NetworkUnavailable(PutioConfigurationException("offline"))),
-                actions,
-                remember { FocusRequester() },
-                onShown = {},
-            )
-        }
-
-        compose.onNodeWithText("Couldn’t load your pins").assertIsDisplayed()
-        compose.onNodeWithText("Try again").performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(1, retried)
-    }
-
-    @Test
     fun aSuccessfulPinnedRetryHandsFocusToThePinnedRow() {
         var pinned by mutableStateOf<PinnedRow>(
             PinnedRow.Failed(PutioFailure.NetworkUnavailable(PutioConfigurationException("offline"))),
@@ -121,6 +104,7 @@ class TvHomeScreenTest {
         compose.runOnIdle { paneFocus.requestFocus() }
         compose.onNodeWithContentDescription("Resume Northbound.2019.1080p.mkv, 8:55 left").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
+        compose.onNodeWithText("Couldn’t load your pins").assertIsDisplayed()
         compose.onNodeWithText("Try again").assertIsFocused().performKeyInput { pressCenter() }
         assertEquals(1, retried)
 

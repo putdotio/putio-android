@@ -122,7 +122,7 @@ class AndroidAppConfigRepositoryTest {
             AndroidAppConfigChange.PlaybackMethod(StreamingMethod.Hls).toUpdate(),
         )
         assertEquals(
-            AppConfigUpdate(AUTOPLAY_NEXT_VIDEO_KEY, JsonPrimitive(true)),
+            AppConfigUpdate("autoplay_next_video", JsonPrimitive(true)),
             AndroidAppConfigChange.AutoplayNextVideo(enabled = true).toUpdate(),
         )
     }

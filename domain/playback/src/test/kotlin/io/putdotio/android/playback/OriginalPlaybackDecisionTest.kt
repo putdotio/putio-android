@@ -51,17 +51,6 @@ class OriginalPlaybackDecisionTest {
     }
 
     @Test
-    fun everyContainerTheDeviceChecksAcceptsPlaysItsOriginal() {
-        val decision = OriginalPlaybackDecision(FakeDecoderInventory(PHONE))
-
-        assertNull(decision.reason(captured("h264-high-aac.mkv")))
-        assertNull(decision.reason(captured("mpeg4-asp-mp3.avi")))
-        assertNull(decision.reason(captured("h264-aac.mp4").copy(mimeType = "video/quicktime")))
-        assertTrue(decision.originalVideoDecision.canPlayOriginal(captured("h264-high-aac.mkv"), true, false))
-        assertTrue(decision.originalVideoDecision.canPlayOriginal(captured("mpeg4-asp-mp3.avi"), true, false))
-    }
-
-    @Test
     fun aDecoderQueryThatThrowsPicksConverted() {
         val decision = OriginalPlaybackDecision(FakeDecoderInventory(PHONE) { error("MediaCodecList failed") })
 

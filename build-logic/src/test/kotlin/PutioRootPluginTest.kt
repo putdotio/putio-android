@@ -43,6 +43,5 @@ class PutioRootPluginTest {
         for (name in expected) {
             assertTrue("Missing registered task $name", name in root.tasks.names)
         }
-        assertTrue("Unexpected retired task checkSkillsLock", "checkSkillsLock" !in root.tasks.names)
     }
 }

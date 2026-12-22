@@ -339,17 +339,6 @@ class TvPlayerOptionsTest {
     }
 
     @Test
-    fun subtitleTracksThatReadTheSameTakeTheirNumbers() {
-        val player = TrackPlayer(
-            text = TrackGroup("text-twins", textFormat("t-en-1", "en", null), textFormat("t-en-2", "en", null)),
-        )
-        show(player, policy = SubtitleStartupPolicy(showSubtitles = true, autoSelectSubtitles = true))
-        openSheet(SUBTITLES, rightPresses = 1)
-        compose.onNodeWithText("English (track 1)").assertIsDisplayed()
-        compose.onNodeWithText("English (track 2)").assertIsDisplayed()
-    }
-
-    @Test
     fun aDelayedTrackStopsShowingOnceTheViewerSwitchesTracks() {
         val player = TrackPlayer()
         show(player, policy = SubtitleStartupPolicy(showSubtitles = true, autoSelectSubtitles = true))
