@@ -35,7 +35,10 @@ jobs:
   recover:
     if: ${{ github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' }}
     outputs:
-      receipt: ${{ steps.delivery.outputs.receipt }}
+      event: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).event || '' }}
+      version: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).version || '' }}
+      build: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).build || '' }}
+      sha: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).sha || '' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     environment: release
@@ -79,26 +82,26 @@ jobs:
 
   announce:
     needs: recover
-    if: ${{ needs.recover.outputs.receipt != '' }}
+    if: ${{ needs.recover.outputs.event != '' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 3
     permissions: {}
     steps:
       - uses: putdotio/.github/.github/actions/slack@54f2bf9b4146a1be1eacfbc25b493f51da0b38e2 # v5.0.0
-        if: ${{ fromJSON(needs.recover.outputs.receipt).event == 'submitted' }}
+        if: ${{ needs.recover.outputs.event == 'submitted' }}
         with:
           bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
           channel-id: ${{ vars.SLACK_RELEASES_CHANNEL_ID }}
           title: Android production submission confirmed during recovery
           text: Mobile and TV were submitted to Google Play. Check Play Console for approval status.
-          status: ${{ fromJSON(needs.recover.outputs.receipt).version }} ${{ fromJSON(needs.recover.outputs.receipt).build }}
+          status: ${{ needs.recover.outputs.version }} ${{ needs.recover.outputs.build }}
       - uses: putdotio/.github/.github/actions/notify@54f2bf9b4146a1be1eacfbc25b493f51da0b38e2 # v5.0.0
-        if: ${{ fromJSON(needs.recover.outputs.receipt).event != 'submitted' }}
+        if: ${{ needs.recover.outputs.event != 'submitted' }}
         with:
           bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
           channel-id: ${{ vars.SLACK_RELEASES_CHANNEL_ID }}
           platform: Android
-          event: ${{ fromJSON(needs.recover.outputs.receipt).event }}
-          version: ${{ fromJSON(needs.recover.outputs.receipt).version }}
-          build: ${{ fromJSON(needs.recover.outputs.receipt).build }}
-          commit: ${{ fromJSON(needs.recover.outputs.receipt).sha }}
+          event: ${{ needs.recover.outputs.event }}
+          version: ${{ needs.recover.outputs.version }}
+          build: ${{ needs.recover.outputs.build }}
+          commit: ${{ needs.recover.outputs.sha }}
