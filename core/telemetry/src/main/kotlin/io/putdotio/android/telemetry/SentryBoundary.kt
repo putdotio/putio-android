@@ -37,6 +37,8 @@ internal object SentryBoundary {
     @Volatile
     var executor: Executor = Executors.newSingleThreadExecutor()
 
+    private val processLimit = SentryReportLimit()
+
     @Volatile
     var current: Period? = null
         private set
@@ -83,9 +85,13 @@ internal object SentryBoundary {
     }
 
     fun stop(files: DiagnosticsFiles): Future<*> {
+        val nothingSent = current?.confirmed == false
         current = null
         submit { Sentry.close() }
-        return submit { files.delete() }
+        return submit {
+            if (nothingSent) files.locked(processLimit::reset)
+            files.delete()
+        }
     }
 
     fun capture(failure: TelemetryFailure): String? {
@@ -106,7 +112,13 @@ internal object SentryBoundary {
             TelemetrySeverity.Warning -> SentryLevel.WARNING
         }
 
-    fun configure(options: SentryOptions, configuration: SentryConfiguration, period: Period, files: DiagnosticsFiles) {
+    fun configure(
+        options: SentryOptions,
+        configuration: SentryConfiguration,
+        period: Period,
+        files: DiagnosticsFiles,
+        limit: SentryReportLimit = processLimit,
+    ) {
         options.dsn = configuration.dsn
         options.environment = configuration.environment
         options.cacheDirPath = files.cache.path
@@ -128,10 +140,15 @@ internal object SentryBoundary {
             val failure = hint.getAs(FAILURE_HINT, TelemetryFailure::class.java)
             files.locked {
                 val admitted = period.isCurrent && event.timestamp.time >= period.since
-                if (admitted) allowlisted(event, files.installationId(), configuration.surface, failure) else null
+                if (!admitted) return@locked null
+                allowlisted(event, files.installationId(), configuration.surface, failure)
+                    .takeIf { it.endedTheProcess || limit.admits(it) }
             }
         }
     }
+
+    private val SentryEvent.endedTheProcess: Boolean
+        get() = level == SentryLevel.FATAL || isCrashed
 }
 
 internal class DiagnosticsFiles(val cache: File, val sentryInstallation: File, val installation: File) {

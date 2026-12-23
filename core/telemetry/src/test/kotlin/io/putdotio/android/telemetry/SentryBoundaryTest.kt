@@ -210,6 +210,110 @@ class SentryBoundaryTest {
         assertNull(sent?.user)
     }
 
+    @Test
+    fun twoErrorsTakingTurnsSendThreeReportsEach() {
+        val options = configured(SentryBoundary.open(launch = false), files())
+
+        val sent = List(10) { listOf("first", "second") }.flatten().filter { options.sends(failure(it)) }
+
+        assertEquals(mapOf("first" to 3, "second" to 3), sent.groupingBy { it }.eachCount())
+    }
+
+    @Test
+    fun manyDifferentErrorsStopAtTwentyReports() {
+        val options = configured(SentryBoundary.open(launch = false), files())
+
+        assertEquals(20, (1..50).count { options.sends(failure("code_$it")) })
+    }
+
+    @Test
+    fun aPlaybackFailureOnAnotherFileIsStillReported() {
+        val options = configured(SentryBoundary.open(launch = false), files())
+
+        assertEquals(3, (1..10).count { options.sends(playbackFailure(fileId = "42")) })
+        assertTrue("another file shared the first file's limit", options.sends(playbackFailure(fileId = "43")))
+    }
+
+    @Test
+    fun reportsDroppedBeforeSendingDoNotUseTheLimit() {
+        val options = configured(SentryBoundary.open(launch = false), files())
+
+        assertEquals(0, (1..50).count { options.sends(failure("network"), SentryEvent(Date(0))) })
+        assertEquals(3, (1..10).count { options.sends(failure("network")) })
+    }
+
+    @Test
+    fun crashesAreAlwaysSentAndDoNotUseTheLimit() {
+        val options = configured(SentryBoundary.open(launch = true), files())
+        val crashes = listOf(::nativeCrash, ::unhandledError, ::fatalAnr)
+        fun crashesSent() = crashes.map { crash -> (1..10).count { options.sends(event = crash()) } }
+
+        assertEquals("a crash was limited", listOf(10, 10, 10), crashesSent())
+        assertEquals("crashes used the limit", 20, (1..50).count { options.sends(failure("code_$it")) })
+        assertEquals("a crash was dropped after the limit", listOf(10, 10, 10), crashesSent())
+    }
+
+    @Test
+    fun switchingOffAndOnKeepsTheLimitOfTheProcess() {
+        val files = files()
+        val before = processOptions(SentryBoundary.open(launch = false), files)
+        assertEquals(3, (1..10).count { before.sends(failure("sent_before")) })
+
+        SentryBoundary.stop(files).get()
+        assertEquals("an off period still sent", 0, (1..10).count { before.sends(failure("while_off")) })
+        val after = processOptions(SentryBoundary.open(launch = false), files)
+
+        assertFalse("an opt-in restarted the limit", after.sends(failure("sent_before")))
+        assertEquals("reports while off used the limit", 3, (1..10).count { after.sends(failure("while_off")) })
+    }
+
+    @Test
+    fun reportsDeletedByAnOptOutAtLaunchDoNotUseTheLimit() {
+        val files = files()
+        val launch = processOptions(SentryBoundary.open(launch = true), files)
+        assertEquals(3, (1..10).count { launch.sends(failure("held_at_launch")) })
+
+        SentryBoundary.stop(files).get()
+        val after = processOptions(SentryBoundary.open(launch = false), files)
+
+        assertEquals(3, (1..10).count { after.sends(failure("held_at_launch")) })
+    }
+
+    private fun processOptions(period: SentryBoundary.Period, files: DiagnosticsFiles): SentryOptions =
+        SentryOptions().also { options ->
+            val configuration = SentryConfiguration.of("https://synthetickey@o0.example.invalid/1", "n", "tv")
+            SentryBoundary.configure(options, checkNotNull(configuration), period, files)
+        }
+
+    private fun SentryOptions.sends(failure: TelemetryFailure? = null, event: SentryEvent = SentryEvent()): Boolean =
+        beforeSend?.execute(event, Hint().apply { set(SentryBoundary.FAILURE_HINT, failure) }) != null
+
+    private fun failure(code: String) = TelemetryFailure("putio_failure", listOf(code), emptyMap())
+
+    private fun playbackFailure(fileId: String) =
+        TelemetryFailure(
+            type = "playback_failure",
+            reasons = listOf("decode"),
+            tags = mapOf("file_id" to fileId),
+            shared = SharedTelemetry("playback failed: decode", listOf("android_tv", "failed", "decode")),
+        )
+
+    private fun unhandledError(): SentryEvent =
+        SentryEvent().apply {
+            exceptions = listOf(
+                SentryException().apply {
+                    type = "IOException"
+                    mechanism = Mechanism().apply { isHandled = false }
+                },
+            )
+        }
+
+    private fun fatalAnr(): SentryEvent =
+        SentryEvent().apply {
+            level = SentryLevel.FATAL
+            exceptions = listOf(SentryException().apply { type = "ApplicationNotResponding" })
+        }
+
     private fun files(): DiagnosticsFiles {
         val root = Files.createTempDirectory("diagnostics").toFile()
         return DiagnosticsFiles(File(root, "cache"), File(root, "INSTALLATION"), File(root, "id"))
@@ -218,7 +322,7 @@ class SentryBoundaryTest {
     private fun configured(period: SentryBoundary.Period, files: DiagnosticsFiles): SentryOptions =
         SentryOptions().also { options ->
             val configuration = SentryConfiguration.of("https://synthetickey@o0.example.invalid/1", "n", "tv")
-            SentryBoundary.configure(options, checkNotNull(configuration), period, files)
+            SentryBoundary.configure(options, checkNotNull(configuration), period, files, SentryReportLimit())
         }
 
     /** Every unlisted field an app, integration, or cached scope can fill carries [LEAK]. */
