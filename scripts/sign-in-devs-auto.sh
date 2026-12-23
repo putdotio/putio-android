@@ -17,6 +17,7 @@ the app's normal Keystore-backed one, as after a browser sign-in.
 
 Prerequisites:
   - python3 on PATH
+  - age on PATH and the age identity that unlocks fnox
   - putio CLI on PATH with the devs-auto test profile (see .agents/skills/verify-putio-android/SKILL.md)
   - the device running, e.g. scripts/emulator.sh boot phone --headless
   - a debug build of this revision installed:
@@ -31,14 +32,15 @@ wait for Files. An app already signed in as devs-auto passes with no approval.
 
 Token cache: the first approval on a host caches the app's token in
 $PUTIO_DEVS_AUTO_CACHE (default ~/.cache/putio-android/devs-auto), one file
-per package, 0600 where the filesystem keeps POSIX modes. Later runs push it
-into the app with run-as and request no device code; put.io limits code
+per package, encrypted with the age identity. Later runs push the token into
+the app with run-as and request no device code; put.io limits code
 requests per IP. A cached token put.io rejects is dropped and replaced by one
 new approval. Signing out in the app revokes the cached token for every run
 on the host.
 
 Stdout: SIGNED IN <account id>, then PROOF PASS sign-in-devs-auto.
 Stderr: progress, and on failure one ERROR line naming the fix:
+  - age or its identity missing, or a cached token that identity can't decrypt
   - python3 or putio missing, the profile signed out, or not on https://api.put.io
   - the dry run not previewing the app's code (nothing is approved)
   - device not running, or the package not installed
@@ -52,6 +54,7 @@ PUTIO_CLI_TOKEN is ignored. Each live approval creates a grant for the app on
 devs-auto; signing out in the app revokes it.
 
 Environment: PUTIO_DEVS_AUTO_CACHE overrides the cache directory;
+FNOX_AGE_KEY_FILE the age identity (default ~/.config/fnox/age.txt);
 PUTIO_SIGN_IN_TIMEOUT bounds each wait in seconds (default 90);
 PUTIO_SIGN_IN_POLL is the pause between UI reads (default 2).
 EOF
@@ -71,6 +74,7 @@ MAIN_ACTIVITY="io.putdotio.android.MainActivity"
 TIMEOUT="${PUTIO_SIGN_IN_TIMEOUT:-90}"
 POLL="${PUTIO_SIGN_IN_POLL:-2}"
 CACHE_DIR="${PUTIO_DEVS_AUTO_CACHE:-${XDG_CACHE_HOME:-${HOME}/.cache}/putio-android/devs-auto}"
+AGE_IDENTITY="${FNOX_AGE_KEY_FILE:-${XDG_CONFIG_HOME:-${HOME}/.config}/fnox/age.txt}"
 IMPORT_FILE="files/harness/import-token"
 EXPORT_FILE="files/harness/export-token"
 EXPORT_EXTRA="io.putdotio.android.harness.EXPORT_TOKEN"
@@ -115,6 +119,10 @@ account_id="$(json_path info.user_id <<<"${whoami}")"
 [[ "${account_id}" =~ ^[1-9][0-9]*$ && "$(json_path info.username <<<"${whoami}")" == "${PROFILE}" ]] ||
   die "putio profile ${PROFILE} does not resolve to the ${PROFILE} account"
 log "CLI profile ${PROFILE} is account ${account_id}"
+
+command -v age >/dev/null 2>&1 || die "age not on PATH; install it (https://github.com/FiloSottile/age)"
+age -e -i "${AGE_IDENTITY}" </dev/null >/dev/null 2>&1 ||
+  die "no usable age identity at ${AGE_IDENTITY}; restore the one that unlocks fnox, or create it with age-keygen -o ${AGE_IDENTITY}"
 
 require_sdk_root
 adb_() { "${ADB}" -s "${serial}" "$@"; }
@@ -165,7 +173,7 @@ await_text() {
   die "timed out after ${TIMEOUT}s waiting for ${what} on ${serial}"
 }
 
-cache_file="${CACHE_DIR}/${package}.token"
+cache_file="${CACHE_DIR}/${package}.token.age"
 
 open_sign_in() {
   local started
@@ -177,16 +185,20 @@ open_sign_in() {
 # The token travels on stdin and stdout, never in an argument. adb joins its
 # arguments into one device shell command, so each command is one string.
 push_cached_token() {
-  adb_ exec-in "run-as ${package} sh -c 'mkdir -p files/harness && cat > ${IMPORT_FILE}'" <"${cache_file}" ||
+  local token
+  token="$(age -d -i "${AGE_IDENTITY}" "${cache_file}" 2>/dev/null)" ||
+    die "could not decrypt ${cache_file} with ${AGE_IDENTITY}; use the identity that wrote it, or delete the file to approve a new code"
+  printf '%s' "${token}" | adb_ exec-in "run-as ${package} sh -c 'mkdir -p files/harness && cat > ${IMPORT_FILE}'" ||
     die "could not push the cached token into ${package}"
 }
 
 cache_app_token() {
-  local tmp
+  local tmp token
   (umask 077 && mkdir -p "${CACHE_DIR}") || die "could not create ${CACHE_DIR}"
   tmp="$(umask 077 && mktemp "${CACHE_DIR}/.${package}.XXXXXX")" || die "could not write to ${CACHE_DIR}"
-  if adb_ exec-out "run-as ${package} sh -c 'cat ${EXPORT_FILE} && rm -f ${EXPORT_FILE}'" >"${tmp}" 2>/dev/null &&
-    LC_ALL=C awk 'NR > 1 || $0 !~ /^[A-Za-z0-9._~-]+$/ { bad = 1; exit 1 } END { exit (bad || NR != 1) }' "${tmp}"; then
+  token="$(adb_ exec-out "run-as ${package} sh -c 'cat ${EXPORT_FILE} && rm -f ${EXPORT_FILE}'" 2>/dev/null || true)"
+  if [[ "${token}" =~ ^[A-Za-z0-9._~-]+$ ]]; then
+    printf '%s' "${token}" | age -e -i "${AGE_IDENTITY}" >"${tmp}" || { rm -f "${tmp}"; die "could not encrypt the app's token"; }
     mv -f "${tmp}" "${cache_file}"
     log "cached the app's token for later runs on this host"
   else

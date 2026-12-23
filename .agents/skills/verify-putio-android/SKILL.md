@@ -7,7 +7,7 @@ description: Drive the put.io Android mobile app (`:mobile`, production debug) o
 
 Drives `:mobile` production debug (`io.put.putio.mobile.debug`). For `:tv`, use `Tv*ProofTest` in `tv/src/androidTest/`. Follow [AGENTS.md hazards](../../../AGENTS.md#hazards) and open the matching file under [`features/`](#features) first.
 
-Prerequisites: `./scripts/bootstrap.sh`, `lsof`, and an authorized `devs-auto` CLI profile. If the profile is missing, pipe the provisioned test token from the approved provider into `putio auth login --profile devs-auto --token-stdin`. Recheck the account with `doctor.sh`. Stop on a mismatch. Never paste a token or request a password. `ui.sh` takes the serial; `session.sh`, `fixture.sh`, `capture.sh` and `doctor.sh` take the run name. Run a script without args for its usage. Stop only what `session.sh` recorded.
+Prerequisites: `./scripts/bootstrap.sh`, `lsof`, `age` with the identity that unlocks fnox, and an authorized `devs-auto` CLI profile. If the profile is missing, pipe the provisioned test token from the approved provider into `putio auth login --profile devs-auto --token-stdin`. Recheck the account with `doctor.sh`. Stop on a mismatch. Never paste a token or request a password. `ui.sh` takes the serial; `session.sh`, `fixture.sh`, `capture.sh` and `doctor.sh` take the run name. Run a script without args for its usage. Stop only what `session.sh` recorded.
 
 ## Launch & Doctor
 
