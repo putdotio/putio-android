@@ -121,7 +121,8 @@ account_id="$(json_path info.user_id <<<"${whoami}")"
 log "CLI profile ${PROFILE} is account ${account_id}"
 
 command -v age >/dev/null 2>&1 || die "age not on PATH; install it (https://github.com/FiloSottile/age)"
-[[ -r "${AGE_IDENTITY}" ]] || die "no age identity at ${AGE_IDENTITY}; create one with age-keygen -o"
+age -e -i "${AGE_IDENTITY}" </dev/null >/dev/null 2>&1 ||
+  die "no usable age identity at ${AGE_IDENTITY}; restore the one that unlocks fnox, or create it with age-keygen -o ${AGE_IDENTITY}"
 
 require_sdk_root
 adb_() { "${ADB}" -s "${serial}" "$@"; }

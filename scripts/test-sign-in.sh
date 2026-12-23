@@ -33,6 +33,7 @@ cat > "${tmpdir}/tools/age" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 [[ "$2 $3" == "-i ${HOME}/.config/fnox/age.txt" ]] || { echo "unexpected age call: $*" >&2; exit 2; }
+[[ -s "$3" ]] || { echo "age: error: no identities found" >&2; exit 1; }
 case "$1" in
   -e) printf 'sealed:'; base64 ;;
   -d) sealed="$(cat "$4")"; [[ "${sealed}" == sealed:* ]] || exit 1; base64 -d <<<"${sealed#sealed:}" ;;
@@ -176,7 +177,8 @@ run_case() {
   home="${tmpdir}/home-${case_name}"
   cache="${home}/.cache/putio-android/devs-auto/io.put.putio.mobile.debug.token.age"
   mkdir -p "${home}/.config/fnox"
-  [[ -e "${state}/no-identity" ]] || touch "${home}/.config/fnox/age.txt"
+  [[ -e "${state}/no-identity" ]] || echo identity > "${home}/.config/fnox/age.txt"
+  [[ ! -e "${state}/empty-identity" ]] || : > "${home}/.config/fnox/age.txt"
   env -i HOME="${home}" PATH="${path}" ANDROID_HOME="${tmpdir}/sdk" FAKE_STATE="${state}" \
     PUTIO_CLI_TOKEN="${SECRET}" PUTIO_SIGN_IN_TIMEOUT=3 PUTIO_SIGN_IN_POLL=0 \
     bash "${REPO_ROOT}/scripts/sign-in-devs-auto.sh" emulator-5554 \
@@ -256,9 +258,11 @@ expect_failure "could not decrypt"
 [[ ! -e "${state}/putio-calls" ]] || ! grep -q '^auth approve' "${state}/putio-calls" ||
   fail "spent a device code on an unreadable cache"
 
-run_case no-identity no-identity
-expect_failure "no age identity"
-[[ ! -e "${state}/adb-calls" ]] || fail "touched the device without an age identity"
+for identity in no-identity empty-identity; do
+  run_case "${identity}" "${identity}"
+  expect_failure "no usable age identity"
+  [[ ! -e "${state}/adb-calls" ]] || fail "touched the device without a usable age identity"
+done
 
 run_case no-export no-export
 [[ "${status}" == 0 && "${out}" == *"PROOF PASS"* ]] || fail "exit ${status}: ${err}"
