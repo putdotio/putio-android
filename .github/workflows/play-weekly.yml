@@ -79,7 +79,7 @@ jobs:
     env:
       FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
     if: >-
-      !cancelled() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
+      always() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
       (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || needs.plan.outputs.blocked != '' || needs.plan.outputs.base != '')
     runs-on: ubuntu-26.04
     timeout-minutes: 5
