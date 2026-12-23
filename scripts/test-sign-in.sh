@@ -2,7 +2,7 @@
 # Contract tests for sign-in-devs-auto.sh over a fake adb and a fake putio CLI:
 # setup failures stop before the device, the dry run precedes the approval, the
 # account must match, a cached token replaces the code, and no token reaches the
-# output. Touches no device: before each case runs, putio, python3 and the SDK
+# output or the disk unencrypted. Touches no device: before each case runs, putio, python3 and the SDK
 # root must resolve to the fakes, so a host with putio in /usr/bin or /bin
 # fails the suite; in cases with a fake CLI, a putio lookup that misses it hits
 # a trap that stops the run.
@@ -27,6 +27,20 @@ chmod +x "${tmpdir}/trap/putio"
 # SAFETY: wrap the real interpreter; a version-manager shim needs the real HOME.
 printf '#!/bin/sh\nexec %q "$@"\n' "$(python3 -c 'import sys; print(sys.executable)')" > "${tmpdir}/tools/python3"
 chmod +x "${tmpdir}/tools/python3"
+
+# A reversible stand-in: hosts and CI need no real age or identity.
+cat > "${tmpdir}/tools/age" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$2 $3" == "-i ${HOME}/.config/fnox/age.txt" ]] || { echo "unexpected age call: $*" >&2; exit 2; }
+case "$1" in
+  -e) printf 'sealed:'; base64 ;;
+  -d) sealed="$(cat "$4")"; [[ "${sealed}" == sealed:* ]] || exit 1; base64 -d <<<"${sealed#sealed:}" ;;
+  *) exit 2 ;;
+esac
+EOF
+chmod +x "${tmpdir}/tools/age"
+unseal() { local sealed; sealed="$(cat "$1" 2>/dev/null)"; [[ "${sealed}" == sealed:* ]] && base64 -d <<<"${sealed#sealed:}"; }
 
 cat > "${tmpdir}/cli/putio" <<'EOF'
 #!/usr/bin/env bash
@@ -141,7 +155,10 @@ run_case() {
     case "${flag}" in
       cache=*)
         mkdir -p "${tmpdir}/home-${case_name}/.cache/putio-android/devs-auto"
-        printf '%s' "${flag#cache=}" > "${tmpdir}/home-${case_name}/.cache/putio-android/devs-auto/io.put.putio.mobile.debug.token" ;;
+        printf 'sealed:%s' "$(printf '%s' "${flag#cache=}" | base64)" > "${tmpdir}/home-${case_name}/.cache/putio-android/devs-auto/io.put.putio.mobile.debug.token.age" ;;
+      undecryptable-cache)
+        mkdir -p "${tmpdir}/home-${case_name}/.cache/putio-android/devs-auto"
+        echo damaged > "${tmpdir}/home-${case_name}/.cache/putio-android/devs-auto/io.put.putio.mobile.debug.token.age" ;;
       *=*) printf '%s\n' "${flag#*=}" > "${state}/${flag%%=*}" ;;
       *) touch "${state}/${flag}" ;;
     esac
@@ -157,8 +174,9 @@ run_case() {
   fi
   status=0
   home="${tmpdir}/home-${case_name}"
-  cache="${home}/.cache/putio-android/devs-auto/io.put.putio.mobile.debug.token"
-  mkdir -p "${home}"
+  cache="${home}/.cache/putio-android/devs-auto/io.put.putio.mobile.debug.token.age"
+  mkdir -p "${home}/.config/fnox"
+  [[ -e "${state}/no-identity" ]] || touch "${home}/.config/fnox/age.txt"
   env -i HOME="${home}" PATH="${path}" ANDROID_HOME="${tmpdir}/sdk" FAKE_STATE="${state}" \
     PUTIO_CLI_TOKEN="${SECRET}" PUTIO_SIGN_IN_TIMEOUT=3 PUTIO_SIGN_IN_POLL=0 \
     bash "${REPO_ROOT}/scripts/sign-in-devs-auto.sh" emulator-5554 \
@@ -171,6 +189,9 @@ run_case() {
   err="$(cat "${state}/err")"
   if grep -qE "${SECRET}|fake-[a-z-]*app-token" "${state}/out" "${state}/err" "${state}/adb-calls" 2>/dev/null; then
     fail "a token reached the output or an adb argument"
+  fi
+  if grep -rqE 'fake-[a-z-]*app-token' "${home}"; then
+    fail "a token reached the disk unencrypted"
   fi
   if [[ -e "${state}/putio-calls" ]] && grep -q 'token=set' "${state}/putio-calls"; then
     fail "putio ran with an ambient PUTIO_CLI_TOKEN"
@@ -212,7 +233,7 @@ approvals="$(grep '^auth approve' "${state}/putio-calls" || true)"
 [[ "${approvals}" == $'auth approve --json {"code":"ABC123"} --dry-run --output json token= profile=devs-auto\nauth approve --json {"code":"ABC123"} --output json token= profile=devs-auto' ]] ||
   fail "approvals: ${approvals}"
 [[ "${out}${err}" != *ABC123* ]] || fail "the activation code reached the output"
-[[ "$(cat "${cache}" 2>/dev/null)" == "${APP_TOKEN}" ]] || fail "the approved app's token was not cached"
+[[ "$(unseal "${cache}")" == "${APP_TOKEN}" ]] || fail "the approved app's token was not cached"
 if posix_modes; then
   [[ "$(file_mode "${cache}")" == 600 ]] || fail "the cached token is not 0600"
 else
@@ -228,7 +249,16 @@ run_case uses-cached-token "cache=${CACHED_TOKEN}"
 run_case stale-cached-token "cache=${STALE_TOKEN}"
 [[ "${status}" == 0 && "${out}" == *"PROOF PASS"* ]] || fail "exit ${status}: ${err}"
 [[ "$(grep -c '^auth approve' "${state}/putio-calls")" == 2 ]] || fail "expected one dry run and one approval"
-[[ "$(cat "${cache}" 2>/dev/null)" == "${APP_TOKEN}" ]] || fail "the rejected token was not replaced"
+[[ "$(unseal "${cache}")" == "${APP_TOKEN}" ]] || fail "the rejected token was not replaced"
+
+run_case undecryptable-cache undecryptable-cache
+expect_failure "could not decrypt"
+[[ ! -e "${state}/putio-calls" ]] || ! grep -q '^auth approve' "${state}/putio-calls" ||
+  fail "spent a device code on an unreadable cache"
+
+run_case no-identity no-identity
+expect_failure "no age identity"
+[[ ! -e "${state}/adb-calls" ]] || fail "touched the device without an age identity"
 
 run_case no-export no-export
 [[ "${status}" == 0 && "${out}" == *"PROOF PASS"* ]] || fail "exit ${status}: ${err}"
@@ -248,7 +278,7 @@ run_case leading-noise-export leading-noise-export
 
 run_case single-line-newline-export single-line-newline-export
 [[ "${status}" == 0 && "${out}" == *"PROOF PASS"* ]] || fail "exit ${status}: ${err}"
-[[ "$(cat "${cache}" 2>/dev/null)" == "${APP_TOKEN}" ]] || fail "did not cache single-line token ending in newline"
+[[ "$(unseal "${cache}")" == "${APP_TOKEN}" ]] || fail "did not cache single-line token ending in newline"
 
 run_case already-signed-in "app-account=${ACCOUNT}"
 [[ "${status}" == 0 && "${out}" == *"PROOF PASS"* ]] || fail "exit ${status}: ${err}"
