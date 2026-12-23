@@ -85,9 +85,13 @@ internal object SentryBoundary {
     }
 
     fun stop(files: DiagnosticsFiles): Future<*> {
+        val nothingSent = current?.confirmed == false
         current = null
         submit { Sentry.close() }
-        return submit { files.delete() }
+        return submit {
+            if (nothingSent) files.locked(processLimit::reset)
+            files.delete()
+        }
     }
 
     fun capture(failure: TelemetryFailure): String? {

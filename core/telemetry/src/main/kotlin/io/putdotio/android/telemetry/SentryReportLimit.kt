@@ -18,6 +18,8 @@ internal class SentryReportLimit {
         return true
     }
 
+    fun reset() = reportsByError.clear()
+
     private companion object {
         const val MAX_REPORTS_PER_ERROR = 3
         const val MAX_REPORTS_PER_PROCESS = 20

@@ -256,17 +256,34 @@ class SentryBoundaryTest {
     @Test
     fun switchingOffAndOnKeepsTheLimitOfTheProcess() {
         val files = files()
-        val configuration = checkNotNull(SentryConfiguration.of("https://synthetickey@o0.example.invalid/1", "n", "tv"))
-        fun reopened() = SentryOptions().also {
-            SentryBoundary.configure(it, configuration, SentryBoundary.open(launch = false), files)
-        }
-        val before = reopened()
-        assertEquals(3, (1..10).count { before.sends(failure("kept_across_periods")) })
+        val before = processOptions(SentryBoundary.open(launch = false), files)
+        assertEquals(3, (1..10).count { before.sends(failure("sent_before")) })
 
         SentryBoundary.stop(files).get()
+        assertEquals("an off period still sent", 0, (1..10).count { before.sends(failure("while_off")) })
+        val after = processOptions(SentryBoundary.open(launch = false), files)
 
-        assertFalse("an opt-in restarted the limit", reopened().sends(failure("kept_across_periods")))
+        assertFalse("an opt-in restarted the limit", after.sends(failure("sent_before")))
+        assertEquals("reports while off used the limit", 3, (1..10).count { after.sends(failure("while_off")) })
     }
+
+    @Test
+    fun reportsDeletedByAnOptOutAtLaunchDoNotUseTheLimit() {
+        val files = files()
+        val launch = processOptions(SentryBoundary.open(launch = true), files)
+        assertEquals(3, (1..10).count { launch.sends(failure("held_at_launch")) })
+
+        SentryBoundary.stop(files).get()
+        val after = processOptions(SentryBoundary.open(launch = false), files)
+
+        assertEquals(3, (1..10).count { after.sends(failure("held_at_launch")) })
+    }
+
+    private fun processOptions(period: SentryBoundary.Period, files: DiagnosticsFiles): SentryOptions =
+        SentryOptions().also { options ->
+            val configuration = SentryConfiguration.of("https://synthetickey@o0.example.invalid/1", "n", "tv")
+            SentryBoundary.configure(options, checkNotNull(configuration), period, files)
+        }
 
     private fun SentryOptions.sends(failure: TelemetryFailure? = null, event: SentryEvent = SentryEvent()): Boolean =
         beforeSend?.execute(event, Hint().apply { set(SentryBoundary.FAILURE_HINT, failure) }) != null
