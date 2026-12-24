@@ -109,7 +109,7 @@ jobs:
 
   failure:
     needs: [eligibility, notes, deliver]
-    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}
