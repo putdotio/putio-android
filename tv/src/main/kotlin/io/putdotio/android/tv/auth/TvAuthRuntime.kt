@@ -106,26 +106,25 @@ internal class TvAuthRuntime(
 
         private fun create(context: Context): TvAuthRuntime {
             val oauthClient = TvOAuthClient.forDevice(context)
-            val server = SessionServer.of(context)
             val putioClient = PutioClient(
-                server.configure(
+                SessionServer.configure(
                     PutioConfig(clientId = oauthClient.clientId, clientName = oauthClient.clientName),
                 ),
                 okHttpClient = tvHttpClient(),
             )
             val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-            val tokenStore = server.tokenStore
+            val tokenStore = SessionServer.tokenStore(context)
             val authController = TvAuthController(
                 tokenStore = tokenStore,
                 sessionGateway = PutioTvSessionGateway(putioClient),
                 tokenRevocations = PendingTokenRevocations(
-                    stores = KeystoreAuthTokenStore.pendingRevocations(server.context),
+                    stores = KeystoreAuthTokenStore.pendingRevocations(context),
                     sessionStore = tokenStore,
                     revoker = PutioAuthTokenRevoker(putioClient),
                     scope = applicationScope,
                 ),
                 scope = applicationScope,
-                legacySession = AsyncStorageLegacyTvSession(server.context),
+                legacySession = AsyncStorageLegacyTvSession(context),
             )
             applicationScope.launch {
                 authController.state.collect { state ->
@@ -157,7 +156,7 @@ internal class TvAuthRuntime(
                     quietSignOuts = authController.quietSignOuts,
                     scope = applicationScope,
                 ),
-                onSessionEnded = { clearTvSessionCaches(server.context, applicationScope) },
+                onSessionEnded = { clearTvSessionCaches(context, applicationScope) },
             )
         }
     }
