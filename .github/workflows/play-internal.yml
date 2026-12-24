@@ -147,7 +147,7 @@ jobs:
       PLAY_BASE: ${{ inputs.base }}
     name: Upload to ${{ inputs.channel == 'production' && 'production' || 'internal' }}
     needs: [ref, generate-profiles]
-    runs-on: ${{ inputs.channel == 'starfield' && vars.CI_RUNNER_ARM64 == 'zebroid-oss-linux' && 'zebroid-oss-linux' || 'ubuntu-26.04' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: ${{ inputs.channel == 'starfield' && 55 || 60 }}
     environment: release
     permissions:
