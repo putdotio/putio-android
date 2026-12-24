@@ -19,6 +19,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.net.HttpURLConnection.HTTP_OK
 import java.util.concurrent.CopyOnWriteArrayList
 
 @RunWith(AndroidJUnit4::class)
@@ -101,7 +102,7 @@ class SessionServerTest {
         requireInstallFor(server, context)
         val http = OkHttpClient.Builder().addInterceptor { chain ->
             sent += chain.request()
-            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(HTTP_OK).message("OK")
                 .body("""{"status":"OK"}""".toResponseBody()).build()
         }.build()
         val config = PutioConfig().let { server?.configure(it) ?: it }
