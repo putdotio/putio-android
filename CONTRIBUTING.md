@@ -49,8 +49,9 @@ adb -s <serial> shell am force-stop <package>
 ```
 
 The address takes only `127.0.0.1` or `localhost` with a port. Leave out the
-token to sign in with a device code on TV. The app keeps this sign-in in memory,
-so it never touches your put.io sign-in. To return to put.io, set both
+token to sign in with a device code on TV, and approve the code on the local
+server: the QR code and `put.io/link` on the screen still lead to put.io. The app
+keeps this sign-in in memory, so it never touches your put.io sign-in. To return to put.io, set both
 properties to `""` and force-stop the app. Release builds do not contain the
 setting; `./gradlew verifyRelease` checks each app for it.
 

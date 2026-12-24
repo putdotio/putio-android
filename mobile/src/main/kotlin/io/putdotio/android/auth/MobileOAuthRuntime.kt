@@ -231,7 +231,7 @@ internal class MobileOAuthRuntime(
                     revoker = PutioAuthTokenRevoker(putioClient),
                     scope = applicationScope,
                 ),
-                clearAccountLocalState = { clearMobileSessionCaches(context, applicationScope) },
+                clearAccountLocalState = { clearMobileSessionCaches(server.context, applicationScope) },
                 validatedAccounts = SharedPreferencesValidatedAccountStore(server.context),
             )
             reportConsent(authController, putioClient, applicationScope)

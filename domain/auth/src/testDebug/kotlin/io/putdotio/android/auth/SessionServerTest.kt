@@ -42,6 +42,7 @@ class SessionServerTest {
             "http://127.0.0.1:7888@example.com", "http://127.0.0.1:7888.example.com",
             "http://127.0.0.1.example.com:7888", "http://127x0.0.1:7888", "http://10.0.0.2:7888",
             "http://127.0.0.1:7888/v2", "http://127.0.0.1:0",
+            "http://127.0.0.1:65536",
         )) {
             assertThrows(address, IllegalArgumentException::class.java) { LocalServer.parse(address, "") }
         }

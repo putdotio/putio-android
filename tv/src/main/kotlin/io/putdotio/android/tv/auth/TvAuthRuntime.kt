@@ -157,7 +157,7 @@ internal class TvAuthRuntime(
                     quietSignOuts = authController.quietSignOuts,
                     scope = applicationScope,
                 ),
-                onSessionEnded = { clearTvSessionCaches(context, applicationScope) },
+                onSessionEnded = { clearTvSessionCaches(server.context, applicationScope) },
             )
         }
     }

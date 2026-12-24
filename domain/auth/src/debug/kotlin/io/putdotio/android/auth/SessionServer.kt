@@ -43,7 +43,8 @@ internal class LocalServer private constructor(val apiUrl: String, val token: Ac
 
         fun parse(address: String, token: String): LocalServer? {
             if (address.isEmpty()) return null
-            require(ADDRESS.matches(address)) {
+            val port = ADDRESS.matchEntire(address)?.groupValues?.get(2)?.toInt()
+            require(port != null && port <= MAX_PORT) {
                 "$ADDRESS_PROPERTY takes http://127.0.0.1:PORT or http://localhost:PORT"
             }
             return LocalServer("$address/v2/", AccessToken.parse(token))
@@ -82,5 +83,6 @@ private class LocalServerContext(base: Context) : ContextWrapper(base) {
     }
 }
 
+private const val MAX_PORT = 65_535
 private const val ADDRESS_PROPERTY = "debug.putio.local_server"
 private const val TOKEN_PROPERTY = "debug.putio.local_token"
