@@ -199,21 +199,24 @@ internal class MobileOAuthRuntime(
                 debugOverride = BuildConfig.PUTIO_MOBILE_OAUTH_CLIENT_ID_DEBUG_OVERRIDE.takeIf { BuildConfig.DEBUG },
             )
             val configuredClientId = (oauthConfiguration as? MobileOAuthConfiguration.Configured)?.clientId
+            val server = SessionServer.of(context)
             val putioClient = PutioClient(
-                PutioConfig(
-                    clientId = configuredClientId,
-                    clientName = MOBILE_OAUTH_CLIENT_NAME,
+                server.configure(
+                    PutioConfig(
+                        clientId = configuredClientId,
+                        clientName = MOBILE_OAUTH_CLIENT_NAME,
+                    ),
                 ),
                 okHttpClient = mobileHttpClient(),
             )
             val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-            val tokenStore = KeystoreAuthTokenStore(context)
+            val tokenStore = server.tokenStore
             val downloadToken = MediaDownloadToken.from(putioClient)
             val authController = MobileAuthController(
-                exits = StoredMobileExits(context),
+                exits = StoredMobileExits(server.context),
                 oauthConfiguration = oauthConfiguration,
                 tokenStore = tokenStore,
-                oauthAttempts = OAuthAttempts(SharedPreferencesPendingOAuthAttemptStore(context)),
+                oauthAttempts = OAuthAttempts(SharedPreferencesPendingOAuthAttemptStore(server.context)),
                 sessionGateway = PutioAuthSessionGateway(putioClient) { token ->
                     MobileDownloadCache.get(context).let {
                         if (token == null) it.onTokenClearing?.invoke()
@@ -223,13 +226,13 @@ internal class MobileOAuthRuntime(
                     }
                 },
                 tokenRevocations = PendingTokenRevocations(
-                    stores = KeystoreAuthTokenStore.pendingRevocations(context),
+                    stores = KeystoreAuthTokenStore.pendingRevocations(server.context),
                     sessionStore = tokenStore,
                     revoker = PutioAuthTokenRevoker(putioClient),
                     scope = applicationScope,
                 ),
                 clearAccountLocalState = { clearMobileSessionCaches(context, applicationScope) },
-                validatedAccounts = SharedPreferencesValidatedAccountStore(context),
+                validatedAccounts = SharedPreferencesValidatedAccountStore(server.context),
             )
             reportConsent(authController, putioClient, applicationScope)
             return MobileOAuthRuntime(

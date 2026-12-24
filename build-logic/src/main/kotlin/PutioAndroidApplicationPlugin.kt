@@ -228,6 +228,16 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
                         stamp.set(layout.buildDirectory.file("verification/${variant.name}DeadCode.stamp"))
                     }
 
+                    tasks.register<VerifyNoLocalServerTask>(
+                        "verify${variant.name.replaceFirstChar(Char::titlecase)}NoLocalServer",
+                    ) {
+                        group = "verification"
+                        description = "Require put.io over https and no local server setting in ${variant.name}"
+                        apkDirectory.set(variant.artifacts.get(SingleArtifact.APK))
+                        mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+                        stamp.set(layout.buildDirectory.file("verification/${variant.name}NoLocalServer.stamp"))
+                    }
+
                     val noFixtures = tasks.register<VerifyNoBaselineProfileFixturesTask>(
                         "verify${variant.name.replaceFirstChar(Char::titlecase)}NoBaselineProfileFixtures",
                     ) {

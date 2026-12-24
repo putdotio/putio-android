@@ -6,6 +6,7 @@ import io.putdotio.android.auth.CommonSessionCaches
 import io.putdotio.android.auth.KeystoreAuthTokenStore
 import io.putdotio.android.auth.PendingTokenRevocations
 import io.putdotio.android.auth.PutioAuthTokenRevoker
+import io.putdotio.android.auth.SessionServer
 import io.putdotio.android.auth.watchNetworkReturns
 import io.putdotio.android.files.DeviceContinueWatchingStore
 import io.putdotio.android.files.FilesPdfDocument
@@ -105,23 +106,26 @@ internal class TvAuthRuntime(
 
         private fun create(context: Context): TvAuthRuntime {
             val oauthClient = TvOAuthClient.forDevice(context)
+            val server = SessionServer.of(context)
             val putioClient = PutioClient(
-                PutioConfig(clientId = oauthClient.clientId, clientName = oauthClient.clientName),
+                server.configure(
+                    PutioConfig(clientId = oauthClient.clientId, clientName = oauthClient.clientName),
+                ),
                 okHttpClient = tvHttpClient(),
             )
             val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-            val tokenStore = KeystoreAuthTokenStore(context)
+            val tokenStore = server.tokenStore
             val authController = TvAuthController(
                 tokenStore = tokenStore,
                 sessionGateway = PutioTvSessionGateway(putioClient),
                 tokenRevocations = PendingTokenRevocations(
-                    stores = KeystoreAuthTokenStore.pendingRevocations(context),
+                    stores = KeystoreAuthTokenStore.pendingRevocations(server.context),
                     sessionStore = tokenStore,
                     revoker = PutioAuthTokenRevoker(putioClient),
                     scope = applicationScope,
                 ),
                 scope = applicationScope,
-                legacySession = AsyncStorageLegacyTvSession(context),
+                legacySession = AsyncStorageLegacyTvSession(server.context),
             )
             applicationScope.launch {
                 authController.state.collect { state ->
