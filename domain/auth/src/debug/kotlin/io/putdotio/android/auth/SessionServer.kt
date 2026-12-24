@@ -63,7 +63,8 @@ internal fun requireInstallFor(local: LocalServer?, context: Context) {
     val ownsInstall = if (install.contains(OWNS_INSTALL)) install.getBoolean(OWNS_INSTALL, false) else null
     if (local != null) {
         check(ownsInstall == true || fresh) {
-            "This app already ran with put.io. Uninstall it or use a fresh emulator, then start it with $ADDRESS_PROPERTY."
+            "This app already ran with put.io. Uninstall it or use a fresh emulator, then start it with " +
+                "$ADDRESS_PROPERTY."
         }
     } else {
         check(ownsInstall != true) {
