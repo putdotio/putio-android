@@ -51,9 +51,13 @@ adb -s <serial> shell am force-stop <package>
 The address takes only `127.0.0.1` or `localhost` with a port. Leave out the
 token to sign in with a device code on TV, and approve the code on the local
 server: the QR code and `put.io/link` on the screen still lead to put.io. The app
-keeps this sign-in in memory, so it never touches your put.io sign-in. To return to put.io, set both
-properties to `""` and force-stop the app. Release builds do not contain the
-setting; `./gradlew verifyRelease` checks each app for it.
+keeps this sign-in in memory, so it ends when the app stops.
+
+An installed app belongs to put.io or to a local server, never to both. The first
+start decides. The app stops at launch when you start it the other way: uninstall
+it or use a fresh emulator. To use put.io again, also set both properties to
+`""`. Release builds do not contain the setting; `./gradlew verifyRelease` checks
+each app for it.
 
 ## Design assets and baseline profiles
 

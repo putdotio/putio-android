@@ -3,37 +3,44 @@ package io.putdotio.android.auth
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.putdotio.sdk.PutioClient
 import io.putdotio.sdk.PutioConfig
 import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
 class SessionServerTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val local = checkNotNull(LocalServer.parse("http://127.0.0.1:7888", "local-token"))
+    private val sent = CopyOnWriteArrayList<Request>()
 
-    @Test
-    fun withoutTheSettingTheAppKeepsPutioAndItsOwnStores() {
-        val server = SessionServer(context, LocalServer.parse("", "local-token"))
-        val config = PutioConfig()
-
-        assertSame(config, server.configure(config))
-        assertSame(context, server.context)
-        assertTrue(server.tokenStore is KeystoreAuthTokenStore)
+    @Before
+    fun installAgain() {
+        for (name in listOf("putio_local_server", AUTH_PREFERENCES_NAME)) {
+            context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
+        }
+        context.dataDir.listFiles()?.forEach { it.deleteRecursively() }
     }
 
     @Test
     fun acceptsOnlyThisMachine() {
+        assertNull(LocalServer.parse("", "local-token"))
         for (address in listOf("http://127.0.0.1:7888", "http://localhost:7888")) {
-            val config = SessionServer(context, LocalServer.parse(address, "")).configure(PutioConfig())
+            val config = checkNotNull(LocalServer.parse(address, "")).configure(PutioConfig())
             assertEquals("$address/v2/", config.baseUrl)
             assertEquals("$address/v2/", config.uploadBaseUrl)
         }
@@ -49,32 +56,56 @@ class SessionServerTest {
     }
 
     @Test
-    fun aRealSignInStaysOutOfReachOfTheLocalServer() = runTest {
-        val preferences = context.getSharedPreferences(AUTH_PREFERENCES_NAME, Context.MODE_PRIVATE)
-        val signIn = ScriptedKeystoreTokenStorage(preferences)
-        val realToken = checkNotNull(AccessToken.parse("real-sign-in-token"))
-        signIn.store.write(realToken)
-        check(preferences.edit().putString(pendingRevocationTokenKey(0), signIn.record).commit())
-        val before = preferences.all.toMap()
+    fun aFreshInstallKeepsTheServerOfItsFirstStart() = runTest {
+        start(local)
+        start(checkNotNull(LocalServer.parse("http://localhost:7889", "")))
+        assertEquals(listOf("127.0.0.1", "localhost"), sent.map { it.url.host })
 
-        for (token in listOf("local-token", "")) {
-            val server = SessionServer(context, LocalServer.parse("http://127.0.0.1:7888", token))
+        installAgain()
+        start(null)
+        start(null)
+        assertEquals(listOf("api.put.io", "api.put.io"), sent.drop(2).map { it.url.host })
+    }
 
-            assertEquals(token.ifEmpty { null }, server.tokenStore.read()?.reveal())
-            for (pending in KeystoreAuthTokenStore.pendingRevocations(server.context)) assertNull(pending.read())
-            for (view in listOf(server.context, server.context.applicationContext)) {
-                assertTrue(view.getSharedPreferences(AUTH_PREFERENCES_NAME, Context.MODE_PRIVATE).all.isEmpty())
-                assertNotEquals(context.getDatabasePath("RKStorage"), view.getDatabasePath("RKStorage"))
-                assertNotEquals(context.noBackupFilesDir, view.noBackupFilesDir)
-                assertNotEquals(authTokenKeyAlias(context.packageName), authTokenKeyAlias(view.packageName))
-            }
+    @Test
+    fun anInstallWithARealSignInRefusesTheLocalServer() = runTest {
+        start(null)
+        sent.clear()
+        assertRefused(local)
 
-            server.tokenStore.write(checkNotNull(AccessToken.parse("another-local-token")))
-            server.tokenStore.clear()
-            assertNull(server.tokenStore.read())
-        }
+        installAgain()
+        ScriptedKeystoreTokenStorage(context.getSharedPreferences(AUTH_PREFERENCES_NAME, Context.MODE_PRIVATE))
+            .store.write(checkNotNull(AccessToken.parse("saved-by-a-build-without-the-check")))
+        assertRefused(local)
 
-        assertEquals(before, preferences.all)
-        assertEquals(realToken.reveal(), signIn.store.read()?.reveal())
+        installAgain()
+        context.openOrCreateDatabase("RKStorage", Context.MODE_PRIVATE, null).close()
+        assertRefused(local)
+    }
+
+    @Test
+    fun anInstallOfTheLocalServerRefusesPutio() = runTest {
+        start(local)
+        sent.clear()
+        assertRefused(null)
+    }
+
+    private suspend fun assertRefused(server: LocalServer?) {
+        val refusal = runCatching { start(server) }.exceptionOrNull()
+        assertTrue("$refusal", refusal is IllegalStateException && "fresh emulator" in refusal.message.orEmpty())
+        assertEquals(emptyList<Request>(), sent)
+    }
+
+    /** Opens the install and sends a first request, as an app does. Nothing leaves the test. */
+    private suspend fun start(server: LocalServer?) {
+        requireInstallFor(server, context)
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            sent += chain.request()
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body("""{"status":"OK"}""".toResponseBody()).build()
+        }.build()
+        val config = PutioConfig().let { server?.configure(it) ?: it }
+        PutioAuthTokenRevoker(PutioClient(config, okHttpClient = http))
+            .revoke(checkNotNull(AccessToken.parse("a-token")))
     }
 }
