@@ -336,18 +336,22 @@ class PutioRootPlugin : Plugin<Project> {
 
             val verifyRelease = verifyLane(
                 "verifyRelease",
-                "Assemble the minified release builds, check kept R8 symbols and dead code, and verify no baseline-profile fixtures ship",
+                "Assemble the minified release builds, check kept R8 symbols and dead code, and verify no baseline-profile fixtures or local server setting ship",
                 ":mobile:assembleProductionRelease",
                 ":mobile:verifyProductionReleaseR8Keep",
                 ":mobile:verifyProductionReleaseDeadCode",
                 ":mobile:verifyProductionReleaseNoBaselineProfileFixtures",
+                ":mobile:verifyProductionReleaseNoLocalServer",
+                ":mobile:verifyNightlyReleaseNoLocalServer",
                 ":tv:assembleProductionRelease",
                 ":tv:verifyProductionReleaseR8Keep",
                 ":tv:verifyProductionReleaseDeadCode",
                 ":tv:verifyProductionReleaseNoBaselineProfileFixtures",
+                ":tv:verifyProductionReleaseNoLocalServer",
                 ":tv:assembleNightlyRelease",
                 ":tv:verifyNightlyReleaseR8Keep",
                 ":tv:verifyNightlyReleaseNoBaselineProfileFixtures",
+                ":tv:verifyNightlyReleaseNoLocalServer",
             )
 
             tasks.register("verify") {

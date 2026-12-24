@@ -36,6 +36,25 @@ in `local.properties`. Release the SDK and update the
 [version catalog](gradle/libs.versions.toml) before opening a pull request
 that depends on it. Remove the override to verify the published version.
 
+## Local put.io server
+
+A debug build of either app can use a put.io server on your machine. Set the
+address before the app starts:
+
+```sh
+adb -s <serial> reverse tcp:7888 tcp:7888
+adb -s <serial> shell setprop debug.putio.local_server http://127.0.0.1:7888
+adb -s <serial> shell setprop debug.putio.local_token <token>
+adb -s <serial> shell am force-stop <package>
+```
+
+The address takes only `127.0.0.1` or `localhost` with a port. Leave out the
+token to sign in with a device code on TV, and approve the code on the local
+server: the QR code and `put.io/link` on the screen still lead to put.io. The app
+keeps this sign-in in memory, so it never touches your put.io sign-in. To return to put.io, set both
+properties to `""` and force-stop the app. Release builds do not contain the
+setting; `./gradlew verifyRelease` checks each app for it.
+
 ## Design assets and baseline profiles
 
 - For a design release, update the version, tarball and `integrity` in the
