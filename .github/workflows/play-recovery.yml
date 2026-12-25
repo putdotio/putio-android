@@ -87,7 +87,7 @@ jobs:
     timeout-minutes: 3
     permissions: {}
     steps:
-      - uses: putdotio/.github/.github/actions/slack@78844d204dc880eb4bac08cae478e0741074690b # v6.0.1
+      - uses: putdotio/.github/.github/actions/slack@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
         if: ${{ needs.recover.outputs.event == 'submitted' }}
         with:
           bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
@@ -95,7 +95,7 @@ jobs:
           title: Android production submission confirmed during recovery
           text: Mobile and TV were submitted to Google Play. Check Play Console for approval status.
           status: ${{ needs.recover.outputs.version }} ${{ needs.recover.outputs.build }}
-      - uses: putdotio/.github/.github/actions/notify@78844d204dc880eb4bac08cae478e0741074690b # v6.0.1
+      - uses: putdotio/.github/.github/actions/notify@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
         if: ${{ needs.recover.outputs.event != 'submitted' }}
         with:
           bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
