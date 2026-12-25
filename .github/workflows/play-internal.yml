@@ -117,6 +117,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
+          verify-signature: true
           java-version: '21'
       # Release profile inputs start from scratch, without dependency caches.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
@@ -161,6 +162,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
+          verify-signature: true
           java-version: '21'
       - name: Isolate Gradle for scheduled signing
         if: inputs.base
