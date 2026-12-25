@@ -63,7 +63,7 @@ jobs:
           app: put.io for Android and Android TV
           base: ${{ needs.eligibility.outputs.base }}
           max-length: '500'
-          fallback: Bug fixes and improvements.
+          fallback: No visible changes since the last nightly. Internal updates only.
 
   deliver:
     needs: [eligibility, notes]

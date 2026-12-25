@@ -25,6 +25,7 @@ class NightlyTest {
             "docs/architecture.md", "DESIGN.md", "README.md", ".github/workflows/ci.yml",
             "scripts/test-emulator.sh", ".github/zizmor.yml", "mobile/src/testDebug/kotlin/Example.kt",
             "mobile/src/test/java/Example.kt", "tv/src/androidTest/kotlin/Test.kt", "core/design/src/testFixtures/Fake.kt",
+            "package.json", "pnpm-lock.yaml",
         )
         assertFalse(Nightly.eligible(state, head) { skipped })
         for (path in listOf(
