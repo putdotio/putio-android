@@ -60,7 +60,6 @@ import java.util.Collections
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -113,8 +112,8 @@ class TvAutoplayProofTest {
         val resumedAt = compose.runOnIdle { session.playback.value?.state?.value?.resumePositionMillis }
         assertEquals(SECOND_SAVED_MILLIS, resumedAt)
         assertEquals(listOf(FIRST_ID), lookups.toList())
-        val firstEnd = writes.toList().last { it.first == FIRST_ID }.second
-        assertTrue("The finished video's end is written: $firstEnd s", firstEnd >= FIXTURE_SECONDS - 1.0)
+        val lastPosition = writes.toList().last { it.first == FIRST_ID }.second
+        assertEquals("The finished video is marked as played", 1.0, lastPosition, 0.001)
         Thread.sleep(PLAY_MILLIS)
         screenshot("04-next-resumed")
 

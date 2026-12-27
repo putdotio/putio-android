@@ -26,7 +26,6 @@ import io.putdotio.android.files.FilesBrowserReducer
 import io.putdotio.android.files.FilesBrowserState
 import io.putdotio.android.files.FilesCopyId
 import io.putdotio.android.files.FilesCopyProgress
-import io.putdotio.android.files.FilesCursor
 import io.putdotio.android.files.FilesFolder
 import io.putdotio.android.files.FilesItem
 import io.putdotio.android.files.FilesItemId
@@ -42,7 +41,7 @@ import io.putdotio.android.files.MOBILE_FILES_MOVE_HERE_TAG
 import io.putdotio.android.files.MOBILE_FILES_MOVE_PICKER_TAG
 import io.putdotio.android.files.MobileFilesRoute
 import io.putdotio.android.files.MobileFilesScreen
-import io.putdotio.android.files.StubFilesRepository
+import io.putdotio.android.files.destinationRepository
 import io.putdotio.android.files.mobileFilesMoveFolderTag
 import io.putdotio.sdk.errors.PutioApiErrorEnvelope
 import io.putdotio.sdk.errors.PutioApiException
@@ -66,14 +65,10 @@ class MobileFilesCopyTest {
     private val friend = item(9L, "friend", PutioFileType.FOLDER, PutioFolderType.SHARED_FRIEND, isShared = true)
     private val owned = item(10L, "Owned notes.txt", PutioFileType.TEXT)
     private val destination = item(11L, "Sample folder", PutioFileType.FOLDER)
-    private val repository = object : StubFilesRepository() {
-        override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-            error("Unexpected source read")
-
-        override suspend fun loadMoveDestinations(folderId: FilesItemId, cursor: FilesCursor?) =
-            PutioResult.Success(
-                FilesPage(if (folderId == FilesFolder.Root.id) listOf(destination) else emptyList(), null),
-            )
+    private val repository = destinationRepository { folderId, _ ->
+        PutioResult.Success(
+            FilesPage(if (folderId == FilesFolder.Root.id) listOf(destination) else emptyList(), null),
+        )
     }
 
     @Test

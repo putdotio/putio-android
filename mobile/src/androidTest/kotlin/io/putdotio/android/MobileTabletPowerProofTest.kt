@@ -43,15 +43,12 @@ import io.putdotio.android.auth.MobileSessionKey
 import io.putdotio.android.design.PutioTheme
 import io.putdotio.android.files.FilesBrowserController
 import io.putdotio.android.files.FilesContent
-import io.putdotio.android.files.FilesCopyId
-import io.putdotio.android.files.FilesCursor
 import io.putdotio.android.files.FilesDeleteMode
 import io.putdotio.android.files.FilesFolder
 import io.putdotio.android.files.FilesItem
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.files.FilesPage
-import io.putdotio.android.files.FilesRepository
-import io.putdotio.android.files.FilesSort
+import io.putdotio.android.files.StubFilesRepository
 import io.putdotio.android.files.MOBILE_FILES_DETAIL_PRIMARY_TAG
 import io.putdotio.android.files.MOBILE_FILES_DETAIL_TAG
 import io.putdotio.android.files.MOBILE_FILES_LIST_TAG
@@ -79,7 +76,6 @@ import io.putdotio.sdk.errors.PutioApiErrorEnvelope
 import io.putdotio.sdk.errors.PutioApiException
 import io.putdotio.sdk.errors.PutioRequestData
 import io.putdotio.sdk.files.FileDeleteResult
-import io.putdotio.sdk.files.FileMoveError
 import io.putdotio.sdk.files.PlaybackSource
 import io.putdotio.sdk.files.PlaybackSourceKind
 import io.putdotio.sdk.files.PlaybackSubtitles
@@ -528,7 +524,7 @@ class MobileTabletPowerProofTest {
         }
     }
 
-    private class ProofFiles(posterSize: Long) : FilesRepository {
+    private class ProofFiles(posterSize: Long) : StubFilesRepository() {
         val loads = AtomicInteger()
         private val root = mutableListOf(SHOWS, FILM, POSTER.copy(sizeBytes = posterSize), NOTES)
 
@@ -549,18 +545,6 @@ class MobileTabletPowerProofTest {
         override suspend fun resolveItem(itemId: FilesItemId): PutioResult<FilesItem> =
             (root + EPISODE).firstOrNull { it.id == itemId }?.let { PutioResult.Success(it) }
                 ?: PutioResult.Failure(notFound(itemId))
-
-        override suspend fun loadNextPage(cursor: FilesCursor): PutioResult<FilesPage> = error("One page")
-        override suspend fun loadMoveDestinations(folderId: FilesItemId, cursor: FilesCursor?) = error("No move")
-        override suspend fun persistSort(folderId: FilesItemId, sort: FilesSort) = error("No sort")
-        override suspend fun rename(itemId: FilesItemId, name: String) = error("No rename")
-        override suspend fun move(
-            itemIds: List<FilesItemId>,
-            destinationId: FilesItemId,
-        ): PutioResult<List<FileMoveError>> =
-            error("No move")
-        override suspend fun startCopy(itemId: FilesItemId, destinationId: FilesItemId) = error("No copy")
-        override suspend fun checkCopy(copyId: FilesCopyId) = error("No copy")
 
         private fun notFound(itemId: FilesItemId) = PutioApiException(
             request = PutioRequestData("GET", "https://api.put.io/v2/files/${itemId.value}"),

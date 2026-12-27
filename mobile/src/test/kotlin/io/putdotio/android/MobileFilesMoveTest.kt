@@ -35,7 +35,7 @@ import io.putdotio.sdk.errors.PutioConfigurationException
 import io.putdotio.android.files.FilesItem
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.files.FilesPage
-import io.putdotio.android.files.StubFilesRepository
+import io.putdotio.android.files.destinationRepository
 import io.putdotio.sdk.files.FileMoveError
 import io.putdotio.sdk.files.PutioFileType
 import kotlinx.coroutines.CompletableDeferred
@@ -73,7 +73,7 @@ class MobileFilesMoveTest {
     fun pickerNavigationRejectsCurrentParentAndSelfAndCancelKeepsTheSource() {
         val events = mutableListOf<FilesBrowserEvent>()
         val initial = loadedRoot()
-        val repository = destinationRepository()
+        val repository = pickerRepository()
         compose.setBuiltContent {
             PutioTheme { MobileFilesRoute(initial, repository, events::add, {}, true, {}) }
         }
@@ -97,7 +97,7 @@ class MobileFilesMoveTest {
     @Test
     fun cancelInvalidatesAQueuedConfirmBeforeThePickerIsDisposed() {
         val events = mutableListOf<FilesBrowserEvent>()
-        val repository = destinationRepository()
+        val repository = pickerRepository()
         compose.setBuiltContent {
             PutioTheme { MobileFilesRoute(loadedRoot(), repository, events::add, {}, true, {}) }
         }
@@ -117,7 +117,7 @@ class MobileFilesMoveTest {
     @Test
     fun duplicateQueuedConfirmSendsOneMoveAndAFreshPickerCanBeOpened() {
         val events = mutableListOf<FilesBrowserEvent>()
-        val repository = destinationRepository()
+        val repository = pickerRepository()
         compose.setBuiltContent {
             PutioTheme { MobileFilesRoute(loadedRoot(), repository, events::add, {}, true, {}) }
         }
@@ -143,19 +143,12 @@ class MobileFilesMoveTest {
     fun emptyDestinationPageContinuesOnItsOwnAndRetriesWithoutTouchingSourceFiles() {
         var continuations = 0
         val requests = mutableListOf<FilesCursor?>()
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Unexpected source read")
-            override suspend fun loadMoveDestinations(
-                folderId: FilesItemId,
-                cursor: FilesCursor?,
-            ): PutioResult<FilesPage> {
-                requests += cursor
-                return when {
-                    cursor == null -> PutioResult.Success(FilesPage(emptyList(), FilesCursor("next")))
-                    ++continuations == 1 -> PutioResult.Failure(failure("offline page"))
-                    else -> PutioResult.Success(FilesPage(listOf(destination), null))
-                }
+        val repository = destinationRepository { _, cursor ->
+            requests += cursor
+            when {
+                cursor == null -> PutioResult.Success(FilesPage(emptyList(), FilesCursor("next")))
+                ++continuations == 1 -> PutioResult.Failure(failure("offline page"))
+                else -> PutioResult.Success(FilesPage(listOf(destination), null))
             }
         }
         val events = mutableListOf<FilesBrowserEvent>()
@@ -174,11 +167,8 @@ class MobileFilesMoveTest {
 
     @Test
     fun missingDestinationKeepsThePickerCopyOverPutiosReason() {
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Unexpected source read")
-            override suspend fun loadMoveDestinations(folderId: FilesItemId, cursor: FilesCursor?) =
-                PutioResult.Failure(putioRefusal(404, putioErrorBody(404, "not a folder")).toPutioFailure())
+        val repository = destinationRepository { _, _ ->
+            PutioResult.Failure(putioRefusal(404, putioErrorBody(404, "not a folder")).toPutioFailure())
         }
         compose.setBuiltContent {
             PutioTheme { MobileFilesRoute(loadedRoot(), repository, { true }, {}, true, {}) }
@@ -278,36 +268,22 @@ class MobileFilesMoveTest {
     fun replacingTheSessionRepositoryCancelsReadsAndResetsDestinationSelection() {
         val readStarted = CompletableDeferred<Unit>()
         val readCancelled = CompletableDeferred<Unit>()
-        val previousRepository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Unexpected source read")
-            override suspend fun loadMoveDestinations(
-                folderId: FilesItemId,
-                cursor: FilesCursor?,
-            ): PutioResult<FilesPage> {
-                if (cursor != null) {
-                    readStarted.complete(Unit)
-                    try { awaitCancellation() } finally { readCancelled.complete(Unit) }
-                }
-                return PutioResult.Success(
-                    if (folderId == FilesFolder.Root.id) FilesPage(listOf(destination), null)
-                    else FilesPage(emptyList(), FilesCursor("old-session-page")),
-                )
+        val previousRepository = destinationRepository { folderId, cursor ->
+            if (cursor != null) {
+                readStarted.complete(Unit)
+                try { awaitCancellation() } finally { readCancelled.complete(Unit) }
             }
+            PutioResult.Success(
+                if (folderId == FilesFolder.Root.id) FilesPage(listOf(destination), null)
+                else FilesPage(emptyList(), FilesCursor("old-session-page")),
+            )
         }
         val nextRequests = mutableListOf<FilesItemId>()
-        val nextRepository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Unexpected source read")
-            override suspend fun loadMoveDestinations(
-                folderId: FilesItemId,
-                cursor: FilesCursor?,
-            ): PutioResult<FilesPage> {
-                nextRequests += folderId
-                return PutioResult.Success(FilesPage(
-                    if (folderId == FilesFolder.Root.id) listOf(destination) else emptyList(), null,
-                ))
-            }
+        val nextRepository = destinationRepository { folderId, _ ->
+            nextRequests += folderId
+            PutioResult.Success(FilesPage(
+                if (folderId == FilesFolder.Root.id) listOf(destination) else emptyList(), null,
+            ))
         }
         var repository by mutableStateOf<FilesRepository>(previousRepository)
         val events = mutableListOf<FilesBrowserEvent>()
@@ -341,7 +317,7 @@ class MobileFilesMoveTest {
     @Test
     fun rejectedConfirmationKeepsThePickerAndDestination() {
         var attempts = 0
-        val repository = destinationRepository()
+        val repository = pickerRepository()
         compose.setBuiltContent {
             PutioTheme {
                 MobileFilesRoute(loadedRoot(), repository, { event ->
@@ -366,7 +342,7 @@ class MobileFilesMoveTest {
         val child = source.copy(id = FilesItemId(99), parentId = source.id)
         val loaded = reload(opened.state, checkNotNull(opened.effect).requestId, FilesPage(listOf(child), null))
         var state by mutableStateOf(loaded)
-        val repository = destinationRepository()
+        val repository = pickerRepository()
         compose.setBuiltContent {
             PutioTheme { MobileFilesRoute(state, repository, { true }, {}, true, {}) }
         }
@@ -391,13 +367,10 @@ class MobileFilesMoveTest {
     @Test
     fun pickerAuthenticationFailureRejectsTheSession() {
         var rejections = 0
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Unexpected source read")
-            override suspend fun loadMoveDestinations(folderId: FilesItemId, cursor: FilesCursor?) =
-                PutioResult.Failure(
-                    PutioFailure.AuthenticationRequired(PutioConfigurationException("Expired picker session")),
-                )
+        val repository = destinationRepository { _, _ ->
+            PutioResult.Failure(
+                PutioFailure.AuthenticationRequired(PutioConfigurationException("Expired picker session")),
+            )
         }
         compose.setBuiltContent {
             PutioTheme { MobileFilesRoute(loadedRoot(), repository, { true }, {}, true, { rejections += 1 }) }
@@ -413,18 +386,15 @@ class MobileFilesMoveTest {
         var rejections = 0
         val pageResult = CompletableDeferred<PutioResult<FilesPage>>()
         val child = folder(9L, "Nested child").copy(parentId = destination.id)
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Unexpected source read")
-            override suspend fun loadMoveDestinations(folderId: FilesItemId, cursor: FilesCursor?) =
-                when {
-                    folderId == FilesFolder.Root.id ->
-                        PutioResult.Success(FilesPage(listOf(destination), null))
-                    folderId == destination.id && cursor == null ->
-                        PutioResult.Success(FilesPage(listOf(child), FilesCursor("next")))
-                    folderId == destination.id && cursor == FilesCursor("next") -> pageResult.await()
-                    else -> error("Unexpected destination read")
-                }
+        val repository = destinationRepository { folderId, cursor ->
+            when {
+                folderId == FilesFolder.Root.id ->
+                    PutioResult.Success(FilesPage(listOf(destination), null))
+                folderId == destination.id && cursor == null ->
+                    PutioResult.Success(FilesPage(listOf(child), FilesCursor("next")))
+                folderId == destination.id && cursor == FilesCursor("next") -> pageResult.await()
+                else -> error("Unexpected destination read")
+            }
         }
         compose.setBuiltContent {
             PutioTheme {
@@ -462,7 +432,7 @@ class MobileFilesMoveTest {
         val events = mutableListOf<FilesBrowserEvent>()
         compose.setBuiltContent {
             PutioTheme {
-                MobileFilesRoute(loadedRoot(), destinationRepository(), events::add, {}, true, {},
+                MobileFilesRoute(loadedRoot(), pickerRepository(), events::add, {}, true, {},
                     moveTargetStore = store)
             }
         }
@@ -501,13 +471,10 @@ class MobileFilesMoveTest {
     private fun clickAction(tag: String) = checkNotNull(compose.onNodeWithTag(tag)
         .fetchSemanticsNode().config[SemanticsActions.OnClick].action)
 
-    private fun destinationRepository() = object : StubFilesRepository() {
-        override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-            error("Unexpected source read")
-        override suspend fun loadMoveDestinations(folderId: FilesItemId, cursor: FilesCursor?) =
-            PutioResult.Success(FilesPage(
-                if (folderId == FilesFolder.Root.id) listOf(source, destination) else emptyList(), null,
-            ))
+    private fun pickerRepository() = destinationRepository { folderId, _ ->
+        PutioResult.Success(FilesPage(
+            if (folderId == FilesFolder.Root.id) listOf(source, destination) else emptyList(), null,
+        ))
     }
 
     private fun finishedPost(errors: List<FileMoveError> = emptyList()): FilesBrowserTransition {

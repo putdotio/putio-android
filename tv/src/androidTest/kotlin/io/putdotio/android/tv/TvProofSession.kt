@@ -20,15 +20,12 @@ import io.putdotio.android.PutioFailure
 import io.putdotio.android.PutioResult
 import io.putdotio.android.TvSessionShell
 import io.putdotio.android.design.PutioTvTheme
-import io.putdotio.android.files.FilesCopyId
 import io.putdotio.android.files.FilesCursor
-import io.putdotio.android.files.FilesDeleteMode
 import io.putdotio.android.files.FilesItem
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.files.FilesItemResolver
 import io.putdotio.android.files.FilesPage
-import io.putdotio.android.files.FilesRepository
-import io.putdotio.android.files.FilesSort
+import io.putdotio.android.files.StubFilesRepository
 import io.putdotio.android.files.FilesStreamUrlResult
 import io.putdotio.android.files.FilesStreamUrls
 import io.putdotio.android.files.FilesWatchedRepository
@@ -59,8 +56,6 @@ import io.putdotio.android.trash.TrashRepository
 import io.putdotio.android.tv.auth.TvAccount
 import io.putdotio.android.tv.auth.TvAuthSessionId
 import io.putdotio.android.tv.auth.TvAuthState
-import io.putdotio.sdk.files.FileDeleteResult
-import io.putdotio.sdk.files.FileMoveError
 import io.putdotio.sdk.files.PutioFileType
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -234,7 +229,7 @@ internal class ProofFilesRepository(
     private val listings: Map<FilesItemId, FilesPage>,
     private val continuations: Map<FilesCursor, FilesPage> = emptyMap(),
     private val pageDelayMillis: Long = 0L,
-) : FilesRepository {
+) : StubFilesRepository() {
     override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
         listings[folderId]?.let { PutioResult.Success(it) }
             ?: PutioResult.Failure(PutioFailure.Unexpected(IllegalStateException("No listing $folderId")))
@@ -244,24 +239,6 @@ internal class ProofFilesRepository(
         delay(pageDelayMillis)
         return PutioResult.Success(page)
     }
-
-    override suspend fun loadMoveDestinations(folderId: FilesItemId, cursor: FilesCursor?) = error("No moves")
-
-    override suspend fun move(itemIds: List<FilesItemId>, destinationId: FilesItemId):
-        PutioResult<List<FileMoveError>> = error("No moves")
-
-    override suspend fun persistSort(folderId: FilesItemId, sort: FilesSort) = error("No sorting")
-
-    override suspend fun rename(itemId: FilesItemId, name: String) = error("No renames")
-
-    override suspend fun delete(itemIds: List<FilesItemId>, mode: FilesDeleteMode):
-        PutioResult<FileDeleteResult> = error("No deletes")
-
-    override suspend fun resolveItem(itemId: FilesItemId) = error("No checks")
-
-    override suspend fun startCopy(itemId: FilesItemId, destinationId: FilesItemId) = error("No copies")
-
-    override suspend fun checkCopy(copyId: FilesCopyId) = error("No copies")
 }
 
 internal class ProofTrashRepository(

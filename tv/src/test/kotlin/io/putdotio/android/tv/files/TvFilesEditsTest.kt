@@ -38,6 +38,7 @@ import io.putdotio.android.files.FilesPage
 import io.putdotio.android.files.FilesRenameCompletion
 import io.putdotio.android.files.FilesRequestId
 import io.putdotio.android.files.StubFilesRepository
+import io.putdotio.android.files.destinationRepository
 import io.putdotio.android.files.copyForTest
 import io.putdotio.android.tv.pressCenter
 import io.putdotio.android.tv.setTvContent
@@ -431,13 +432,8 @@ class TvFilesEditsTest {
         val folders = (1..200).map { index ->
             item(index.toLong() + 100L, "Folder $index", PutioFileType.FOLDER).copy(parentId = FilesFolder.Root.id)
         }
-        val repo = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId) = error("not used")
-
-            override suspend fun loadMoveDestinations(
-                folderId: FilesItemId,
-                cursor: FilesCursor?,
-            ): PutioResult<FilesPage> = PutioResult.Success(FilesPage(items = folders, nextCursor = null))
+        val repo = destinationRepository { _, _ ->
+            PutioResult.Success(FilesPage(items = folders, nextCursor = null))
         }
         show(edits = TvFilesEdits(repo, CoroutineScope(Dispatchers.Unconfined))) { ready(target) }
         openPanelRow(rows = 2)
