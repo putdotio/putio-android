@@ -290,7 +290,7 @@ class TvPlayerProofTest {
 
         compose.waitUntil(FIXTURE_SECONDS.toLong() * 1_000L) { compose.runOnIdle { controller == null } }
         compose.waitUntil(10_000) {
-            compose.runOnIdle { (server.writes.lastOrNull() ?: 0.0) >= FIXTURE_SECONDS - 1.0 }
+            compose.runOnIdle { server.writes.lastOrNull() == 1.0 }
         }
         compose.onNodeWithContentDescription("Play $FIXTURE_TITLE").assertIsFocused()
         screenshot("92-finished-back-on-the-row")
