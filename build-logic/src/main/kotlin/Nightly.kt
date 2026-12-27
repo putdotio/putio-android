@@ -23,6 +23,7 @@ internal object Nightly {
         path.startsWith("docs/") || path.startsWith(".agents/") -> false
         path.startsWith(".github/workflows/") || path.startsWith(".github/ISSUE_TEMPLATE/") -> false
         path in setOf(".github/actionlint.yaml", ".github/zizmor.yml", ".github/dependabot.yml", ".github/pull_request_template.md") -> false
+        path == "package.json" || path == "pnpm-lock.yaml" -> false
         docs.containsMatchIn(path) -> false
         testTree.containsMatchIn(path) || scriptTest.matches(path) -> false
         else -> true

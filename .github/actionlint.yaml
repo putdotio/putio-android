@@ -1,8 +1,0 @@
-# actionlint 1.7.12 predates the ubuntu-26.04 runner label.
-self-hosted-runner:
-  labels:
-    - ubuntu-26.04
-paths:
-  .github/workflows/play-*.yml:
-    ignore:
-      - 'unexpected key "queue" for "concurrency" section'

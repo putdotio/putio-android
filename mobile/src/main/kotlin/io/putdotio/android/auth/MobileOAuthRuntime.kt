@@ -200,14 +200,13 @@ internal class MobileOAuthRuntime(
             )
             val configuredClientId = (oauthConfiguration as? MobileOAuthConfiguration.Configured)?.clientId
             val putioClient = PutioClient(
-                PutioConfig(
-                    clientId = configuredClientId,
-                    clientName = MOBILE_OAUTH_CLIENT_NAME,
+                SessionServer.configure(
+                    PutioConfig(clientId = configuredClientId, clientName = MOBILE_OAUTH_CLIENT_NAME),
                 ),
                 okHttpClient = mobileHttpClient(),
             )
             val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-            val tokenStore = KeystoreAuthTokenStore(context)
+            val tokenStore = SessionServer.tokenStore(context)
             val downloadToken = MediaDownloadToken.from(putioClient)
             val authController = MobileAuthController(
                 exits = StoredMobileExits(context),

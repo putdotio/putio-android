@@ -1,0 +1,25 @@
+name: Cancelled delivery alert
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [Google Play Nightly, Google Play Weekly]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  alert:
+    if: >-
+      github.repository == 'putdotio/putio-android' && github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'cancelled'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: putdotio/.github/.github/actions/slack@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+        with:
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel-id: ${{ vars.SLACK_ALERTS_CHANNEL_ID }}
+          title: Android delivery cancelled
+          text: Check the run and Play state before starting another.
+          commit: ${{ github.event.workflow_run.head_sha }}
+          link: ${{ github.event.workflow_run.html_url }}

@@ -29,6 +29,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
+          verify-signature: true
           java-version: '21'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
@@ -79,13 +80,13 @@ jobs:
     env:
       FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
     if: >-
-      always() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
+      !cancelled() && github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
       (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || needs.plan.outputs.blocked != '' || needs.plan.outputs.base != '')
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: putdotio/.github/.github/actions/slack@54f2bf9b4146a1be1eacfbc25b493f51da0b38e2 # v5.0.0
+      - uses: putdotio/.github/.github/actions/slack@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
         with:
           bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
           channel-id: ${{ needs.submit.outputs.confirmed == 'true' && vars.SLACK_RELEASES_CHANNEL_ID || vars.SLACK_ALERTS_CHANNEL_ID }}
