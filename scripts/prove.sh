@@ -191,6 +191,11 @@ else
   [[ -f "${APK}" ]] || die "build succeeded but APK missing at ${APK}"
 fi
 
+if [[ "${PUTEMU}" == 1 ]]; then
+  test_apk="${REPO_ROOT}/${FLAVOR}/build/outputs/apk/androidTest/production/debug/${FLAVOR}-production-debug-androidTest.apk"
+  [[ -f "${test_apk}" ]] || die "missing test APK at ${test_apk}; build with :${FLAVOR}:assembleProductionDebugAndroidTest"
+fi
+
 if [[ "${EPHEMERAL}" == "1" ]]; then
   if avd_registered "${AVD_NAME}"; then die "refusing an existing ephemeral AVD"; fi
   log "creating ephemeral AVD ${AVD_NAME}"
@@ -219,7 +224,6 @@ fi
 
 if [[ "${PUTEMU}" == 1 ]]; then
   [[ "${OWNED}" == 1 ]] || die "putemu requires an owned emulator"
-  test_apk="${REPO_ROOT}/${FLAVOR}/build/outputs/apk/androidTest/production/debug/${FLAVOR}-production-debug-androidTest.apk"
   "${ADB}" -s "${SERIAL}" install -t "${APK}"
   "${ADB}" -s "${SERIAL}" install -t "${test_apk}"
   python3 -B "${REPO_ROOT}/scripts/prove_putemu.py" "${ADB}" "${SERIAL}" "${APP_ID}"

@@ -527,6 +527,27 @@ grep -Fq -- "--skip-build but no APK" "${prove_out}" || fail "newer putemu did n
 [[ ! -s "${state}/adb-calls" ]] || fail "missing APK proof touched adb" "${prove_out}"
 cat > "${proof_repo}/gradlew" <<'EOF'
 #!/usr/bin/env bash
+[[ "$1" == "-q" && "$2" == ":${PROOF_APP}:assembleProductionDebug" && "$3" == "${2}AndroidTest" ]]
+EOF
+chmod +x "${proof_repo}/gradlew"
+for app in mobile tv; do
+  apk_dir="${proof_repo}/${app}/build/outputs/apk/production/debug"
+  mkdir -p "${apk_dir}"
+  : > "${apk_dir}/${app}-production-debug.apk"
+  for mode in build skip; do
+    flags=()
+    if [[ "${mode}" == skip ]]; then flags+=(--skip-build); fi
+    if PATH="${tmpdir}/bin:${PATH}" PROOF_APP="${app}" "${proof_repo}/scripts/prove.sh" \
+      "${app}" --putemu ${flags[@]+"${flags[@]}"} >"${prove_out}" 2>&1; then
+      fail "putemu proof accepted a missing test APK" "${prove_out}"
+    fi
+    grep -Fq "missing test APK" "${prove_out}" || fail "putemu proof missed the test APK preflight" "${prove_out}"
+    if grep -Fq "creating ephemeral AVD" "${prove_out}"; then fail "missing test APK reached AVD creation"; fi
+    [[ ! -s "${state}/adb-calls" ]] || fail "missing test APK proof touched adb" "${prove_out}"
+  done
+done
+cat > "${proof_repo}/gradlew" <<'EOF'
+#!/usr/bin/env bash
 set -euo pipefail
 [[ "$#" == 2 && "$1" == ":tv:verifyLaunchProof" &&
   "$2" == "-Pandroid.testInstrumentationRunnerArguments.class=io.putdotio.android.LaunchSmokeTest" ]] || {
