@@ -4,8 +4,10 @@
 # evidence, tear down. Mobile launch proof uses :mobile:verifyCiPhoneLaunchProof.
 #
 #   scripts/prove.sh tv [flags]
+#   scripts/prove.sh <mobile|tv> --putemu [--skip-build] [--window]
 #
 # Flags:
+#   --putemu        run the offline Files proof on a new, disposable emulator
 #   --record        also capture a screen recording (default: screenshot only)
 #   --seconds N     recording length (default 10)
 #   --keep          leave the emulator running after the proof
@@ -35,25 +37,32 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 FLAVOR="${1:-}"; shift || { print_usage "${BASH_SOURCE[0]}"; exit 64; }
+PUTEMU=0
+if [[ "${1:-}" == "--putemu" ]]; then
+  PUTEMU=1
+  shift
+fi
 case "${FLAVOR}" in
   mobile)
-    die "mobile launch proof moved to Gradle Managed Device: ./gradlew :mobile:verifyCiPhoneLaunchProof -Pandroid.testInstrumentationRunnerArguments.class=io.putdotio.android.LaunchSmokeTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader"
+    [[ "${PUTEMU}" == 1 ]] || die "mobile launch proof moved to Gradle Managed Device: ./gradlew :mobile:verifyCiPhoneLaunchProof -Pandroid.testInstrumentationRunnerArguments.class=io.putdotio.android.LaunchSmokeTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader"
+    PROFILE="phone"
+    APP_ID="io.put.putio.mobile.debug"
     ;;
   tv)
     PROFILE="tv"
     APP_ID="io.put.putio.debug"
-    GRADLE_TASK=":tv:assembleProductionDebug"
-    APK="${PUTIO_PROVE_APK:-${REPO_ROOT}/tv/build/outputs/apk/production/debug/tv-production-debug.apk}"
     ;;
-  *) die "unknown flavor '${FLAVOR}' (expected tv)" ;;
+  *) die "unknown flavor '${FLAVOR}' (expected tv or mobile --putemu)" ;;
 esac
+GRADLE_TASK=":${FLAVOR}:assembleProductionDebug"
+APK="${PUTIO_PROVE_APK:-${REPO_ROOT}/${FLAVOR}/build/outputs/apk/production/debug/${FLAVOR}-production-debug.apk}"
 
 require_sdk_root
 
 RECORD=0
 RECORD_SECONDS=10
 KEEP=0
-EPHEMERAL=0
+EPHEMERAL="${PUTEMU}"
 HEADLESS=1
 SKIP_BUILD=0
 while [[ $# -gt 0 ]]; do
@@ -69,6 +78,10 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
+if [[ "${PUTEMU}" == 1 ]]; then
+  [[ "${RECORD}" == 0 && -z "${PUTIO_PROVE_APK:-}" ]] || die "--putemu requires the debug build without recording"
+  command -v putemu >/dev/null || die "putemu required on PATH"
+fi
 if [[ "${KEEP}" == "1" && "${EPHEMERAL}" == "1" ]]; then
   die "--keep and --ephemeral conflict: an ephemeral AVD is always deleted"
 fi
@@ -172,11 +185,19 @@ if [[ "${SKIP_BUILD}" == "1" ]]; then
   [[ -f "${APK}" ]] || die "--skip-build but no APK at ${APK}"
 else
   log "building ${GRADLE_TASK}"
-  (cd "${REPO_ROOT}" && ./gradlew -q "${GRADLE_TASK}")
+  tasks=("${GRADLE_TASK}")
+  if [[ "${PUTEMU}" == 1 ]]; then tasks+=("${GRADLE_TASK}AndroidTest"); fi
+  (cd "${REPO_ROOT}" && ./gradlew -q "${tasks[@]}")
   [[ -f "${APK}" ]] || die "build succeeded but APK missing at ${APK}"
 fi
 
+if [[ "${PUTEMU}" == 1 ]]; then
+  test_apk="${REPO_ROOT}/${FLAVOR}/build/outputs/apk/androidTest/production/debug/${FLAVOR}-production-debug-androidTest.apk"
+  [[ -f "${test_apk}" ]] || die "missing test APK at ${test_apk}; build with :${FLAVOR}:assembleProductionDebugAndroidTest"
+fi
+
 if [[ "${EPHEMERAL}" == "1" ]]; then
+  if avd_registered "${AVD_NAME}"; then die "refusing an existing ephemeral AVD"; fi
   log "creating ephemeral AVD ${AVD_NAME}"
   "${REPO_ROOT}/scripts/emulator.sh" create "${PROFILE}" --name "${AVD_NAME}"
   CREATED_EPHEMERAL=1
@@ -199,6 +220,15 @@ echo "BOOTED ${SERIAL}"
 if [[ "${PUTIO_PROVE_FAIL_AT:-}" == "after-boot" ]]; then
   echo "INJECTED_FAILURE after-boot"
   die "injected failure: after-boot"
+fi
+
+if [[ "${PUTEMU}" == 1 ]]; then
+  [[ "${OWNED}" == 1 ]] || die "putemu requires an owned emulator"
+  "${ADB}" -s "${SERIAL}" install -t "${APK}"
+  "${ADB}" -s "${SERIAL}" install -t "${test_apk}"
+  python3 -B "${REPO_ROOT}/scripts/prove_putemu.py" "${ADB}" "${SERIAL}" "${APP_ID}"
+  PROOF_OK=1
+  exit 0
 fi
 
 log "installing ${APK##*/} on ${SERIAL}"

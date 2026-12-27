@@ -5,9 +5,14 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.net.Uri
+import io.putdotio.android.PutioHttpClient
 import io.putdotio.sdk.PutioConfig
 import java.io.File
 import java.io.IOException
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
+import java.net.URI
 
 /**
  * put.io, or a local put.io server when `adb shell setprop debug.putio.local_server
@@ -26,7 +31,18 @@ public object SessionServer {
     public fun tokenStore(context: Context): AuthTokenStore =
         local?.let { LocalTokenStore(it.token) } ?: KeystoreAuthTokenStore(context)
 
-    internal fun open(context: Context): Unit = requireInstallFor(local, context)
+    internal fun open(context: Context) {
+        requireInstallFor(local, context)
+        local?.let {
+            ProxySelector.setDefault(it)
+            check(PutioHttpClient.shared.proxySelector === it)
+        }
+    }
+
+    public fun checkLocalServer(address: String) {
+        check(local != null && ProxySelector.getDefault() === local)
+        checkNotNull(local).checkRequests(address)
+    }
 
     private fun property(name: String): String =
         try {
@@ -77,8 +93,27 @@ internal fun requireInstallFor(local: LocalServer?, context: Context) {
     }
 }
 
-internal class LocalServer private constructor(private val apiUrl: String, val token: AccessToken?) {
+internal class LocalServer private constructor(private val address: String, val token: AccessToken?) : ProxySelector() {
+    private val apiUrl = "$address/v2/"
+    @Volatile private var refused = false
+
     fun configure(config: PutioConfig): PutioConfig = config.copy(baseUrl = apiUrl, uploadBaseUrl = apiUrl)
+
+    // OkHttp selects a route before DNS, including when it follows a media redirect.
+    override fun select(uri: URI): List<Proxy> {
+        if ("${uri.scheme}://${uri.rawAuthority}" != address) {
+            refused = true
+            // An IOException here makes OkHttp retry route selection indefinitely.
+            error("Refused a request outside the local server")
+        }
+        return listOf(Proxy.NO_PROXY)
+    }
+
+    override fun connectFailed(uri: URI, sa: SocketAddress, ioe: IOException) = Unit
+
+    fun checkRequests(expected: String) {
+        check(address == expected && !refused) { "Unexpected network destination in local session" }
+    }
 
     companion object {
         private val ADDRESS = Regex("""http://(127\.0\.0\.1|localhost):([1-9]\d{0,4})""")
@@ -89,7 +124,7 @@ internal class LocalServer private constructor(private val apiUrl: String, val t
             require(port != null && port <= MAX_PORT) {
                 "$ADDRESS_PROPERTY takes http://127.0.0.1:PORT or http://localhost:PORT"
             }
-            return LocalServer("$address/v2/", AccessToken.parse(token))
+            return LocalServer(address, AccessToken.parse(token))
         }
     }
 }

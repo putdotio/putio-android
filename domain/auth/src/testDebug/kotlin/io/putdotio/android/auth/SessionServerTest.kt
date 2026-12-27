@@ -3,6 +3,7 @@ package io.putdotio.android.auth
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sun.net.httpserver.HttpServer
 import io.putdotio.sdk.PutioClient
 import io.putdotio.sdk.PutioConfig
 import kotlinx.coroutines.test.runTest
@@ -19,7 +20,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.net.HttpURLConnection.HTTP_MOVED_TEMP
 import java.net.HttpURLConnection.HTTP_OK
+import java.net.InetSocketAddress
+import java.net.URI
 import java.util.concurrent.CopyOnWriteArrayList
 
 @RunWith(AndroidJUnit4::class)
@@ -35,6 +39,30 @@ class SessionServerTest {
             context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
         }
         context.dataDir.listFiles()?.forEach { it.deleteRecursively() }
+    }
+
+    @Test
+    fun aRefusedMediaRedirectFailsTheProofEvenWhenTheCallerHandlesTheFailure() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val address = "http://127.0.0.1:${server.address.port}"
+        val routes = checkNotNull(LocalServer.parse(address, ""))
+        val http = OkHttpClient.Builder().proxySelector(routes).build()
+        server.createContext("/stream") {
+            it.responseHeaders.add("Location", "http://127.0.0.1:1/media")
+            it.sendResponseHeaders(HTTP_MOVED_TEMP, -1)
+            it.close()
+        }
+        server.start()
+        try {
+            routes.checkRequests(address)
+            val request = Request.Builder().url("$address/stream").build()
+            val failure = assertThrows(IllegalStateException::class.java) { http.newCall(request).execute().close() }
+            assertEquals("Refused a request outside the local server", failure.message)
+            assertThrows(IllegalStateException::class.java) { routes.checkRequests(address) }
+            assertThrows(IllegalStateException::class.java) { routes.select(URI("https://example.invalid")) }
+        } finally {
+            server.stop(0)
+        }
     }
 
     @Test
