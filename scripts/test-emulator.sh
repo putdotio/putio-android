@@ -506,7 +506,7 @@ mkdir -p "${tmpdir}/bin"
 cat > "${tmpdir}/bin/putemu" <<'EOF'
 #!/usr/bin/env bash
 [[ "$1" == "--version" ]] || exit 1
-echo "putemu 0.10.1"
+echo "putemu 0.11.0"
 EOF
 chmod +x "${tmpdir}/bin/putemu"
 for app in mobile tv; do
@@ -520,6 +520,11 @@ done
 proof_repo="${tmpdir}/proof-repo"
 mkdir -p "${proof_repo}/scripts"
 cp "${REPO_ROOT}/scripts/"{prove,emulator,lib}.sh "${proof_repo}/scripts/"
+if PATH="${tmpdir}/bin:${PATH}" "${proof_repo}/scripts/prove.sh" tv --putemu --skip-build >"${prove_out}" 2>&1; then
+  fail "putemu proof accepted a missing APK" "${prove_out}"
+fi
+grep -Fq -- "--skip-build but no APK" "${prove_out}" || fail "newer putemu did not reach APK checks" "${prove_out}"
+[[ ! -s "${state}/adb-calls" ]] || fail "missing APK proof touched adb" "${prove_out}"
 cat > "${proof_repo}/gradlew" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail

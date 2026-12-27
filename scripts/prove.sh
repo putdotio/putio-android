@@ -80,7 +80,7 @@ done
 
 if [[ "${PUTEMU}" == 1 ]]; then
   [[ "${RECORD}" == 0 && -z "${PUTIO_PROVE_APK:-}" ]] || die "--putemu requires the debug build without recording"
-  [[ "$(putemu --version)" == "putemu 0.10.1" ]] || die "putemu 0.10.1 required on PATH"
+  command -v putemu >/dev/null || die "putemu required on PATH"
 fi
 if [[ "${KEEP}" == "1" && "${EPHEMERAL}" == "1" ]]; then
   die "--keep and --ephemeral conflict: an ephemeral AVD is always deleted"

@@ -61,7 +61,8 @@ each app for it.
 
 ### Offline Files proof
 
-Put `putemu` 0.10.1 on `PATH` after bootstrap. Run either proof:
+Put `putemu` on `PATH` after bootstrap. The oldest tested version is
+0.10.1. Newer versions can run the same proof:
 
 ```sh
 ./scripts/prove.sh mobile --putemu
