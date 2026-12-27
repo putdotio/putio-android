@@ -59,6 +59,22 @@ it or use a fresh emulator. To use put.io again, also set both properties to
 `""`. Release builds do not contain the setting; `./gradlew verifyRelease` checks
 each app for it.
 
+### Offline Files proof
+
+Put `putemu` 0.10.1 on `PATH` after bootstrap. Run either proof:
+
+```sh
+./scripts/prove.sh mobile --putemu
+./scripts/prove.sh tv --putemu
+```
+
+Each command creates a disposable emulator and a separate local account.
+The debug app moves a video, sends it to Trash, retries a refused restore
+and reopens the folder after a restart. The host checks the file ID and
+parent, the request log and the fault count. The app reads a range from
+the restored video. Requests outside the forwarded origin fail the proof.
+Use `--skip-build` only when both debug APKs (app and test) are current.
+
 ## Design assets and baseline profiles
 
 - For a design release, update the version, tarball and `integrity` in the

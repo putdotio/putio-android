@@ -502,6 +502,21 @@ fi
 grep -Fq "verifyCiPhoneLaunchProof" "${prove_out}" || fail "mobile refusal omitted GMD replacement command" "${prove_out}"
 [[ ! -s "${state}/adb-calls" ]] || fail "mobile refusal touched adb" "${prove_out}"
 
+mkdir -p "${tmpdir}/bin"
+cat > "${tmpdir}/bin/putemu" <<'EOF'
+#!/usr/bin/env bash
+[[ "$1" == "--version" ]] || exit 1
+echo "putemu 0.10.1"
+EOF
+chmod +x "${tmpdir}/bin/putemu"
+for app in mobile tv; do
+  if PATH="${tmpdir}/bin:${PATH}" "${REPO_ROOT}/scripts/prove.sh" "${app}" --putemu --keep >"${prove_out}" 2>&1; then
+    fail "putemu proof accepted --keep" "${prove_out}"
+  fi
+  grep -Fq "ephemeral AVD" "${prove_out}" || fail "putemu proof did not require a disposable AVD" "${prove_out}"
+  [[ ! -s "${state}/adb-calls" ]] || fail "putemu refusal touched adb" "${prove_out}"
+done
+
 proof_repo="${tmpdir}/proof-repo"
 mkdir -p "${proof_repo}/scripts"
 cp "${REPO_ROOT}/scripts/"{prove,emulator,lib}.sh "${proof_repo}/scripts/"
