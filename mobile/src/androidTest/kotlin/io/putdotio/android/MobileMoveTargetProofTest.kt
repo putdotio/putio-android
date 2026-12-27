@@ -27,17 +27,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.putdotio.android.design.PutioTheme
 import io.putdotio.android.files.FilesBrowserController
 import io.putdotio.android.files.FilesContent
-import io.putdotio.android.files.FilesCopyId
-import io.putdotio.android.files.FilesCopyProgress
 import io.putdotio.android.files.FilesCursor
-import io.putdotio.android.files.FilesDeleteMode
 import io.putdotio.android.files.FilesFolder
 import io.putdotio.android.files.FilesItem
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.files.FilesMoveTargetMemory
 import io.putdotio.android.files.FilesPage
-import io.putdotio.android.files.FilesRepository
-import io.putdotio.android.files.FilesSort
+import io.putdotio.android.files.StubFilesRepository
 import io.putdotio.android.files.MOBILE_FILES_COPY_ACTION_TAG
 import io.putdotio.android.files.MOBILE_FILES_MOVE_BACK_TAG
 import io.putdotio.android.files.MOBILE_FILES_MOVE_CANCEL_TAG
@@ -189,8 +185,9 @@ class MobileMoveTargetProofTest {
     }
 
     private fun openPicker(itemName: String, action: String?) {
-        compose.onNode(hasText(itemName) and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
-            .performSemanticsAction(SemanticsActions.OnLongClick)
+        val row = hasText(itemName) and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+        compose.waitUntil(5_000) { compose.onAllNodes(row).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(row).performSemanticsAction(SemanticsActions.OnLongClick)
         if (action == null) {
             compose.onNodeWithTag(MOBILE_FILES_COPY_ACTION_TAG).performClick()
         } else {
@@ -239,7 +236,7 @@ private val CLIP = item(14, "Sample clip.mp4", PutioFileType.VIDEO)
 private val NOTES = item(15, "Sample notes.txt", PutioFileType.TEXT)
 private val SHARED_VIDEO = item(13, "Harbor film.mp4", PutioFileType.VIDEO).copy(isShared = true)
 
-private class MoveTargetRepository : FilesRepository {
+private class MoveTargetRepository : StubFilesRepository() {
     val moves = mutableListOf<Pair<FilesItemId, FilesItemId>>()
     val listed = mutableListOf<FilesItemId>()
 
@@ -278,14 +275,6 @@ private class MoveTargetRepository : FilesRepository {
             CLIP.copy(parentId = moves.last { it.first == itemId }.second)
         },
     )
-
-    override suspend fun startCopy(itemId: FilesItemId, destinationId: FilesItemId): PutioResult<FilesCopyId> =
-        error("No copy")
-    override suspend fun checkCopy(copyId: FilesCopyId): PutioResult<FilesCopyProgress> = error("No copy")
-    override suspend fun loadNextPage(cursor: FilesCursor) = error("No paging")
-    override suspend fun persistSort(folderId: FilesItemId, sort: FilesSort) = error("No sort")
-    override suspend fun rename(itemId: FilesItemId, name: String) = error("No rename")
-    override suspend fun delete(itemIds: List<FilesItemId>, mode: FilesDeleteMode) = error("No delete")
 }
 
 private const val DIALOG_EXIT_MILLIS = 1_000L

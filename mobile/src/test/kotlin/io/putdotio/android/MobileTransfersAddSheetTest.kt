@@ -31,14 +31,13 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.putdotio.android.auth.MobileAuthSessionId
 import io.putdotio.android.design.PutioTheme
-import io.putdotio.android.files.FilesCursor
 import io.putdotio.android.files.FilesFolder
 import io.putdotio.android.files.FilesItem
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.files.FilesPage
 import io.putdotio.android.files.MOBILE_FILES_MOVE_HERE_TAG
 import io.putdotio.android.files.MOBILE_FILES_MOVE_PICKER_TAG
-import io.putdotio.android.files.StubFilesRepository
+import io.putdotio.android.files.destinationRepository
 import io.putdotio.android.files.mobileFilesMoveFolderTag
 import io.putdotio.android.transfers.AppTransferStatus
 import io.putdotio.android.transfers.MOBILE_TRANSFER_ADD_CONFIRM_TAG
@@ -124,12 +123,10 @@ class MobileTransfersAddSheetTest {
     fun pastedLinksAddTogetherToTheFolderChosenWithTheMovePicker() {
         val draft = MobileTransferDraft()
         val folder = FilesItem(FilesItemId(8L), FilesFolder.Root.id, "Sample folder", PutioFileType.FOLDER, 0L, "")
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId) = error("Unexpected folder read")
-            override suspend fun loadMoveDestinations(folderId: FilesItemId, cursor: FilesCursor?) =
-                PutioResult.Success(
-                    FilesPage(if (folderId == FilesFolder.Root.id) listOf(folder) else emptyList(), null),
-                )
+        val repository = destinationRepository { folderId, _ ->
+            PutioResult.Success(
+                FilesPage(if (folderId == FilesFolder.Root.id) listOf(folder) else emptyList(), null),
+            )
         }
         val events = mutableListOf<TransfersEvent>()
         compose.setBuiltContent {

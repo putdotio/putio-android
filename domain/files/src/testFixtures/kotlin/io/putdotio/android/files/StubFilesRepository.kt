@@ -4,6 +4,16 @@ import io.putdotio.android.PutioResult
 import io.putdotio.sdk.files.FileDeleteResult
 import io.putdotio.sdk.files.FileMoveError
 
+public fun destinationRepository(
+    respond: suspend (FilesItemId, FilesCursor?) -> PutioResult<FilesPage>,
+): FilesRepository = object : StubFilesRepository() {
+    override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
+        error("Unexpected source read")
+
+    override suspend fun loadMoveDestinations(folderId: FilesItemId, cursor: FilesCursor?) =
+        respond(folderId, cursor)
+}
+
 public abstract class StubFilesRepository : FilesRepository {
     override suspend fun loadNextPage(cursor: FilesCursor): PutioResult<FilesPage> =
         error("Unexpected continuation")

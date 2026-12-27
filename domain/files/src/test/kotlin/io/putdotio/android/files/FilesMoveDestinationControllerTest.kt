@@ -26,22 +26,15 @@ class FilesMoveDestinationControllerTest {
         val failure = PutioFailure.Unexpected(IllegalStateException("offline page"))
         val calls = mutableListOf<Pair<FilesItemId, FilesCursor?>>()
         var continuations = 0
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Source browser must not load")
-            override suspend fun loadMoveDestinations(
-                folderId: FilesItemId,
-                cursor: FilesCursor?,
-            ): PutioResult<FilesPage> {
-                calls += folderId to cursor
-                return when {
-                    folderId == FilesFolder.Root.id -> PutioResult.Success(
-                        FilesPage(listOf(source, target, folder(-1L)), null),
-                    )
-                    cursor == null -> PutioResult.Success(FilesPage(emptyList(), FilesCursor("next")))
-                    ++continuations == 1 -> PutioResult.Failure(failure)
-                    else -> PutioResult.Success(FilesPage(listOf(source, target, folder(10L)), cursor))
-                }
+        val repository = destinationRepository { folderId, cursor ->
+            calls += folderId to cursor
+            when {
+                folderId == FilesFolder.Root.id -> PutioResult.Success(
+                    FilesPage(listOf(source, target, folder(-1L)), null),
+                )
+                cursor == null -> PutioResult.Success(FilesPage(emptyList(), FilesCursor("next")))
+                ++continuations == 1 -> PutioResult.Failure(failure)
+                else -> PutioResult.Success(FilesPage(listOf(source, target, folder(10L)), cursor))
             }
         }
         val controller = FilesMoveDestinationController(source, FilesFolder.Root.id, repository, this)
@@ -75,16 +68,9 @@ class FilesMoveDestinationControllerTest {
     @Test
     fun aFolderMadeInThePickerIsListedAndOpensWithoutARead() = runBlocking {
         var reads = 0
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Source browser must not load")
-            override suspend fun loadMoveDestinations(
-                folderId: FilesItemId,
-                cursor: FilesCursor?,
-            ): PutioResult<FilesPage> {
-                reads++
-                return PutioResult.Success(FilesPage(listOf(target), null))
-            }
+        val repository = destinationRepository { _, _ ->
+            reads++
+            PutioResult.Success(FilesPage(listOf(target), null))
         }
         val controller = FilesMoveDestinationController(source, FilesFolder.Root.id, repository, this)
         try {
@@ -110,16 +96,10 @@ class FilesMoveDestinationControllerTest {
 
     @Test
     fun aDestinationPickerWithoutASourceAcceptsRootAndEveryFolder() = runBlocking {
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Source browser must not load")
-            override suspend fun loadMoveDestinations(
-                folderId: FilesItemId,
-                cursor: FilesCursor?,
-            ): PutioResult<FilesPage> =
-                PutioResult.Success(
-                    FilesPage(if (folderId == FilesFolder.Root.id) listOf(source) else emptyList(), null),
-                )
+        val repository = destinationRepository { folderId, _ ->
+            PutioResult.Success(
+                FilesPage(if (folderId == FilesFolder.Root.id) listOf(source) else emptyList(), null),
+            )
         }
         val controller = FilesMoveDestinationController(repository, this)
         try {
@@ -139,19 +119,12 @@ class FilesMoveDestinationControllerTest {
     @Test
     fun rootCanBeChosenFromNestedSourceAndInitialLoadFailureCanRetry() = runBlocking {
         var loads = 0
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Unexpected source read")
-            override suspend fun loadMoveDestinations(
-                folderId: FilesItemId,
-                cursor: FilesCursor?,
-            ): PutioResult<FilesPage> {
-                loads += 1
-                return if (loads == 1) {
-                    PutioResult.Failure(PutioFailure.Unexpected(IllegalStateException("offline")))
-                } else {
-                    PutioResult.Success(FilesPage(emptyList(), null))
-                }
+        val repository = destinationRepository { _, _ ->
+            loads += 1
+            if (loads == 1) {
+                PutioResult.Failure(PutioFailure.Unexpected(IllegalStateException("offline")))
+            } else {
+                PutioResult.Success(FilesPage(emptyList(), null))
             }
         }
         val controller = FilesMoveDestinationController(source.copy(parentId = target.id), target.id, repository, this)
@@ -172,21 +145,15 @@ class FilesMoveDestinationControllerTest {
         val started = CompletableDeferred<Unit>()
         val childPage = CompletableDeferred<PutioResult<FilesPage>>()
         val finished = CompletableDeferred<Unit>()
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Unexpected source read")
-            override suspend fun loadMoveDestinations(
-                folderId: FilesItemId,
-                cursor: FilesCursor?,
-            ): PutioResult<FilesPage> =
-                if (folderId == FilesFolder.Root.id) {
-                    PutioResult.Success(FilesPage(listOf(target), null))
-                } else {
-                    started.complete(Unit)
-                    withContext(NonCancellable) {
-                        try { childPage.await() } finally { finished.complete(Unit) }
-                    }
+        val repository = destinationRepository { folderId, _ ->
+            if (folderId == FilesFolder.Root.id) {
+                PutioResult.Success(FilesPage(listOf(target), null))
+            } else {
+                started.complete(Unit)
+                withContext(NonCancellable) {
+                    try { childPage.await() } finally { finished.complete(Unit) }
                 }
+            }
         }
         val controller = FilesMoveDestinationController(source, FilesFolder.Root.id, repository, this)
         try {
@@ -209,21 +176,14 @@ class FilesMoveDestinationControllerTest {
     @Test
     fun aRememberedPathOpensAtItsFolderWithItsCurrentNameAndBackReadsEachAncestor() = runBlocking {
         val calls = mutableListOf<FilesItemId>()
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Unexpected source read")
-            override suspend fun loadMoveDestinations(
-                folderId: FilesItemId,
-                cursor: FilesCursor?,
-            ): PutioResult<FilesPage> {
-                calls += folderId
-                val parent = when (folderId) {
-                    nested.id -> nested.copy(parentId = target.id, name = "Renamed folder")
-                    target.id -> target
-                    else -> null
-                }
-                return PutioResult.Success(FilesPage(emptyList(), null, parent = parent))
+        val repository = destinationRepository { folderId, _ ->
+            calls += folderId
+            val parent = when (folderId) {
+                nested.id -> nested.copy(parentId = target.id, name = "Renamed folder")
+                target.id -> target
+                else -> null
             }
+            PutioResult.Success(FilesPage(emptyList(), null, parent = parent))
         }
         val path = listOf(FilesFolder(target.id, target.name), FilesFolder(nested.id, nested.name))
         val controller = FilesMoveDestinationController(source, FilesFolder.Root.id, repository, this, path)
@@ -245,19 +205,12 @@ class FilesMoveDestinationControllerTest {
     @Test
     fun aRememberedFolderThatCannotBeReadReopensAtRoot() = runBlocking {
         val calls = mutableListOf<FilesItemId>()
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Unexpected source read")
-            override suspend fun loadMoveDestinations(
-                folderId: FilesItemId,
-                cursor: FilesCursor?,
-            ): PutioResult<FilesPage> {
-                calls += folderId
-                return if (folderId == FilesFolder.Root.id) {
-                    PutioResult.Success(FilesPage(listOf(target), null))
-                } else {
-                    PutioResult.Failure(PutioFailure.Unexpected(IllegalStateException("not found")))
-                }
+        val repository = destinationRepository { folderId, _ ->
+            calls += folderId
+            if (folderId == FilesFolder.Root.id) {
+                PutioResult.Success(FilesPage(listOf(target), null))
+            } else {
+                PutioResult.Failure(PutioFailure.Unexpected(IllegalStateException("not found")))
             }
         }
         val controller = FilesMoveDestinationController(repository, this, listOf(FilesFolder(nested.id, "Gone")))
@@ -274,17 +227,10 @@ class FilesMoveDestinationControllerTest {
     @Test
     fun aRememberedFolderMovedElsewhereKeepsOnlyRootAboveIt() = runBlocking {
         val calls = mutableListOf<FilesItemId>()
-        val repository = object : StubFilesRepository() {
-            override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-                error("Unexpected source read")
-            override suspend fun loadMoveDestinations(
-                folderId: FilesItemId,
-                cursor: FilesCursor?,
-            ): PutioResult<FilesPage> {
-                calls += folderId
-                val parent = nested.copy(parentId = FilesItemId(42L)).takeIf { folderId == nested.id }
-                return PutioResult.Success(FilesPage(emptyList(), null, parent = parent))
-            }
+        val repository = destinationRepository { folderId, _ ->
+            calls += folderId
+            val parent = nested.copy(parentId = FilesItemId(42L)).takeIf { folderId == nested.id }
+            PutioResult.Success(FilesPage(emptyList(), null, parent = parent))
         }
         val path = listOf(FilesFolder(target.id, target.name), FilesFolder(nested.id, nested.name))
         val controller = FilesMoveDestinationController(repository, this, path)
@@ -303,7 +249,8 @@ class FilesMoveDestinationControllerTest {
     fun aRememberedAncestorReadOnBackTakesItsCurrentNameAndPlace() = runBlocking {
         val deeper = folder(10L)
         val calls = mutableListOf<FilesItemId>()
-        val repository = destinations(calls) { folderId ->
+        val repository = destinationRepository { folderId, _ ->
+            calls += folderId
             val parent = when (folderId) {
                 deeper.id -> deeper.copy(parentId = nested.id)
                 nested.id -> nested.copy(parentId = FilesItemId(42L), name = "Renamed folder")
@@ -330,7 +277,8 @@ class FilesMoveDestinationControllerTest {
     @Test
     fun aRememberedFolderNowInsideTheMovedItemReopensAtRoot() = runBlocking {
         val calls = mutableListOf<FilesItemId>()
-        val repository = destinations(calls) { folderId ->
+        val repository = destinationRepository { folderId, _ ->
+            calls += folderId
             val parent = nested.copy(parentId = source.id).takeIf { folderId == nested.id }
             PutioResult.Success(FilesPage(emptyList(), null, parent = parent))
         }
@@ -349,7 +297,10 @@ class FilesMoveDestinationControllerTest {
     fun aRejectedSessionOpeningARememberedFolderStaysVisible() = runBlocking {
         val rejected = PutioFailure.AuthenticationRequired(PutioConfigurationException("expired"))
         val calls = mutableListOf<FilesItemId>()
-        val repository = destinations(calls) { PutioResult.Failure(rejected) }
+        val repository = destinationRepository { folderId, _ ->
+            calls += folderId
+            PutioResult.Failure(rejected)
+        }
         val controller = FilesMoveDestinationController(repository, this, listOf(FilesFolder(nested.id, nested.name)))
         try {
             val failed = controller.awaitState { it.current.content is FilesContent.Failed }
@@ -358,21 +309,6 @@ class FilesMoveDestinationControllerTest {
             assertEquals(listOf(nested.id), calls)
         } finally {
             controller.close()
-        }
-    }
-
-    private fun destinations(
-        calls: MutableList<FilesItemId>,
-        respond: (FilesItemId) -> PutioResult<FilesPage>,
-    ) = object : StubFilesRepository() {
-        override suspend fun loadFolder(folderId: FilesItemId): PutioResult<FilesPage> =
-            error("Unexpected source read")
-        override suspend fun loadMoveDestinations(
-            folderId: FilesItemId,
-            cursor: FilesCursor?,
-        ): PutioResult<FilesPage> {
-            calls += folderId
-            return respond(folderId)
         }
     }
 
