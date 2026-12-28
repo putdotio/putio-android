@@ -9,6 +9,7 @@ import io.putdotio.sdk.files.PutioFileType
 import io.putdotio.sdk.files.PutioFolderType
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,32 +38,39 @@ class SdkFilesMoveRepositoryTest {
 
     @Test
     fun folderOnlyQueryAndContinuationExcludeVirtualAndNonFolderRows() = runBlocking {
-        val regular = sdkFolder(4L)
         val shared = sdkFolder(5L).copy(folderType = PutioFolderType.SHARED_ROOT)
-        val rows = listOf(regular, shared, sdkFolder(-1L), sdkFolder(6L).copy(fileType = PutioFileType.VIDEO))
+        val excluded = listOf(shared, sdkFolder(-1L), sdkFolder(6L).copy(fileType = PutioFileType.VIDEO))
         var folderQuery: FilesListQuery? = null
         var continuationQuery: FilesContinueQuery? = null
         val repository = repository(
             list = { folderId, query ->
                 assertEquals(0L, folderId)
                 folderQuery = query
-                FilesListResponse(files = rows, cursor = "next", status = "OK")
+                FilesListResponse(files = excluded + sdkFolder(3L), cursor = "next", status = "OK")
             },
             continueList = { cursor, query ->
                 assertEquals("next", cursor)
                 continuationQuery = query
-                FilesListResponse(files = rows, status = "OK")
+                FilesListResponse(files = excluded + sdkFolder(4L), status = "OK")
             },
         )
         val first = repository.loadMoveDestinations(FilesFolder.Root.id) as PutioResult.Success
-        assertEquals(listOf(regular.toFilesItem()), first.value.items)
+        val firstFolder = FilesItem(
+            FilesItemId(3L), FilesItemId(0L), "folder-3", PutioFileType.FOLDER, 0L, "2026-09-06",
+        )
+        assertEquals(listOf(firstFolder), first.value.items)
+        assertEquals(FilesCursor("next"), first.value.nextCursor)
         assertEquals(PutioFileType.FOLDER, folderQuery?.fileType)
         assertEquals(50, folderQuery?.perPage)
         assertEquals(false, folderQuery?.noCursor)
         val second = repository.loadMoveDestinations(
             FilesFolder.Root.id, first.value.nextCursor,
         ) as PutioResult.Success
-        assertEquals(listOf(regular.toFilesItem()), second.value.items)
+        val secondFolder = FilesItem(
+            FilesItemId(4L), FilesItemId(0L), "folder-4", PutioFileType.FOLDER, 0L, "2026-09-06",
+        )
+        assertEquals(listOf(secondFolder), second.value.items)
+        assertNull(second.value.nextCursor)
         assertEquals(50, continuationQuery?.perPage)
         assertTrue(repository.loadMoveDestinations(FilesItemId(-1L)) is PutioResult.Failure)
     }
