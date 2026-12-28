@@ -10,17 +10,23 @@ upload while the commit outcome is unknown.**
 2. Compare the mobile and TV version codes, track and release status with
    Play Console. If the outcome is unclear, leave the checkpoint intact.
 3. Choose the [recovery operation](../build-logic/src/main/kotlin/OwnerTask.kt)
-   below. Use the latest digest from `inspect` for each change.
+   below. For each change, copy the exact digest from the latest `inspect`
+   into `revision`. Check `confirmed` only after the writer has stopped,
+   you've reconciled both bundles and you've verified the requested outcome
+   in Play. Leave unlisted inputs blank.
 
-| Situation                                                                 | Action                                                     |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Play committed both bundles, but the workflow stopped before verification | Run `confirm-delivery`.                                    |
-| The checkpoint has a receipt, but Play never committed                    | Run `abandon-upload`. The reserved codes stay spent.       |
-| A promotion stopped midway                                                | Reconcile the production track before `finish-inspection`. |
-| An interrupted promotion reached production                               | Run `confirm-release`.                                     |
-| The candidate will never ship                                             | Run `cancel-candidate`.                                    |
+| Situation                                                                 | Operation           | Additional input                                                            |
+| ------------------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------- |
+| Play committed both bundles, but the workflow stopped before verification | `confirm-delivery`  | None. The workflow uses the pending receipt.                                |
+| The checkpoint has a receipt, but Play never committed                    | `abandon-upload`    | `tv_code`: pending upload's TV version code. The reserved codes stay spent. |
+| A promotion stopped midway and you've reconciled the production track     | `finish-inspection` | `run`: exact `writer` value from `inspect` (run ID and attempt).            |
+| An interrupted promotion reached production                               | `confirm-release`   | `tv_code`: active candidate's TV version code.                              |
+| The candidate will never ship                                             | `cancel-candidate`  | `tv_code`: active candidate's TV version code.                              |
 
-An upload that stopped before its commit needs no recovery. The next delivery
+If `inspect` shows a `writer`, complete `finish-inspection` before confirming
+or cancelling the candidate. Run `inspect` again for the new `revision`.
+
+An upload that stopped before recording a receipt needs no recovery. The next delivery
 replaces it, and its version codes stay spent.
 
 [Play Release](../.github/workflows/play-release.yml) and
