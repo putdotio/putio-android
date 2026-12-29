@@ -5,6 +5,33 @@ import org.junit.Test
 
 class AnalyticsAllowlistTest {
     @Test
+    fun appOpenedKeepsRouteNames() {
+        listOf(
+            "Washington, D.C.", "Zürich", "Zu\u0308rich", "St. John's", "St. John’s", "東京", "a".repeat(64),
+        ).forEach { route ->
+            val event = AppOpened(Entry.Resume, route)
+            assertEquals(
+                mapOf("entry" to "resume", "route" to route),
+                AnalyticsAllowlist.allowedProperties(event.name, event.properties),
+            )
+        }
+    }
+
+    @Test
+    fun routeStaysLimitedToShortNamesOnAppOpened() {
+        listOf("", "a".repeat(65), "Zürich\n", "user@example.org", "https://example.org/").forEach { value ->
+            assertEquals(
+                emptyMap<String, Any>(),
+                AnalyticsAllowlist.allowedProperties("app_opened", mapOf("route" to value)),
+            )
+        }
+        assertEquals(
+            emptyMap<String, Any>(),
+            AnalyticsAllowlist.allowedProperties("screen_viewed", mapOf("route" to "Washington, D.C.")),
+        )
+    }
+
+    @Test
     fun everyScreenValueLeaves() {
         AnalyticsEvent.Screen.entries.forEach { screen ->
             assertEquals(

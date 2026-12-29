@@ -185,7 +185,7 @@ internal object AnalyticsAllowlist {
     )
 
     private val eventPatternProperties: Map<String, Map<String, Regex>> = mapOf(
-        "app_opened" to mapOf("route" to Regex("""[A-Za-z0-9_ .()-]{1,64}""")),
+        "app_opened" to mapOf("route" to Regex("""[\p{L}\p{M}0-9_ .,'’()-]{1,64}""")),
     )
 
     private val patternProperties: Map<String, Regex> = mapOf(
