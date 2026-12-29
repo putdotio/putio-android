@@ -13,8 +13,33 @@ put.io CLI profile.
 
 ## Build and verify
 
-[Build, Verify & Proof](AGENTS.md#build-verify--proof) lists the build commands
-and checks for each change. To format Markdown, run `pnpm exec oxfmt '**/*.md'`.
+```bash
+./gradlew verify                # canonical gate
+./gradlew :mobile:assembleProductionDebug :tv:assembleProductionDebug
+```
+
+- [PutioRootPlugin](build-logic/src/main/kotlin/PutioRootPlugin.kt) registers the `verify` lanes.
+- App and library modules run detekt without a baseline; fix at source (narrowest suppression + constraint comment only).
+- Script checks cache on `scripts/`, verified files, and host tool versions; register any new checked file under those inputs.
+- `lintVital` is off (`checkReleaseBuilds = false`); release lanes must run `lint` explicitly.
+- `verifyRelease` fails on declarations R8 removed that no source references; `verifyLibraries` fails on unused catalog aliases and hard-coded catalog coordinates. Delete the code or alias.
+
+For code changes run `./gradlew verify`, both debug assembles and the checks
+for the affected behavior. For copy-only changes run the normal build checks
+and check the strings and placeholders. No device, live account or capture
+is needed for wording alone. Keep the [legal and capture safeguards](AGENTS.md#hazards).
+For docs only, use the first row. Report any required checks you skipped.
+
+- **Docs only:** `./gradlew verifyDocs`, then run the edited commands.
+- **Domain/core:** `./gradlew :domain:<name>:testDebugUnitTest` or `:core:<name>:testDebugUnitTest`.
+- **App ViewModels/services:** `./gradlew :mobile:testProductionDebugUnitTest` or `:tv:testProductionDebugUnitTest`.
+- **UI behavior, navigation, playback or launch:** Mobile `:mobile:verifyCiPhoneLaunchProof` (`-Pandroid.testInstrumentationRunnerArguments.class=io.putdotio.android.LaunchSmokeTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader`) + [verify-putio-android](.agents/skills/verify-putio-android/SKILL.md); TV `./scripts/prove.sh tv` or opt-in `*ProofTest`.
+- **Live API:** Mobile [verify-putio-android](.agents/skills/verify-putio-android/SKILL.md) with fixture ledger; TV [`TvPinsLiveProofTest`](tv/src/androidTest/kotlin/io/putdotio/android/tv/TvPinsLiveProofTest.kt) requires an existing test session on the TV, `putio.tv.pins.fixture` and `putio.tv.pins.runId`. If signed out, report live proof as blocked. The mobile helper cannot sign in the TV.
+- **Tokens/icons:** `./gradlew syncDesignAssets` or `generateIcons`, then `./gradlew verify`.
+- **Layout or interaction change:** Reviewed `.evidence/` captures attached via `gh pr comment <n> --attach <file>`.
+- Update `README.md` feature list for new product areas and `DESIGN.md` for token or design changes.
+
+To format Markdown, run `pnpm exec oxfmt '**/*.md'`.
 
 For `verifyScripts`, use Bash 3.2 or later and put `shellcheck`, `ffprobe` and
 `ffmpeg` on `PATH`. FFmpeg needs the `freezedetect` filter and `libx264` encoder.
