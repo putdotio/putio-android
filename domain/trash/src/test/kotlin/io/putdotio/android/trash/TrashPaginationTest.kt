@@ -187,11 +187,13 @@ class TrashPaginationTest {
             controller.restore(FilesItemId(7L))
             val pending = controller.awaitState { it.restoreOutcome?.check == TrashRestoreCheck.UNAVAILABLE }
             assertEquals(TrashRestoreSubmission.UNCERTAIN, pending.restoreOutcome?.submission)
-            assertEquals(1, trash.repository.loadCount)
-            controller.assertOldCursorStaysUnused(trash)
+            assertTrue(controller.awaitIdle().refreshFailure != null)
+            assertEquals(2, trash.repository.loadCount)
+            assertFalse(controller.dispatch(TrashEvent.LoadNextPage))
             trash.offline = false
-            assertTrue(controller.dispatch(TrashEvent.Refresh))
-            controller.awaitIdle()
+            assertTrue(controller.dispatch(TrashEvent.Retry))
+            assertEquals(listOf(8L, 9L), controller.awaitIdle().items.map { it.id.value })
+            assertTrue(controller.awaitIdle().nextCursor != null)
             trash.repository.onResolve = { PutioResult.Success(liveItem(trashItem(it.value))) }
             trash.offline = true
             assertTrue(controller.dispatch(TrashEvent.CheckRestore))

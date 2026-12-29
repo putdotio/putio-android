@@ -21,10 +21,7 @@ internal fun TrashMachine.completeRestore(
         restoreOutcome = outcome.copy(submission = submission, submissionFailure = failure),
         authenticationFailure = failure?.authFailure() ?: state.authenticationFailure,
     ))
-    return if (submission == TrashRestoreSubmission.REJECTED) next else {
-        val pending = next.invalidateTrashCursors()
-        pending.startCheck() ?: pending
-    }
+    return if (submission == TrashRestoreSubmission.REJECTED) next else next.startCheck() ?: next
 }
 
 internal fun TrashMachine.completeCheck(
@@ -36,13 +33,15 @@ internal fun TrashMachine.completeCheck(
     val failure = result.readFailure(completed.item)
     return if (failure != null) {
         val unavailable = failure.isNotFound
-        copy(request = null, state = state.copy(
+        val next = copy(request = null, state = state.copy(
             restoreOutcome = outcome.copy(
                 check = if (unavailable) TrashRestoreCheck.UNAVAILABLE else TrashRestoreCheck.FAILED,
                 checkFailure = failure,
             ),
             authenticationFailure = failure.authFailure() ?: state.authenticationFailure,
         ))
+        val paginated = (state.content as? TrashContent.Loaded)?.nextCursor != null
+        if (paginated && next.state.authenticationFailure == null) next.invalidateTrashCursors().startList() else next
     } else if (result is PutioResult.Success) {
         val resolved = result.value
         copy(request = null, state = state.copy(
