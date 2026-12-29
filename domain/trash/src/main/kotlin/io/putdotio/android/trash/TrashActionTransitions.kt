@@ -81,7 +81,7 @@ internal fun TrashMachine.startActionCheck(): TrashMachine? {
         request == null && it.isPending && it.submission != TrashActionSubmission.SUBMITTING
     } ?: return null
     val checking = outcome.copy(check = TrashActionCheck.CHECKING, checkFailure = null)
-    return copy(state = state.copy(actionOutcome = checking)).startList(verifiesAction = true)
+    return copy(state = state.copy(actionOutcome = checking)).invalidateTrashCursors().startList(verifiesAction = true)
 }
 
 private fun TrashMachine.dismissActionOutcome(): TrashMachine? =
