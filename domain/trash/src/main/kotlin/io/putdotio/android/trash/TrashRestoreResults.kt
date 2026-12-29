@@ -21,7 +21,10 @@ internal fun TrashMachine.completeRestore(
         restoreOutcome = outcome.copy(submission = submission, submissionFailure = failure),
         authenticationFailure = failure?.authFailure() ?: state.authenticationFailure,
     ))
-    return if (submission == TrashRestoreSubmission.REJECTED) next else next.startCheck() ?: next
+    return if (submission == TrashRestoreSubmission.REJECTED) next else {
+        val pending = next.invalidateTrashCursors()
+        pending.startCheck() ?: pending
+    }
 }
 
 internal fun TrashMachine.completeCheck(
@@ -50,7 +53,7 @@ internal fun TrashMachine.completeCheck(
             restoredItemIds = state.restoredItemIds + resolved.id,
             restoredOccurrences = state.restoredOccurrences + (resolved.id to completed.item.deletedAt),
             lastRestoredItem = resolved,
-        )).startList()
+        )).invalidateTrashCursors().startList()
     } else {
         this
     }

@@ -10,6 +10,13 @@ internal fun TrashMachine.read(event: TrashEvent.ReadEvent): TrashMachine? = whe
     TrashEvent.LoadNextPage -> startNextPage()
 }
 
+// A failed refresh keeps the visible rows, but only a fresh first page can supply valid cursors.
+internal fun TrashMachine.invalidateTrashCursors(): TrashMachine {
+    val content = state.content as? TrashContent.Loaded ?: return this
+    val visible = content.copy(nextCursor = null, snapshotCursor = null, pageFailure = null)
+    return copy(state = state.copy(content = visible))
+}
+
 private val TrashMachine.isVerifyingAction: Boolean
     get() = state.actionOutcome?.check == TrashActionCheck.CHECKING
 
