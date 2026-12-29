@@ -15,6 +15,9 @@ SITUATION = {"files": [
     {"id": 12, "name": "Films", "files": []},
 ]}
 
+# These change the account even as a GET. The proof starts signed in, so it needs no code.
+GET_WRITES = ("auth.code.create", "files.put-mp4-to-my-folders", "files.start-from.delete")
+
 
 class World:
     def __init__(self, info: dict):
@@ -62,7 +65,9 @@ class World:
             operation = entry["operation"]
             if entry["unknown"] or entry["unknown_options"] or entry["status"] == 501:
                 raise AssertionError(f"Unexpected putemu operation or options: {operation} {entry['unknown_options']}")
-            if operation in ("files.move", "files.delete", "trash.restore"):
+            # A POST with a cursor only reads the next page.
+            reads = entry["method"] in ("GET", "HEAD") or operation.endswith(".continue")
+            if not reads or operation in GET_WRITES:
                 mutations.append((operation, entry["status"]))
         expected = [("files.move", 200), ("files.delete", 200), ("trash.restore", 403), ("trash.restore", 200)]
         count = {"move": 1, "trash": 2, "refuse": 3, "restore": 4, "reopen": 4}[step]
