@@ -68,8 +68,14 @@ class World:
             # A POST with a cursor only reads the next page.
             reads = entry["method"] in ("GET", "HEAD") or operation.endswith(".continue")
             if not reads or operation in GET_WRITES:
-                mutations.append((operation, entry["status"]))
-        expected = [("files.move", 200), ("files.delete", 200), ("trash.restore", 403), ("trash.restore", 200)]
+                mutations.append((operation, entry["status"], entry["fault"]))
+        # A refresh can retire the one-shot fault. Its mark stays on the refused request.
+        expected = [
+            ("files.move", 200, None),
+            ("files.delete", 200, None),
+            ("trash.restore", 403, {"status": 403}),
+            ("trash.restore", 200, None),
+        ]
         count = {"move": 1, "trash": 2, "refuse": 3, "restore": 4, "reopen": 4}[step]
         if mutations != expected[:count]:
             raise AssertionError(f"{step}: unexpected writes {mutations}")
@@ -78,11 +84,6 @@ class World:
                      if r["file"] == 11 and r["operation"] in ("files.stream", "media.content")]
             if media != [("files.stream", 302), ("media.content", 206)]:
                 raise AssertionError(f"Expected a redirected local media range request, got {media}")
-
-    def check_fault(self) -> None:
-        fault, = self.request("/_putemu/fault")["faults"]
-        if fault["operation"] != "trash.restore" or fault["acted"] != 1:
-            raise AssertionError("Expected one refused restore")
 
 
 @contextmanager
@@ -130,8 +131,6 @@ def prove(adb: str, serial: str, package: str) -> None:
                     except AssertionError as failure:
                         raise error from failure
                     raise error
-                if step == "refuse":
-                    world.check_fault()
                 world.check_location(trashed=step in ("trash", "refuse"))
                 world.check_log(step)
                 print(f"putemu: {step} passed", flush=True)
