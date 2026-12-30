@@ -10,8 +10,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-internal fun tagCandidate(pair: Candidate) = CandidateTags(env("TAG_TOKEN")).ensure(pair)
-
 internal class CandidateTags(
     private val token: String,
     private val endpoint: String = "https://api.github.com/repos/putdotio/putio-android/git",

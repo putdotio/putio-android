@@ -79,6 +79,9 @@ jobs:
       - name: Check Markdown links
         uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
 
+      - name: Test Play workflow routing
+        run: /usr/bin/python3 -B scripts/test_play_workflows.py
+
       - name: Scan secrets and workflows
         if: ${{ !cancelled() }}
         uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0

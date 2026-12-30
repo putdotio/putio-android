@@ -17,6 +17,10 @@ abstract class PlayCodesTask : DefaultTask() {
         val store = DistributionStore(GitHubPlayLedger(env("GH_TOKEN")))
         val run = attempt(version.get())
         val target = Channel.parse(channel.get())
+        if (target == Channel.CHARCOAL) {
+            require(System.getenv("PLAY_BASE").isNullOrEmpty()) { "A manual candidate cannot have a scheduled base" }
+            env("TAG_TOKEN")
+        }
         val ci = PlayCI(env("CI_TOKEN"))
         check(ci.green(run.sha)) { "Push CI has not passed on ${run.sha}" }
         if (target == Channel.CHARCOAL) check(ci.isHead(run.sha)) { "Main moved; dispatch the candidate again" }
