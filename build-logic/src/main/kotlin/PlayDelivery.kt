@@ -33,9 +33,14 @@ internal fun Track.requireCompletedBefore(pair: Candidate) {
 internal class PlayDelivery(
     private val api: AndroidPublisher,
     private val store: DistributionStore,
-    private val tag: (Candidate) -> Unit = ::tagCandidate,
+    private val tag: ((Candidate) -> Unit)? = null,
 ) {
+    // Resolve credentials before opening a Play edit, including during recovery.
+    private fun tagger(pair: Candidate): ((Candidate) -> Unit)? =
+        if (pair.channel == Channel.CHARCOAL) tag ?: CandidateTags(env("TAG_TOKEN"))::ensure else null
+
     fun upload(run: PlayAttempt, pair: Candidate, mobile: File, tv: File, notes: String) {
+        val tagCandidate = tagger(pair)
         val edits = api.edits()
         val id = requireNotNull(edits.insert(PLAY_PACKAGE, null).execute().id)
         if (pair.channel == Channel.PRODUCTION) {
@@ -66,13 +71,15 @@ internal class PlayDelivery(
         } catch (error: IOException) {
             System.err.println("Play did not acknowledge the commit; checking the track: ${error.message}")
         }
-        confirm(pair)
+        confirm(pair, tagCandidate)
     }
 
-    fun confirm(pair: Candidate) {
+    fun confirm(pair: Candidate) = confirm(pair, tagger(pair))
+
+    private fun confirm(pair: Candidate, tagCandidate: ((Candidate) -> Unit)?) {
         check(store.current().pending?.receipt == pair)
         api.edits().published(pair)
-        if (pair.channel == Channel.CHARCOAL) tag(pair)
+        tagCandidate?.invoke(pair)
         store.change { it.distributed(pair) }
     }
 }

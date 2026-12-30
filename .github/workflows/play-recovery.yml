@@ -78,7 +78,7 @@ jobs:
           EXPECTED_RUN: ${{ inputs.run }}
           OWNER_CONFIRMED: ${{ inputs.confirmed }}
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
-          TAG_TOKEN: ${{ inputs.operation == 'confirm-delivery' && github.token || '' }}
+          TAG_TOKEN: ${{ inputs.confirmed && inputs.operation == 'confirm-delivery' && github.token || '' }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ inputs.confirmed && startsWith(inputs.operation, 'confirm-') && secrets.PLAY_SERVICE_ACCOUNT_JSON || '' }}
         run: ./gradlew --no-daemon --no-configuration-cache :mobile:recoverPlayDelivery
 
