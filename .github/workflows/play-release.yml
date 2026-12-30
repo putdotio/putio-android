@@ -81,6 +81,7 @@ jobs:
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.PUTIO_ANDROID_RELEASER_CLIENT_ID }}
+          private-key: '' # v3.5.0 uses OIDC when empty
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
           permission-metadata: read

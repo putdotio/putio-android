@@ -100,6 +100,7 @@ jobs:
           INPUT_PERMISSION-ACTIONS-VARIABLES: read
         with:
           client-id: ${{ vars.PUTIO_ANDROID_RELEASER_CLIENT_ID }}
+          private-key: '' # v3.5.0 uses OIDC when empty
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
           permission-metadata: read
