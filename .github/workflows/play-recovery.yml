@@ -33,18 +33,18 @@ concurrency:
 
 jobs:
   recover:
-    if: ${{ github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' }}
+    if: >-
+      github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
+      (inputs.operation != 'confirm-delivery' || !inputs.confirmed)
     outputs:
-      event: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).event || '' }}
-      version: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).version || '' }}
-      build: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).build || '' }}
-      sha: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).sha || '' }}
+      receipt: ${{ steps.delivery.outputs.receipt }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     environment: release
     permissions:
       contents: read
-    steps:
+      id-token: write
+    steps: &recover
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -57,18 +57,17 @@ jobs:
         with:
           validate-wrappers: true
           cache-disabled: true
-      - name: Mint a putio-ci token for recovery
+      - name: Request checkpoint access
         id: ledger
         if: ${{ inputs.operation == 'inspect' || inputs.confirmed }}
         env:
           INPUT_PERMISSION-ACTIONS-VARIABLES: ${{ inputs.operation == 'inspect' && 'read' || 'write' }}
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.PUTIO_ANDROID_RELEASER_CLIENT_ID }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
-          permission-contents: ${{ inputs.operation == 'confirm-delivery' && 'write' || 'read' }}
+          permission-metadata: read
       - name: Inspect or reconcile the recorded attempt
         id: delivery
         env:
@@ -78,31 +77,48 @@ jobs:
           EXPECTED_RUN: ${{ inputs.run }}
           OWNER_CONFIRMED: ${{ inputs.confirmed }}
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
+          TAG_TOKEN: ${{ inputs.operation == 'confirm-delivery' && github.token || '' }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ inputs.confirmed && startsWith(inputs.operation, 'confirm-') && secrets.PLAY_SERVICE_ACCOUNT_JSON || '' }}
         run: ./gradlew --no-daemon --no-configuration-cache :mobile:recoverPlayDelivery
 
+  confirm-delivery:
+    if: >-
+      github.repository == 'putdotio/putio-android' && github.ref == 'refs/heads/main' &&
+      inputs.operation == 'confirm-delivery' && inputs.confirmed
+    outputs:
+      receipt: ${{ steps.delivery.outputs.receipt }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+    steps: *recover
+
   announce:
-    needs: recover
-    if: ${{ needs.recover.outputs.event != '' }}
+    needs: [recover, confirm-delivery]
+    if: ${{ !cancelled() && !failure() && (needs.recover.outputs.receipt || needs.confirm-delivery.outputs.receipt) }}
+    env:
+      RECEIPT: ${{ needs.recover.outputs.receipt || needs.confirm-delivery.outputs.receipt }}
     runs-on: ubuntu-26.04
     timeout-minutes: 3
     permissions: {}
     steps:
       - uses: putdotio/.github/.github/actions/slack@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
-        if: ${{ needs.recover.outputs.event == 'submitted' }}
+        if: ${{ fromJSON(env.RECEIPT).event == 'submitted' }}
         with:
           bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
           channel-id: ${{ vars.SLACK_RELEASES_CHANNEL_ID }}
           title: Android production submission confirmed during recovery
           text: Mobile and TV were submitted to Google Play. Check Play Console for approval status.
-          status: ${{ needs.recover.outputs.version }} ${{ needs.recover.outputs.build }}
+          status: ${{ fromJSON(env.RECEIPT).version }} ${{ fromJSON(env.RECEIPT).build }}
       - uses: putdotio/.github/.github/actions/notify@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
-        if: ${{ needs.recover.outputs.event != 'submitted' }}
+        if: ${{ fromJSON(env.RECEIPT).event != 'submitted' }}
         with:
           bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
           channel-id: ${{ vars.SLACK_RELEASES_CHANNEL_ID }}
           platform: Android
-          event: ${{ needs.recover.outputs.event }}
-          version: ${{ needs.recover.outputs.version }}
-          build: ${{ needs.recover.outputs.build }}
-          commit: ${{ needs.recover.outputs.sha }}
+          event: ${{ fromJSON(env.RECEIPT).event }}
+          version: ${{ fromJSON(env.RECEIPT).version }}
+          build: ${{ fromJSON(env.RECEIPT).build }}
+          commit: ${{ fromJSON(env.RECEIPT).sha }}
