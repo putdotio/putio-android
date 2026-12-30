@@ -10,7 +10,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-internal fun tagCandidate(pair: Candidate) = CandidateTags(env("GH_TOKEN")).ensure(pair)
+internal fun tagCandidate(pair: Candidate) = CandidateTags(env("TAG_TOKEN")).ensure(pair)
 
 internal class CandidateTags(
     private val token: String,

@@ -4,7 +4,6 @@ run-name: Play internal ${{ inputs.version }} from ${{ inputs.expected_sha }}${{
 on:
   workflow_call:
     secrets:
-      PUTIO_CI_APP_PRIVATE_KEY: { required: true }
       ANDROID_KEYSTORE_BASE64: { required: true }
       ANDROID_KEYSTORE_PASSWORD: { required: true }
       ANDROID_KEY_ALIAS: { required: true }
@@ -74,11 +73,10 @@ jobs:
   ref:
     name: Validate ref
     uses: ./.github/workflows/delivery-ref.yml # zizmor: ignore[self-repository]
-    secrets:
-      PUTIO_CI_APP_PRIVATE_KEY: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
     permissions:
       actions: read
       contents: read
+      id-token: write
     with:
       expected_sha: ${{ inputs.expected_sha }}
       version: ${{ inputs.version }}
@@ -139,11 +137,11 @@ jobs:
           retention-days: 1
 
   upload:
+    if: ${{ inputs.base != '' || inputs.dry_run }}
     outputs:
       confirmed: ${{ steps.delivery.outputs.receipt != '' }}
       build: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).build || '' }}
-      notes: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).notes || '' }}
-    env:
+    env: &channel
       PLAY_CHANNEL: ${{ inputs.channel || 'charcoal' }}
       PLAY_BASE: ${{ inputs.base }}
     name: Upload to ${{ inputs.channel == 'production' && 'production' || 'internal' }}
@@ -154,7 +152,8 @@ jobs:
     permissions:
       actions: read
       contents: read
-    steps:
+      id-token: write
+    steps: &upload
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.ref.outputs.sha }}
@@ -187,18 +186,18 @@ jobs:
       # Release bundles fail without every locked font.
       - name: Fetch brand fonts
         run: ./scripts/sync-brand-fonts.sh --no-daemon
-      - name: Mint a putio-ci token for reservations and candidate tags
+      - name: Request checkpoint access
         if: ${{ !inputs.dry_run }}
         id: ledger
         env:
           INPUT_PERMISSION-ACTIONS-VARIABLES: write
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.PUTIO_ANDROID_RELEASER_CLIENT_ID }}
+          private-key: '' # v3.5.0 uses OIDC when empty
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
-          permission-contents: ${{ inputs.base && 'read' || 'write' }}
+          permission-metadata: read
       - name: Require support chat credentials
         env:
           PUTIO_INTERCOM_APP_ID: ${{ secrets.PUTIO_INTERCOM_APP_ID }}
@@ -242,6 +241,7 @@ jobs:
           PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           PLAY_NOTES: ${{ inputs.notes }}
           GH_TOKEN: ${{ steps.ledger.outputs.token }}
+          TAG_TOKEN: ${{ !inputs.base && github.token || '' }}
           ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -274,9 +274,27 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
 
+  # Only a live, manually dispatched internal build creates a candidate tag.
+  candidate:
+    if: ${{ !inputs.base && !inputs.dry_run }}
+    needs: [ref, generate-profiles]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+    env: *channel
+    outputs:
+      confirmed: ${{ steps.delivery.outputs.receipt != '' }}
+      build: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).build || '' }}
+      notes: ${{ steps.delivery.outputs.receipt && fromJSON(steps.delivery.outputs.receipt).notes || '' }}
+    steps: *upload
+
   announce:
-    needs: upload
-    if: ${{ !inputs.base && !inputs.dry_run && needs.upload.outputs.confirmed == 'true' }}
+    needs: candidate
+    if: ${{ needs.candidate.outputs.confirmed == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 3
     permissions: {}
@@ -288,6 +306,6 @@ jobs:
           platform: Android
           event: candidate-ready
           version: ${{ inputs.version }}
-          build: ${{ needs.upload.outputs.build }}
+          build: ${{ needs.candidate.outputs.build }}
           commit: ${{ inputs.expected_sha }}
-          notes: ${{ needs.upload.outputs.notes }}
+          notes: ${{ needs.candidate.outputs.notes }}
