@@ -31,8 +31,11 @@ public suspend fun <T> putioRequest(
     } catch (error: PutioException) {
         PutioResult.Failure(classify(error))
     } catch (unexpected: Exception) {
-        PutioResult.Failure(PutioFailure.Unexpected(unexpected))
+        unexpectedFailure(unexpected)
     }
+
+private fun unexpectedFailure(error: Exception): PutioResult.Failure =
+    PutioResult.Failure(PutioFailure.Unexpected(error))
 
 // Injected repositories may throw anything; cancellation still has to propagate.
 @Suppress("TooGenericExceptionCaught")
@@ -42,5 +45,5 @@ public suspend fun <T> catchingUnexpected(block: suspend () -> PutioResult<T>): 
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (unexpected: Exception) {
-        PutioResult.Failure(PutioFailure.Unexpected(unexpected))
+        unexpectedFailure(unexpected)
     }
