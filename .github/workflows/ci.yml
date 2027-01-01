@@ -31,8 +31,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verify:
-    name: verify
+  checks:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -154,8 +153,8 @@ jobs:
           retention-days: 3
 
   # One machine can't compile the libraries and both apps within two minutes.
-  verify-app:
-    name: verify ${{ matrix.app }}
+  app:
+    name: app ${{ matrix.app }}
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -179,3 +178,21 @@ jobs:
           TASK: ${{ matrix.task }}
         run: ./gradlew --stacktrace --continue --max-workers=4 -Dorg.gradle.jvmargs="-Xmx8g -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.compiler.execution.strategy=in-process -PquickChecks=true "$TASK"
       - *reports
+
+  verify:
+    if: always()
+    needs: [checks, app]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require every check to pass
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          jq 'map_values(.result)' <<< "$NEEDS"
+          jq -e --arg event "$EVENT" '
+            .checks.result == "success" and
+            (.app.result == "success" or ($event != "pull_request" and .app.result == "skipped"))
+          ' <<< "$NEEDS"
