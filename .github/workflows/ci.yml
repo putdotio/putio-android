@@ -2,10 +2,23 @@ name: CI
 
 on:
   pull_request:
-  # Fills the Gradle cache that pull requests restore.
+  # Refills the Gradle cache that pull requests restore, only when build tools
+  # or library code change: those make it stale for everything built on them.
   push:
     branches: [main]
-    paths-ignore: ['**/*.md', '.agents/**', '.claude/**', 'docs/**']
+    paths:
+      - 'build-logic/**'
+      - 'gradle/**'
+      - 'core/**'
+      - 'domain/**'
+      - 'design/**'
+      - '**/*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew*'
+      - '.java-version'
+      - '!**/src/test*/**'
+      - '!**/src/androidTest/**'
+      - '!**/*.md'
 
 permissions:
   contents: read
