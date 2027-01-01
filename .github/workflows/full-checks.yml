@@ -77,7 +77,7 @@ jobs:
           retention-days: 3
 
       - name: Upload debug APKs
-        if: github.event_name == 'workflow_dispatch' && env.APKS != ''
+        if: github.workflow == 'Full checks' && env.APKS != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: debug-apks-${{ github.job }}
