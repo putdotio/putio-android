@@ -146,6 +146,17 @@ class PutioRootPlugin : Plugin<Project> {
                 )
             }
 
+            val checkBashVersion = tasks.register<Exec>("checkBashVersion") {
+                description = "Require Bash 3.2 or newer for the script harnesses"
+                cacheableCheck(scripts, scriptCheckTools, windows)
+                commandLine(
+                    HostBash.path,
+                    "-c",
+                    "if (( BASH_VERSINFO[0] < 3 || (BASH_VERSINFO[0] == 3 && BASH_VERSINFO[1] < 2) )); then " +
+                        "echo \"Bash 3.2 or newer required, found \$BASH_VERSION\" >&2; exit 1; fi",
+                )
+            }
+
             val nodePackageJson = layout.projectDirectory.file("package.json")
             val nodePnpmLock = layout.projectDirectory.file("pnpm-lock.yaml")
             val nodeModulesDir = layout.projectDirectory.dir("node_modules")
@@ -286,6 +297,7 @@ class PutioRootPlugin : Plugin<Project> {
             val verifyScripts = verifyLane(
                 "verifyScripts",
                 "Run the harness, design asset, icon, shellcheck, Data safety and What's new script checks",
+                checkBashVersion,
                 checkDataSafety,
                 checkDesignAssets,
                 checkIcons,

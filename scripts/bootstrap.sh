@@ -2,8 +2,8 @@
 # Bootstrap the Android toolchain from a clean checkout.
 #
 # Machine preconditions (everything else is installed by this script):
-#   - macOS or Linux with a JDK 21 on PATH (this repo pins `.java-version` 21;
-#     `mise install` or Homebrew temurin@21 both work)
+#   - macOS or Linux with the JDK from `.java-version` on PATH (`mise install`
+#     or Homebrew temurin both work)
 #   - Node and pnpm on PATH (this repo pins `.node-version` and `packageManager` in `package.json`)
 #   - Python 3 on PATH (used by TalkBack input, Data safety, and harness checks)
 #   - Homebrew on macOS if the Android cmdline-tools are not yet installed
@@ -30,13 +30,20 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-COMPILE_SDK_PLATFORM="platforms;android-37.1"
+COMPILE_SDK_SOURCE="${REPO_ROOT}/build-logic/src/main/kotlin/PutioAndroidLibraryPlugin.kt"
+COMPILE_SDK_MAJOR="$(sed -n 's/^    const val COMPILE = \([0-9][0-9]*\)$/\1/p' "${COMPILE_SDK_SOURCE}")"
+COMPILE_SDK_MINOR="$(sed -n 's/^    const val COMPILE_MINOR = \([0-9][0-9]*\)$/\1/p' "${COMPILE_SDK_SOURCE}")"
+[[ -n "${COMPILE_SDK_MAJOR}" && -n "${COMPILE_SDK_MINOR}" ]] || die "could not read compileSdk from PutioAndroidSdk"
+COMPILE_SDK_PLATFORM="platforms;android-${COMPILE_SDK_MAJOR}.${COMPILE_SDK_MINOR}"
 BUILD_TOOLS="build-tools;37.0.0"
 
+JAVA_REQUIRED="$(tr -d '[:space:]' < "${REPO_ROOT}/.java-version")"
+[[ "${JAVA_REQUIRED}" =~ ^[0-9]+$ ]] || die ".java-version must contain a Java feature version"
+
 log "checking JDK"
-java -version >/dev/null 2>&1 || die "no java on PATH; install JDK 21 (mise install / brew install temurin@21)"
+java -version >/dev/null 2>&1 || die "no java on PATH; install JDK ${JAVA_REQUIRED} (mise install / brew install temurin@${JAVA_REQUIRED})"
 JAVA_MAJOR="$(java -version 2>&1 | head -1 | sed -E 's/.*"([0-9]+).*/\1/')"
-[[ "${JAVA_MAJOR}" -ge 21 ]] || die "JDK 21+ required, found ${JAVA_MAJOR}"
+[[ "${JAVA_MAJOR}" -ge "${JAVA_REQUIRED}" ]] || die "JDK ${JAVA_REQUIRED}+ required, found ${JAVA_MAJOR}"
 
 log "checking Node and pnpm"
 command -v node >/dev/null 2>&1 || die "no node on PATH; install Node from .node-version"

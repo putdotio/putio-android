@@ -2,7 +2,7 @@
 
 ## Setup
 
-On macOS or Linux, put [JDK 21](.java-version), [Node](.node-version),
+On macOS or Linux, put the [JDK](.java-version), [Node](.node-version),
 [pnpm](package.json) and Python 3 on `PATH`. Install the Android command-line
 tools first, or let [bootstrap](scripts/bootstrap.sh) install them with
 Homebrew on macOS.
@@ -41,8 +41,10 @@ For docs only, use the first row. Report any required checks you skipped.
 
 To format Markdown, run `pnpm exec oxfmt '**/*.md'`.
 
-For `verifyScripts`, use Bash 3.2 or later and put `shellcheck`, `ffprobe` and
-`ffmpeg` on `PATH`. FFmpeg needs the `freezedetect` filter and `libx264` encoder.
+For `verifyScripts`, the gate checks the Bash version in
+[PutioRootPlugin.kt](build-logic/src/main/kotlin/PutioRootPlugin.kt); put
+`shellcheck`, `ffprobe` and `ffmpeg` on `PATH`. FFmpeg needs the `freezedetect`
+filter and `libx264` encoder.
 
 ## Gradle dependency updates
 
@@ -86,8 +88,8 @@ each app for it.
 
 ### Offline Files proof
 
-Put `putemu` on `PATH` after bootstrap. The oldest tested version is
-0.10.1. Newer versions can run the same proof:
+Put `putemu` on `PATH` after bootstrap. [prove.sh](scripts/prove.sh) checks the
+minimum version; newer versions can run the same proof:
 
 ```sh
 ./scripts/prove.sh mobile --putemu

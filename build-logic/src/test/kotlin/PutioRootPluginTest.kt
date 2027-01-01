@@ -39,6 +39,7 @@ class PutioRootPluginTest {
             "checkMarkdownLinks",
             "checkOkHttpClient",
             "checkShellScripts",
+            "checkBashVersion",
         )
         for (name in expected) {
             assertTrue("Missing registered task $name", name in root.tasks.names)
