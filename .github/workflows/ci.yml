@@ -2,6 +2,10 @@ name: CI
 
 on:
   pull_request:
+  # Fills the Gradle cache that pull requests restore.
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', '.agents/**', '.claude/**', 'docs/**']
 
 permissions:
   contents: read
@@ -29,6 +33,7 @@ jobs:
 
       - name: Classify changed paths
         id: filter
+        if: github.event_name == 'pull_request'
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           predicate-quantifier: every
@@ -73,7 +78,7 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           validate-wrappers: true
-          cache-read-only: true
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Check Markdown links
         uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
@@ -101,9 +106,9 @@ jobs:
 
       - name: Run Gradle
         env:
-          MOBILE: ${{ steps.filter.outputs.mobile == 'true' && 'quickMobile' || '' }}
-          TV: ${{ steps.filter.outputs.tv == 'true' && 'quickTv' || '' }}
-          SHARED: ${{ (steps.filter.outputs.shared == 'true' || steps.filter.outputs.design == 'true') && 'quickShared' || '' }}
+          MOBILE: ${{ (github.event_name == 'push' || steps.filter.outputs.mobile == 'true') && 'quickMobile' || '' }}
+          TV: ${{ (github.event_name == 'push' || steps.filter.outputs.tv == 'true') && 'quickTv' || '' }}
+          SHARED: ${{ (github.event_name == 'push' || steps.filter.outputs.shared == 'true' || steps.filter.outputs.design == 'true') && 'quickShared' || '' }}
           DOCS: ${{ steps.filter.outputs.docs == 'true' && 'verifyDocs' || '' }}
         run: |
           read -ra tasks <<<"$MOBILE $TV $SHARED $DOCS"

@@ -11,8 +11,7 @@ env:
   PUTIO_MAVEN_CENTRAL_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
 
 jobs:
-  # CI restores the Gradle cache of the job with its own id, so keep this one "verify".
-  verify:
+  debug:
     name: Debug builds and tests
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -97,7 +96,7 @@ jobs:
   # delivery-ref.yml and PlayCI.kt look for this job name on the commit.
   passed:
     name: Full checks
-    needs: [verify, release]
+    needs: [debug, release]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}
