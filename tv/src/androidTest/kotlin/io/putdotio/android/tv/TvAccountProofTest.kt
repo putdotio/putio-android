@@ -96,7 +96,9 @@ class TvAccountProofTest {
         repeat(4) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused(VERSION) }
-        repeat(MAX_ABOUT_ROWS) { if (!isFocused(ffmpegLabel)) compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
+        repeat(MAX_ABOUT_ROWS) {
+            if (!isFocused(ffmpegLabel)) compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS)
+        }
         compose.waitUntil(5_000) { isFocused(ffmpegLabel) }
         screenshot("androidtv-about-licenses")
         compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
