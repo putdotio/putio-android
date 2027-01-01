@@ -59,14 +59,6 @@ jobs:
             docs:
               - '{*.md,**/*.md,.agents/**,.claude/**,package.json,pnpm-lock.yaml,.node-version}'
 
-      - name: Check Markdown links
-        uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
-        background: true
-
-      - name: Scan secrets and workflows
-        uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
-        background: true
-
       - name: Test Play workflow routing
         run: /usr/bin/python3 -B scripts/test_play_workflows.py
 
@@ -82,6 +74,14 @@ jobs:
         with:
           validate-wrappers: true
           cache-read-only: true
+
+      - name: Check Markdown links
+        uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+        background: true
+
+      - name: Scan secrets and workflows
+        uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+        background: true
 
       - name: Set up pnpm
         if: steps.filter.outputs.docs == 'true'
@@ -108,7 +108,7 @@ jobs:
         run: |
           read -ra tasks <<<"$MOBILE $TV $SHARED $DOCS"
           if [ "${#tasks[@]}" -eq 0 ]; then exit 0; fi
-          ./gradlew --stacktrace --continue --max-workers=4 -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx2g -PquickChecks=true "${tasks[@]}"
+          ./gradlew --stacktrace --continue --max-workers=4 -Dorg.gradle.jvmargs="-Xmx8g -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.compiler.execution.strategy=in-process -PquickChecks=true "${tasks[@]}"
 
       - name: Wait for the link check and the scan
         wait-all:

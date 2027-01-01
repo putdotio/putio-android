@@ -25,10 +25,13 @@ import org.gradle.work.DisableCachingByDefault
 internal val Project.quickChecks: Boolean
     get() = providers.gradleProperty("quickChecks").map(String::toBoolean).getOrElse(false)
 
+private val CLASS = Regex("""\bclass (\w+)""")
+
+/** Every class in a file that names a runner. Plain tests keep to their own files. */
 internal fun robolectricTestClasses(sources: Iterable<File>): List<String> =
-    sources.filter { "@RunWith(" in it.readText() }.flatMap {
-        listOf("**/${it.nameWithoutExtension}.class", "**/${it.nameWithoutExtension}\$*.class")
-    }
+    sources.map(File::readText).filter { "@RunWith(" in it }
+        .flatMap { text -> CLASS.findAll(text).map { it.groupValues[1] } }
+        .flatMap { listOf("**/$it.class", "**/$it\$*.class") }
 
 fun Project.useOfflineRobolectric() {
     if (quickChecks) {

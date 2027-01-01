@@ -91,7 +91,6 @@ class PutioAndroidApplicationPlugin : Plugin<Project> {
                 warningsAsErrors = true
                 abortOnError = true
                 lintConfig = rootProject.file("lint.xml")
-                ignoreTestSources = quickChecks
                 checkReleaseBuilds = false
             }
 

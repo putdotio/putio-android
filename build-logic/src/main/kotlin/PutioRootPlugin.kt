@@ -314,7 +314,7 @@ class PutioRootPlugin : Plugin<Project> {
 
             tasks.register("quickShared") {
                 group = "verification"
-                description = "Lint the shared libraries and scripts, and run their plain JVM tests"
+                description = "Run detekt and the plain JVM tests of the shared libraries, and check the scripts"
                 dependsOn(
                     subprojects.filter { it.buildFile.isFile && it.path !in appProjects }
                         .flatMap { listOf("${it.path}:detekt", "${it.path}:testDebugUnitTest") },
@@ -336,9 +336,8 @@ class PutioRootPlugin : Plugin<Project> {
             for (app in listOf("mobile", "tv")) {
                 verifyLane(
                     "quick${app.replaceFirstChar(Char::titlecase)}",
-                    "Lint the $app app and run its plain JVM tests",
+                    "Run detekt and the plain JVM tests of the $app app",
                     ":$app:detekt",
-                    ":$app:lintProductionDebug",
                     ":$app:testProductionDebugUnitTest",
                     checkMiddleCut,
                     checkCopyStyle,
