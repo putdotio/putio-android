@@ -505,12 +505,13 @@ grep -Fq "verifyCiPhoneLaunchProof" "${prove_out}" || fail "mobile refusal omitt
 cat > "${tmpdir}/bin/putemu" <<'EOF'
 #!/usr/bin/env bash
 [[ "$1" == "--version" ]] || exit 1
-echo "putemu 0.11.0"
+echo "putemu 999.0.0"
 EOF
 chmod +x "${tmpdir}/bin/putemu"
 proof_repo="${tmpdir}/proof-repo"
 mkdir -p "${proof_repo}/scripts"
 cp "${REPO_ROOT}/scripts/"{prove,emulator,lib}.sh "${proof_repo}/scripts/"
+cp "${REPO_ROOT}/.putemu-version" "${proof_repo}/"
 expect_preflight_failure() {
   local app="$1" expected="$2"
   shift 2

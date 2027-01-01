@@ -5,6 +5,8 @@ plugins {
 android {
     namespace = "io.putdotio.android.telemetry"
     defaultConfig.consumerProguardFiles("consumer-rules.pro")
+    buildFeatures.buildConfig = true
+    defaultConfig.buildConfigField("String", "SENTRY_NATIVE_VERSION", "\"${libs.versions.sentryNative.get()}\"")
 
     testFixtures.enable = true
 }

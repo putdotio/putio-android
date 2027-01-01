@@ -89,7 +89,7 @@ each app for it.
 ### Offline Files proof
 
 Put `putemu` on `PATH` after bootstrap. [prove.sh](scripts/prove.sh) checks the
-minimum version; newer versions can run the same proof:
+minimum in [.putemu-version](.putemu-version); newer versions can run the same proof:
 
 ```sh
 ./scripts/prove.sh mobile --putemu

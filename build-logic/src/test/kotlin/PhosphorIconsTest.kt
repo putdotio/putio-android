@@ -64,9 +64,9 @@ class PhosphorIconsTest {
         )
         val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="M0 0H8V8H0Z"/></svg>"""
 
-        val drawable = PhosphorIcons.renderDrawable(icon, "2.1.1", svg.toByteArray()).toString(Charsets.UTF_8)
+        val drawable = PhosphorIcons.renderDrawable(icon, "1.2.3", svg.toByteArray()).toString(Charsets.UTF_8)
 
-        assertTrue(drawable, "<!-- Phosphor plus v2.1.1 (MIT)." in drawable)
+        assertTrue(drawable, "<!-- Phosphor plus v1.2.3 (MIT)." in drawable)
         assertTrue(drawable, "android:viewportHeight=\"256\"\n    android:tint=\"@color/putio_yellow_solid\">" in drawable)
         assertTrue(drawable, "android:fillColor=\"#FF000000\"" in drawable)
     }
@@ -117,8 +117,8 @@ class PhosphorIconsTest {
           "schemaVersion": $schemaVersion,
           "package": {
             "name": "@phosphor-icons/core",
-            "version": "2.1.1",
-            "tarball": "https://registry.npmjs.org/@phosphor-icons/core/-/core-2.1.1.tgz",
+            "version": "1.2.3",
+            "tarball": "https://registry.npmjs.org/@phosphor-icons/core/-/core-1.2.3.tgz",
             "integrity": "$integrity"
           },
           "icons": [

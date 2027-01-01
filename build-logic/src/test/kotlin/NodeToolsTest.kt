@@ -41,7 +41,7 @@ class NodeToolsTest {
 
     @Test
     fun stripsPeerSuffixFromLockfileVersion() {
-        val root = createFixture(lockedDesignMdVersion = "0.4.0(zod@3.24.0)")
+        val root = createFixture(lockedDesignMdVersion = "1.2.3(zod@4.5.6)")
         val executable = NodeTools.requireToolExecutable(
             nodeModulesDir = root.resolve("node_modules"),
             packageJson = root.resolve("package.json"),
@@ -88,7 +88,7 @@ class NodeToolsTest {
 
     @Test
     fun rejectsStaleInstalledPackageVersion() {
-        val root = createFixture(installedOxfmtVersion = "0.78.0")
+        val root = createFixture(installedOxfmtVersion = "7.8.8")
         val error = assertThrows(GradleException::class.java) {
             NodeTools.requireToolExecutable(
                 nodeModulesDir = root.resolve("node_modules"),
@@ -99,12 +99,12 @@ class NodeToolsTest {
                 isWindows = false,
             )
         }
-        assertTrue(error.message.orEmpty().contains("oxfmt 0.79.0 is not installed in node_modules (found 0.78.0)"))
+        assertTrue(error.message.orEmpty().contains("oxfmt 7.8.9 is not installed in node_modules (found 7.8.8)"))
     }
 
     @Test
     fun rejectsLockfileMismatchAgainstPackageJson() {
-        val root = createFixture(lockedOxfmtVersion = "0.78.0")
+        val root = createFixture(lockedOxfmtVersion = "7.8.8")
         val error = assertThrows(GradleException::class.java) {
             NodeTools.requireToolExecutable(
                 nodeModulesDir = root.resolve("node_modules"),
@@ -115,7 +115,7 @@ class NodeToolsTest {
                 isWindows = false,
             )
         }
-        assertTrue(error.message.orEmpty().contains("pnpm-lock.yaml has oxfmt 0.78.0, expected 0.79.0"))
+        assertTrue(error.message.orEmpty().contains("pnpm-lock.yaml has oxfmt 7.8.8, expected 7.8.9"))
     }
 
     @Test
@@ -169,7 +169,7 @@ class NodeToolsTest {
 
     @Test
     fun rejectsLockfileSpecifierMismatchAgainstPackageJson() {
-        val root = createFixture(lockedOxfmtSpecifier = "^0.79.0")
+        val root = createFixture(lockedOxfmtSpecifier = "^7.8.9")
         val error = assertThrows(GradleException::class.java) {
             NodeTools.requireToolExecutable(
                 nodeModulesDir = root.resolve("node_modules"),
@@ -180,7 +180,7 @@ class NodeToolsTest {
                 isWindows = false,
             )
         }
-        assertTrue(error.message.orEmpty().contains("pnpm-lock.yaml has oxfmt specifier ^0.79.0, expected 0.79.0"))
+        assertTrue(error.message.orEmpty().contains("pnpm-lock.yaml has oxfmt specifier ^7.8.9, expected 7.8.9"))
     }
 
     private fun createFixture(
@@ -190,23 +190,23 @@ class NodeToolsTest {
         createBinFiles: Boolean = true,
         binExecutable: Boolean = true,
         includeOxfmtInPackageJson: Boolean = true,
-        lockedDesignMdVersion: String = "0.4.0",
-        lockedOxfmtSpecifier: String = "0.79.0",
-        lockedOxfmtVersion: String = "0.79.0",
-        installedOxfmtVersion: String = "0.79.0",
+        lockedDesignMdVersion: String = "1.2.3",
+        lockedOxfmtSpecifier: String = "7.8.9",
+        lockedOxfmtVersion: String = "7.8.9",
+        installedOxfmtVersion: String = "7.8.9",
     ): File {
         val root = temp.newFolder()
         val devDeps = buildString {
-            append("""    "@google/design.md": "0.4.0"""")
+            append("""    "@google/design.md": "1.2.3"""")
             if (includeOxfmtInPackageJson) {
-                append(",\n    \"oxfmt\": \"0.79.0\"")
+                append(",\n    \"oxfmt\": \"7.8.9\"")
             }
         }
         root.resolve("package.json").writeText(
             """
             {
               "private": true,
-              "packageManager": "pnpm@12.21.0",
+              "packageManager": "pnpm@9.8.7",
               "devDependencies": {
             $devDeps
               }
@@ -224,8 +224,8 @@ class NodeToolsTest {
                 configDependencies: {}
                 packageManagerDependencies:
                   pnpm:
-                    specifier: 12.21.0
-                    version: 12.21.0
+                    specifier: 9.8.7
+                    version: 9.8.7
             ---
             lockfileVersion: '9.0'
 
@@ -238,7 +238,7 @@ class NodeToolsTest {
               .:
                 devDependencies:
                   '@google/design.md':
-                    specifier: 0.4.0
+                    specifier: 1.2.3
                     version: $lockedDesignMdVersion
                   oxfmt:
                     specifier: $lockedOxfmtSpecifier
@@ -251,7 +251,7 @@ class NodeToolsTest {
                 nodeModules.resolve(".modules.yaml").writeText("storeDir: /tmp/store\n")
             }
             nodeModules.resolve("@google/design.md").apply { mkdirs() }
-                .resolve("package.json").writeText("""{"version":"0.4.0"}""")
+                .resolve("package.json").writeText("""{"version":"1.2.3"}""")
             nodeModules.resolve("oxfmt").apply { mkdirs() }
                 .resolve("package.json").writeText("""{"version":"$installedOxfmtVersion"}""")
             if (createBinFiles) {

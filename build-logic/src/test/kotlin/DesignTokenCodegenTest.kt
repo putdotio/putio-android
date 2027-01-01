@@ -49,7 +49,7 @@ class DesignTokenCodegenTest {
 
     @Test
     fun generatesSchemeFromFullGraph() {
-        val code = DesignTokenCodegen.generate(fullGraph(), "3.3.0")
+        val code = DesignTokenCodegen.generate(fullGraph(), "1.2.3")
         assertTrue(code.contains("public val yellowSolid: Color = Color(0xFFFDCE45)"))
         assertTrue(code.contains("internal val yellowTextSecondary: Color = Color(0xFFFFD147)"))
         assertTrue(code.contains("internal val appBg: Color = Color(0xFF161616)"))
@@ -66,7 +66,7 @@ class DesignTokenCodegenTest {
 
     @Test
     fun generatesTvOverscanRatiosFromFullGraph() {
-        val code = DesignTokenCodegen.generate(fullGraph(), "3.3.0")
+        val code = DesignTokenCodegen.generate(fullGraph(), "1.2.3")
         assertTrue(code.contains("public const val tvOverscanX: Float = 0.04f"))
         assertTrue(code.contains("public const val tvOverscanY: Float = 0.02f"))
     }
@@ -91,7 +91,7 @@ class DesignTokenCodegenTest {
 
     @Test
     fun generatesXmlColorsForTheResourceTokensOnly() {
-        val xml = DesignTokenCodegen.generateColorResources(fullGraph(), "3.3.0")
+        val xml = DesignTokenCodegen.generateColorResources(fullGraph(), "1.2.3")
         assertTrue(xml.contains("<color name=\"putio_yellow_solid\">#FFFDCE45</color>"))
         assertTrue(xml.contains("<color name=\"putio_app_bg\">#FF161616</color>"))
         assertTrue(xml.contains("<color name=\"putio_red_text_secondary\">#FFFF8E8A</color>"))

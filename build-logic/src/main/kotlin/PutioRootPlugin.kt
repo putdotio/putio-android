@@ -146,14 +146,19 @@ class PutioRootPlugin : Plugin<Project> {
                 )
             }
 
+            val bashMinimum = providers.gradleProperty("putioBashMinimum").get()
+            val bashParts = bashMinimum.split(".").map { it.toIntOrNull() ?: error("putioBashMinimum must be MAJOR.MINOR") }
+            require(bashParts.size == 2) { "putioBashMinimum must be MAJOR.MINOR" }
+            val bashMajor = bashParts[0]
+            val bashMinor = bashParts[1]
             val checkBashVersion = tasks.register<Exec>("checkBashVersion") {
-                description = "Require Bash 3.2 or newer for the script harnesses"
+                description = "Require Bash $bashMinimum or newer for the script harnesses"
                 cacheableCheck(scripts, scriptCheckTools, windows)
                 commandLine(
                     HostBash.path,
                     "-c",
-                    "if (( BASH_VERSINFO[0] < 3 || (BASH_VERSINFO[0] == 3 && BASH_VERSINFO[1] < 2) )); then " +
-                        "echo \"Bash 3.2 or newer required, found \$BASH_VERSION\" >&2; exit 1; fi",
+                    "if (( BASH_VERSINFO[0] < $bashMajor || (BASH_VERSINFO[0] == $bashMajor && BASH_VERSINFO[1] < $bashMinor) )); then " +
+                        "echo \"Bash $bashMinimum or newer required, found \$BASH_VERSION\" >&2; exit 1; fi",
                 )
             }
 

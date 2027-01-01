@@ -14,6 +14,7 @@ import io.putdotio.android.files.FilesFolder
 import io.putdotio.android.files.FilesItemId
 import io.putdotio.android.files.FilesPage
 import io.putdotio.android.files.FilesSort
+import io.putdotio.android.playback.playbackNotices
 import io.putdotio.android.settings.AccountSettingsPreferences
 import io.putdotio.android.settings.TunnelRouteName
 import io.putdotio.android.settings.TunnelRouteOption
@@ -95,11 +96,11 @@ class TvAccountProofTest {
         repeat(4) { compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
         compose.pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitUntil(5_000) { isFocused(VERSION) }
-        repeat(MAX_ABOUT_ROWS) { if (!isFocused(FFMPEG)) compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
-        compose.waitUntil(5_000) { isFocused(FFMPEG) }
+        repeat(MAX_ABOUT_ROWS) { if (!isFocused(ffmpegLabel)) compose.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, STEP_MILLIS) }
+        compose.waitUntil(5_000) { isFocused(ffmpegLabel) }
         screenshot("androidtv-about-licenses")
         compose.pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
-        compose.waitUntil(5_000) { compose.onAllNodesWithText(FFMPEG_SOURCE).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(ffmpegSource).fetchSemanticsNodes().isNotEmpty() }
         screenshot("androidtv-about-license-qr")
     }
 
@@ -291,10 +292,9 @@ class TvAccountProofTest {
         const val RESET_SORTS_ROW = 3
         const val DIAGNOSTICS = "Diagnostics"
         const val VERSION = "Version"
-        const val FFMPEG = "FFmpeg 7.1.5"
-        const val FFMPEG_SOURCE =
-            "https://repo1.maven.org/maven2/io/put/media3-ffmpeg-decoder/1.11.2+1/" +
-                "media3-ffmpeg-decoder-1.11.2+1-ffmpeg-source.tar.xz"
+        private val ffmpegNotice = playbackNotices.single { it.name == "FFmpeg" }
+        private val ffmpegLabel = "${ffmpegNotice.name} ${ffmpegNotice.version}"
+        private val ffmpegSource = ffmpegNotice.sourceUrl
         const val MAX_ABOUT_ROWS = 20
         const val MAX_PLAYBACK_ROWS = 8
         const val PROXY = "Proxy"

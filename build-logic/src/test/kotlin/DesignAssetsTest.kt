@@ -31,16 +31,16 @@ class DesignAssetsTest {
     private val productionOutputs = channelOutputs("production")
     private val iconOutputs = channelOutputs("nightly")
     private val devOutputs = channelOutputs("dev")
-    private val wordmark = DesignAssets.renderWordmark(WORDMARK_SVG, WORDMARK_ASSET, "3.3.0")
-    private val monochrome = DesignAssets.renderMonochromeIcon(MONOCHROME_SVG, MONOCHROME_ASSET, "3.3.0")
+    private val wordmark = DesignAssets.renderWordmark(WORDMARK_SVG, WORDMARK_ASSET, "1.2.3")
+    private val monochrome = DesignAssets.renderMonochromeIcon(MONOCHROME_SVG, MONOCHROME_ASSET, "1.2.3")
     private val document: JsonObject = buildJsonObject {
         put("schemaVersion", 1)
         put(
             "package",
             buildJsonObject {
                 put("name", "@putdotio/design")
-                put("version", "3.3.0")
-                put("tarball", "https://registry.npmjs.org/@putdotio/design/-/design-3.3.0.tgz")
+                put("version", "1.2.3")
+                put("tarball", "https://registry.npmjs.org/@putdotio/design/-/design-1.2.3.tgz")
                 put("integrity", integrity("archive".toByteArray()))
             },
         )
@@ -96,7 +96,7 @@ class DesignAssetsTest {
 
     @Test
     fun theTarballMustMatchTheVersion() {
-        val json = edit("package") { it + ("version" to JsonPrimitive("3.4.0")) }
+        val json = edit("package") { it + ("version" to JsonPrimitive("1.2.4")) }
         assertFails("tarball does not match the locked version") { check(json) }
     }
 
@@ -154,7 +154,7 @@ class DesignAssetsTest {
     fun theWordmarkRejectsShapesItCannotModel() {
         val source = WORDMARK_SVG.toString(Charsets.UTF_8).replace("<path d=", "<path transform=\"scale(2)\" d=")
         assertFails("path the converter cannot model") {
-            DesignAssets.renderWordmark(source.toByteArray(), WORDMARK_ASSET, "3.3.0")
+            DesignAssets.renderWordmark(source.toByteArray(), WORDMARK_ASSET, "1.2.3")
         }
     }
 
@@ -166,7 +166,7 @@ class DesignAssetsTest {
         assertTrue(drawable, "android:fillColor=\"#FFFFFFFF\"\n            android:fillType=\"evenOdd\"" in drawable)
         val unfilledWordmark = WORDMARK_SVG.toString(Charsets.UTF_8).replace(" fill=\"#FDCE45\"", "")
         assertFails("path the converter cannot model") {
-            DesignAssets.renderWordmark(unfilledWordmark.toByteArray(), WORDMARK_ASSET, "3.3.0")
+            DesignAssets.renderWordmark(unfilledWordmark.toByteArray(), WORDMARK_ASSET, "1.2.3")
         }
     }
 

@@ -90,7 +90,9 @@ done
 
 if [[ "${PUTEMU}" == 1 ]]; then
   [[ "${RECORD}" == 0 && -z "${PUTIO_PROVE_APK:-}" ]] || die "--putemu requires the debug build without recording"
-  require_putemu 0.10.1 || exit 1
+  PUTEMU_MIN="$(tr -d '[:space:]' < "${REPO_ROOT}/.putemu-version")"
+  [[ -n "${PUTEMU_MIN}" ]] || die ".putemu-version is empty"
+  require_putemu "${PUTEMU_MIN}" || exit 1
 fi
 if [[ "${KEEP}" == "1" && "${EPHEMERAL}" == "1" ]]; then
   die "--keep and --ephemeral conflict: an ephemeral AVD is always deleted"
