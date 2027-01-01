@@ -41,7 +41,7 @@ internal object OAuthCallbackParser {
     ): OAuthCallbackParseResult {
         val callbackUri = rawCallbackUri?.trim()?.toUriOrNull() ?: return failure(OAuthCallbackFailure.MalformedUri)
         return when {
-            !callbackUri.isExpectedEndpoint() -> failure(OAuthCallbackFailure.UnexpectedEndpoint)
+            callbackUri.isExpectedEndpoint() -> failure(OAuthCallbackFailure.UnexpectedEndpoint)
             callbackUri.rawFragment == null -> failure(OAuthCallbackFailure.MalformedFragment)
             else -> parseFragment(
                 callbackUri.rawFragment.parseParameters(),
