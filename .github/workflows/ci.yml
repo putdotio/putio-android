@@ -4,7 +4,7 @@ on:
   pull_request:
   # Fills the Gradle cache that pull requests restore.
   push:
-    branches: [main]
+    branches: [tmp/quick-base4]
     paths-ignore: ['**/*.md', '.agents/**', '.claude/**', 'docs/**']
 
 permissions:
