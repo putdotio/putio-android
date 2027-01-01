@@ -130,7 +130,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: failed-unit-test-reports-${{ matrix.app || 'shared' }}
+          name: failed-unit-test-reports-${{ github.job }}-${{ strategy.job-index }}
           if-no-files-found: ignore
           path: |
             mobile/build/test-results/test*UnitTest/TEST-*.xml
