@@ -30,8 +30,8 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      docs-only: ${{ steps.reuse.outputs.reused != 'true' && github.event_name != 'workflow_dispatch' && steps.base.outputs.all != 'true' && steps.filter.outputs.code != 'true' && steps.filter.outputs.design != 'true' && steps.filter.outputs.skill-scripts != 'true' && steps.filter.outputs.docs == 'true' }}
-      code: ${{ steps.reuse.outputs.reused != 'true' && (github.event_name == 'workflow_dispatch' || steps.base.outputs.all == 'true' || steps.filter.outputs.code == 'true' || steps.filter.outputs.design == 'true' || steps.filter.outputs.skill-scripts == 'true') }}
+      docs: ${{ github.event_name == 'workflow_dispatch' || steps.base.outputs.all == 'true' || steps.filter.outputs.docs == 'true' }}
+      code: ${{ github.event_name == 'workflow_dispatch' || steps.base.outputs.all == 'true' || steps.filter.outputs.code == 'true' || steps.filter.outputs.design == 'true' || steps.filter.outputs.skill-scripts == 'true' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,31 +53,6 @@ jobs:
           else
             echo "all=true" >> "$GITHUB_OUTPUT"
           fi
-
-      # A squash merge keeps the tree the pull request CI already verified, so the lanes can skip.
-      - name: Reuse the pull request pass
-        id: reuse
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          reused=false
-          commit="$(gh api "repos/$REPOSITORY/commits/$SHA" --jq '[.parents[0].sha // "", .commit.tree.sha // ""] | @tsv' || true)"
-          IFS=$'\t' read -r parent tree <<<"$commit" || true
-          pr="$(gh api "repos/$REPOSITORY/commits/$SHA/pulls" --jq '.[0] // {} | [.head.sha // "", .base.sha // ""] | @tsv' || true)"
-          IFS=$'\t' read -r head base <<<"$pr" || true
-          if [ -n "$head" ] && [ -n "$parent" ] && [ "$base" = "$parent" ] && [ -n "$tree" ]; then
-            head_tree="$(gh api "repos/$REPOSITORY/commits/$head" --jq '.commit.tree.sha // ""' || true)"
-            if [ "$head_tree" = "$tree" ]; then
-              passed="$(gh api "repos/$REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&head_sha=$head&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""' || true)"
-              if [ "$passed" = "$head" ]; then
-                reused=true
-              fi
-            fi
-          fi
-          echo "reused=$reused" >> "$GITHUB_OUTPUT"
 
       - name: Classify changed paths
         id: filter
@@ -114,7 +89,7 @@ jobs:
   docs:
     name: Docs
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs-only == 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.docs == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
@@ -208,15 +183,14 @@ jobs:
     steps: *lane
 
   tv:
-    name: TV, docs and scripts
+    name: TV and scripts
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     env:
-      TASKS: verifyTv verifyDocs verifyScripts :tv:assembleProductionDebug :tv:assembleNightlyDebug
+      TASKS: verifyTv verifyScripts :tv:assembleProductionDebug :tv:assembleNightlyDebug
       FFMPEG: 'true'
-      NODE: 'true'
       APKS: tv/build/outputs/apk/*/debug/*.apk
     steps: *lane
 
