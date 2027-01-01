@@ -2,9 +2,12 @@ package io.putdotio.android.playback
 
 import io.putdotio.android.OpenSourceNotice
 
+private const val MAVEN_CENTRAL = "https://repo1.maven.org/maven2"
 private const val FFMPEG_DECODER = "https://github.com/putdotio/media3-ffmpeg-decoder"
 private val FFMPEG_DECODER_TAG = "v${BuildConfig.FFMPEG_DECODER_VERSION}"
 private val FFMPEG_DECODER_NOTICE = "$FFMPEG_DECODER/blob/$FFMPEG_DECODER_TAG/NOTICE"
+private val FFMPEG_DECODER_MAVEN = "io/put/media3-ffmpeg-decoder/${BuildConfig.FFMPEG_DECODER_VERSION}"
+private const val FONTCONFIG_COMMIT_LENGTH = 8
 private const val ASS_MEDIA = "https://github.com/peerless2012/libass-android"
 private const val FREETYPE = "https://gitlab.freedesktop.org/freetype/freetype/-"
 private val FREETYPE_TAG = "VER-${BuildConfig.FREETYPE_VERSION.replace('.', '-')}"
@@ -30,7 +33,7 @@ public val playbackNotices: List<OpenSourceNotice> = listOf(
         license = "LGPL-2.1-or-later",
         copyright = "Copyright © 2000-2026 the FFmpeg developers. " +
             "This software is based in part on the work of the Independent JPEG Group.",
-        sourceUrl = "https://repo1.maven.org/maven2/io/put/media3-ffmpeg-decoder/${BuildConfig.FFMPEG_DECODER_VERSION}/" +
+        sourceUrl = "$MAVEN_CENTRAL/$FFMPEG_DECODER_MAVEN/" +
             "media3-ffmpeg-decoder-${BuildConfig.FFMPEG_DECODER_VERSION}-ffmpeg-source.tar.xz",
         licenseUrl = "https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html",
     ),
@@ -85,7 +88,7 @@ public val playbackNotices: List<OpenSourceNotice> = listOf(
     ),
     OpenSourceNotice(
         name = "fontconfig",
-        version = BuildConfig.FONTCONFIG_COMMIT.take(8),
+        version = BuildConfig.FONTCONFIG_COMMIT.take(FONTCONFIG_COMMIT_LENGTH),
         license = "HPND-sell-variant",
         copyright = "Copyright © 2000-2007 Keith Packard and the fontconfig authors",
         sourceUrl = "$FONTCONFIG/tree/${BuildConfig.FONTCONFIG_COMMIT}",

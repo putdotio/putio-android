@@ -41,10 +41,9 @@ For docs only, use the first row. Report any required checks you skipped.
 
 To format Markdown, run `pnpm exec oxfmt '**/*.md'`.
 
-For `verifyScripts`, the gate checks the Bash version in
-[PutioRootPlugin.kt](build-logic/src/main/kotlin/PutioRootPlugin.kt); put
-`shellcheck`, `ffprobe` and `ffmpeg` on `PATH`. FFmpeg needs the `freezedetect`
-filter and `libx264` encoder.
+For `verifyScripts`, [gradle.properties](gradle.properties) sets the Bash
+minimum the gate requires; put `shellcheck`, `ffprobe` and `ffmpeg` on `PATH`.
+FFmpeg needs the `freezedetect` filter and `libx264` encoder.
 
 ## Gradle dependency updates
 
