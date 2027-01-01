@@ -26,12 +26,14 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - name: Check out repository
+      - &checkout
+        name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Classify changed paths
+      - &filter
+        name: Classify changed paths
         id: filter
         if: github.event_name == 'pull_request'
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -67,18 +69,23 @@ jobs:
       - name: Test Play workflow routing
         run: /usr/bin/python3 -B scripts/test_play_workflows.py
 
-      - name: Set up Java
+      - &java
+        name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           verify-signature: true
           java-version-file: .java-version
 
-      - name: Set up Gradle
+      - &gradle
+        name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           validate-wrappers: true
           cache-read-only: ${{ github.event_name == 'pull_request' }}
+          cache-write-only: ${{ github.event_name == 'push' }}
+          # Cleanup deletes the metadata that dependency verification reads: https://github.com/gradle/gradle/issues/40278
+          cache-cleanup: never
 
       - name: Check Markdown links
         uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
@@ -106,7 +113,7 @@ jobs:
 
       - name: Run Gradle
         env:
-          MOBILE: ${{ (github.event_name == 'push' || steps.filter.outputs.mobile == 'true') && 'quickMobile' || '' }}
+          MOBILE: ${{ github.event_name == 'push' && 'quickMobile' || '' }}
           TV: ${{ (github.event_name == 'push' || steps.filter.outputs.tv == 'true') && 'quickTv' || '' }}
           SHARED: ${{ (github.event_name == 'push' || steps.filter.outputs.shared == 'true' || steps.filter.outputs.design == 'true') && 'quickShared' || '' }}
           DOCS: ${{ steps.filter.outputs.docs == 'true' && 'verifyDocs' || '' }}
@@ -118,11 +125,12 @@ jobs:
       - name: Wait for the link check and the scan
         wait-all:
 
-      - name: Upload failed unit test reports
+      - &reports
+        name: Upload failed unit test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: failed-unit-test-reports
+          name: failed-unit-test-reports-${{ github.job }}
           if-no-files-found: ignore
           path: |
             mobile/build/test-results/test*UnitTest/TEST-*.xml
@@ -131,3 +139,22 @@ jobs:
             domain/*/build/test-results/test*UnitTest/TEST-*.xml
             build-logic/build/test-results/test/TEST-*.xml
           retention-days: 3
+
+  # One machine can't compile both apps within two minutes.
+  verify-mobile:
+    name: verify mobile
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - *checkout
+      - *filter
+      - *java
+      - *gradle
+      - name: Run Gradle
+        if: steps.filter.outputs.mobile == 'true'
+        run: ./gradlew --stacktrace --continue --max-workers=4 -Dorg.gradle.jvmargs="-Xmx8g -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.compiler.execution.strategy=in-process -PquickChecks=true quickMobile
+      - *reports
