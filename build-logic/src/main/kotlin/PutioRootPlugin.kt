@@ -336,8 +336,7 @@ class PutioRootPlugin : Plugin<Project> {
             for (app in listOf("mobile", "tv")) {
                 verifyLane(
                     "quick${app.replaceFirstChar(Char::titlecase)}",
-                    "Run detekt and the plain JVM tests of the $app app",
-                    ":$app:detekt",
+                    "Compile the $app app and run its plain JVM tests",
                     ":$app:testProductionDebugUnitTest",
                     checkMiddleCut,
                     checkCopyStyle,

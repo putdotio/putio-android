@@ -113,8 +113,8 @@ jobs:
 
       - name: Run Gradle
         env:
-          MOBILE: ${{ github.event_name == 'push' && 'quickMobile' || '' }}
-          TV: ${{ (github.event_name == 'push' || steps.filter.outputs.tv == 'true') && 'quickTv' || '' }}
+          MOBILE: ${{ github.event_name == 'push' && 'quickMobile' || '' }} ${{ (github.event_name == 'push' || steps.filter.outputs.mobile == 'true') && ':mobile:detekt' || '' }}
+          TV: ${{ github.event_name == 'push' && 'quickTv' || '' }} ${{ (github.event_name == 'push' || steps.filter.outputs.tv == 'true') && ':tv:detekt' || '' }}
           SHARED: ${{ (github.event_name == 'push' || steps.filter.outputs.shared == 'true' || steps.filter.outputs.design == 'true') && 'quickShared' || '' }}
           DOCS: ${{ steps.filter.outputs.docs == 'true' && 'verifyDocs' || '' }}
         run: |
@@ -130,7 +130,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: failed-unit-test-reports-${{ github.job }}
+          name: failed-unit-test-reports-${{ matrix.app || 'shared' }}
           if-no-files-found: ignore
           path: |
             mobile/build/test-results/test*UnitTest/TEST-*.xml
@@ -140,12 +140,18 @@ jobs:
             build-logic/build/test-results/test/TEST-*.xml
           retention-days: 3
 
-  # One machine can't compile both apps within two minutes.
-  verify-mobile:
-    name: verify mobile
+  # One machine can't compile the libraries and both apps within two minutes.
+  verify-app:
+    name: verify ${{ matrix.app }}
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: mobile, task: quickMobile }
+          - { app: tv, task: quickTv }
     permissions:
       contents: read
       pull-requests: read
@@ -155,6 +161,8 @@ jobs:
       - *java
       - *gradle
       - name: Run Gradle
-        if: steps.filter.outputs.mobile == 'true'
-        run: ./gradlew --stacktrace --continue --max-workers=4 -Dorg.gradle.jvmargs="-Xmx8g -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.compiler.execution.strategy=in-process -PquickChecks=true quickMobile
+        if: steps.filter.outputs[matrix.app] == 'true'
+        env:
+          TASK: ${{ matrix.task }}
+        run: ./gradlew --stacktrace --continue --max-workers=4 -Dorg.gradle.jvmargs="-Xmx8g -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.compiler.execution.strategy=in-process -PquickChecks=true "$TASK"
       - *reports

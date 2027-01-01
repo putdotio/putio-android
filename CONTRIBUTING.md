@@ -19,7 +19,7 @@ put.io CLI profile.
 ```
 
 - [PutioRootPlugin](build-logic/src/main/kotlin/PutioRootPlugin.kt) registers the `verify` lanes.
-- [Pull requests](.github/workflows/ci.yml) run `quickMobile`, `quickTv` and `quickShared` with `-PquickChecks=true`: detekt, compilation and the tests that need no Robolectric. A test file that uses `@RunWith` compiles and runs only in the full checks, so keep plain JVM tests in their own files and compile the others yourself when you change what they use.
+- [Pull requests](.github/workflows/ci.yml) run `quickMobile`, `quickTv`, `quickShared` and detekt with `-PquickChecks=true`: compilation and the tests that need no Robolectric. A test file that uses `@RunWith` compiles and runs only in the full checks, so keep plain JVM tests in their own files and compile the others yourself when you change what they use.
 - The [full checks](.github/workflows/full-checks.yml) run everything else, including Android lint, Robolectric tests and release builds, before a Play workflow publishes a commit, unless they already passed on it. To run them earlier, start that workflow by hand.
 - App and library modules run detekt without a baseline; fix at source (narrowest suppression + constraint comment only).
 - Script checks cache on `scripts/`, verified files, and host tool versions; register any new checked file under those inputs.
