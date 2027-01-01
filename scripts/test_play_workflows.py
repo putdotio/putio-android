@@ -147,6 +147,28 @@ class PlayWorkflows(unittest.TestCase):
                              "${{ jobs.upload.outputs.%s || jobs.candidate.outputs.%s }}" % (key, key))
         self.assertEqual(JOBS["announce"]["if"], "${{ needs.candidate.outputs.confirmed == 'true' }}")
 
+    def test_baseline_profiles_use_artifact_ids(self):
+        producer = JOBS["generate-profiles"]
+        self.assertEqual(producer["outputs"], {
+            "mobile": "${{ steps.record.outputs.mobile }}",
+            "tv": "${{ steps.record.outputs.tv }}",
+        })
+        upload, = [s for s in producer["steps"] if s.get("id") == "upload"]
+        self.assertTrue(upload["uses"].startswith("actions/upload-artifact@"))
+        self.assertEqual(upload["with"]["name"], "baseline-profiles-${{ matrix.app }}")
+        record, = [s for s in producer["steps"] if s.get("id") == "record"]
+        self.assertEqual(record["env"], {
+            "ID": "${{ steps.upload.outputs.artifact-id }}",
+            "APP": "${{ matrix.app }}",
+        })
+        self.assertEqual(record["run"], 'echo "$APP=$ID" >> "$GITHUB_OUTPUT"')
+        for name in ["upload", "candidate"]:
+            downloads = [s for s in JOBS[name]["steps"] if s.get("uses", "").startswith("actions/download-artifact@")]
+            self.assertEqual([(s["with"]["artifact-ids"], s["with"]["path"]) for s in downloads], [
+                ("${{ needs.generate-profiles.outputs.mobile }}", "mobile/src/main/generated/baselineProfiles"),
+                ("${{ needs.generate-profiles.outputs.tv }}", "tv/src/main/generated/baselineProfiles"),
+            ], name)
+
     def test_candidate_credentials_before_reservation(self):
         steps = JOBS["candidate"]["steps"]
         self.assertEqual(steps, JOBS["upload"]["steps"])

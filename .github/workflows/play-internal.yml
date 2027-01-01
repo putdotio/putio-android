@@ -126,6 +126,9 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
+    outputs:
+      mobile: ${{ steps.record.outputs.mobile }}
+      tv: ${{ steps.record.outputs.tv }}
     steps:
       - name: Enable KVM
         run: |
@@ -163,12 +166,18 @@ jobs:
           ./gradlew --stacktrace ":$APP:generateBaselineProfile"
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader
       - name: Upload baseline profile
+        id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: baseline-profiles-${{ matrix.app }}
           if-no-files-found: error
           path: ${{ matrix.app }}/src/main/generated/baselineProfiles
           retention-days: 1
+      - id: record
+        env:
+          ID: ${{ steps.upload.outputs.artifact-id }}
+          APP: ${{ matrix.app }}
+        run: echo "$APP=$ID" >> "$GITHUB_OUTPUT"
 
   upload:
     if: ${{ needs.route.outputs.channel == 'starfield' || needs.route.outputs.channel == 'production' || inputs.dry_run }}
@@ -219,12 +228,12 @@ jobs:
       - name: Download mobile baseline profile
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: baseline-profiles-mobile
+          artifact-ids: ${{ needs.generate-profiles.outputs.mobile }}
           path: mobile/src/main/generated/baselineProfiles
       - name: Download TV baseline profile
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: baseline-profiles-tv
+          artifact-ids: ${{ needs.generate-profiles.outputs.tv }}
           path: tv/src/main/generated/baselineProfiles
       # Release bundles fail without every locked font.
       - name: Fetch brand fonts
