@@ -108,7 +108,7 @@ jobs:
     name: Validate ref
     uses: ./.github/workflows/delivery-ref.yml # zizmor: ignore[self-repository]
     permissions:
-      actions: read
+      checks: read
       contents: read
       id-token: write
     with:
@@ -184,7 +184,7 @@ jobs:
     timeout-minutes: ${{ inputs.channel == 'starfield' && 55 || 60 }}
     environment: release
     permissions:
-      actions: read
+      checks: read
       contents: read
       id-token: write
     steps: &upload
@@ -326,7 +326,7 @@ jobs:
     timeout-minutes: 60
     environment: release
     permissions:
-      actions: read
+      checks: read
       contents: write
       id-token: write
     env: *channel

@@ -1,0 +1,104 @@
+name: Full checks
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PUTIO_MAVEN_CENTRAL_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
+
+jobs:
+  debug:
+    name: Debug builds and tests
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env:
+      TASKS: >-
+        verifyMobile verifyTv verifyLibraries verifyScripts checkDesignMdColors
+        :mobile:assembleProductionDebug :mobile:assembleNightlyDebug
+        :tv:assembleProductionDebug :tv:assembleNightlyDebug
+      FFMPEG: 'true'
+      APKS: |
+        mobile/build/outputs/apk/*/debug/*.apk
+        tv/build/outputs/apk/*/debug/*.apk
+    steps: &lane
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install evidence dependencies
+        if: env.FFMPEG == 'true'
+        run: |
+          if command -v ffmpeg >/dev/null && command -v shellcheck >/dev/null; then
+            exit 0
+          fi
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ffmpeg shellcheck
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          verify-signature: true
+          java-version-file: .java-version
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          validate-wrappers: true
+          cache-read-only: true
+
+      - name: Fetch brand fonts
+        if: env.BRAND_FONTS == 'true'
+        run: ./gradlew --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx1536m syncBrandFonts
+
+      - name: Run Gradle
+        run: |
+          read -ra tasks <<<"$TASKS"
+          ./gradlew --stacktrace --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx1536m "${tasks[@]}"
+
+      - name: Upload failed unit test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-unit-test-reports-${{ github.job }}
+          if-no-files-found: ignore
+          path: |
+            mobile/build/test-results/test*UnitTest/TEST-*.xml
+            tv/build/test-results/test*UnitTest/TEST-*.xml
+            core/*/build/test-results/test*UnitTest/TEST-*.xml
+            domain/*/build/test-results/test*UnitTest/TEST-*.xml
+            build-logic/build/test-results/test/TEST-*.xml
+          retention-days: 3
+
+      - name: Upload debug APKs
+        if: github.workflow == 'Full checks' && env.APKS != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: debug-apks-${{ github.job }}
+          if-no-files-found: error
+          path: ${{ env.APKS }}
+          retention-days: 1
+
+  release:
+    name: Release builds
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env:
+      TASKS: verifyRelease
+      BRAND_FONTS: 'true'
+    steps: *lane
+
+  # delivery-ref.yml and PlayCI.kt look for this job name on the commit.
+  passed:
+    name: Full checks
+    needs: [debug, release]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: echo "Full checks passed on $GITHUB_SHA"

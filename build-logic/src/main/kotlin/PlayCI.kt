@@ -33,11 +33,16 @@ internal class PlayCI(
 
     fun green(sha: String): Boolean {
         require(sha.matches(Regex("[a-f0-9]{40}")))
-        val runs = get("actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$sha&per_page=1")
-        val latest = runs.getValue("workflow_runs").jsonArray.singleOrNull()?.jsonObject ?: return false
-        fun field(name: String) = latest.getValue(name).jsonPrimitive.content
-        return field("head_sha") == sha && field("head_branch") == "main" && field("event") == "push" &&
-            field("status") == "completed" && field("conclusion") == "success"
+        return generateSequence(1) { it + 1 }
+            .map { get("commits/$sha/check-runs?filter=all&per_page=100&page=$it").getValue("check_runs").jsonArray }
+            .takeWhile { it.isNotEmpty() }
+            .flatten()
+            .any { run ->
+                fun field(name: String) = run.jsonObject.getValue(name).jsonPrimitive.content
+                field("head_sha") == sha && field("conclusion") == "success" &&
+                    field("name").substringAfterLast(" / ") == "Full checks" &&
+                    run.jsonObject.getValue("app").jsonObject.getValue("slug").jsonPrimitive.content == "github-actions"
+            }
     }
 
     fun isHead(sha: String) =

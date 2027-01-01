@@ -1,5 +1,7 @@
 """Run with python3 scripts/test_play_workflows.py (PyYAML). No Actions or Gradle calls."""
 
+import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -8,9 +10,15 @@ from pathlib import Path
 import yaml
 
 
+WORKFLOWS = Path(__file__).resolve().parents[1] / ".github/workflows"
+
+
+def load(name):
+    return yaml.load((WORKFLOWS / f"{name}.yml").read_text(), Loader=yaml.BaseLoader)
+
+
 def workflow(name):
-    path = Path(__file__).resolve().parents[1] / ".github/workflows" / f"play-{name}.yml"
-    return yaml.load(path.read_text(), Loader=yaml.BaseLoader)
+    return load(f"play-{name}")
 
 
 INTERNAL = workflow("internal")
@@ -61,6 +69,49 @@ class PlayWorkflows(unittest.TestCase):
             for executing in jobs.values():
                 if "runs-on" in executing:
                     self.assertNotEqual(executing["permissions"].get("contents"), "write")
+
+    def test_full_checks_gate_every_upload(self):
+        ref = load("delivery-ref")["jobs"]
+        self.assertEqual(ref["checks"]["needs"], "validate")
+        self.assertEqual(ref["checks"]["if"], "needs.validate.outputs.passed != 'true'")
+        self.assertEqual(ref["checks"]["uses"], "./.github/workflows/full-checks.yml")
+        full = load("full-checks")["jobs"]
+        self.assertEqual(full["passed"]["name"], "Full checks")
+        self.assertEqual(set(full["passed"]["needs"]), set(full) - {"passed"})
+        for name, jobs in [("internal", ["generate-profiles", "upload", "candidate"]),
+                           ("listing", ["publish"]), ("data-safety", ["publish"])]:
+            workflow_jobs = workflow(name)["jobs"]
+            self.assertEqual(workflow_jobs["ref"]["uses"], "./.github/workflows/delivery-ref.yml")
+            for job in jobs:
+                self.assertIn("ref", workflow_jobs[job]["needs"])
+        for job in [*ref.values(), *full.values(), *JOBS.values()]:
+            self.assertNotRegex(job.get("if", ""), r"always\(|cancelled\(|failure\(")
+            self.assertNotIn("continue-on-error", job)
+
+    def test_recorded_pass(self):
+        step, = [s for s in load("delivery-ref")["jobs"]["validate"]["steps"] if s.get("id") == "validate"]
+        name = "deliver / Validate ref / checks / Full checks"
+        for title, conclusion, app, passed in [
+            (name, "success", "github-actions", True), ("Full checks", "success", "github-actions", True),
+            (name, "failure", "github-actions", False), (name, "skipped", "github-actions", False),
+            (name, None, "github-actions", False), (name, "success", "other-app", False),
+            ("checks / Mobile", "success", "github-actions", False),
+        ]:
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                run = {"id": 1, "name": title, "conclusion": conclusion, "app": {"slug": app}}
+                (root / "runs.json").write_text(json.dumps({"check_runs": [run]}))
+                (root / "gh").write_text(
+                    "#!/bin/bash\n"
+                    f'case "$*" in *branches/main*) echo {HEAD} ;;\n'
+                    f'*commits/{HEAD}/check-runs*) jq -r "${{@: -1}}" {root}/runs.json ;; *) exit 1 ;; esac\n')
+                (root / "gh").chmod(0o755)
+                output = root / "output"
+                result = shell(
+                    step, PATH=f"{root}:{os.environ['PATH']}", RUN_REF="refs/heads/main", RUN_SHA=HEAD, EXPECTED_SHA=HEAD,
+                    VERSION="3.7.0", SCHEDULED="false", GITHUB_REPOSITORY="fixture/app", GITHUB_OUTPUT=str(output))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(output.read_text(), f"passed={str(passed).lower()}\nsha={HEAD}\n")
 
     def test_manual_and_invalid_plans(self):
         self.route("internal")

@@ -312,6 +312,38 @@ class PutioRootPlugin : Plugin<Project> {
                 )
             }
 
+            tasks.register("quickShared") {
+                group = "verification"
+                description = "Run detekt and the plain JVM tests of the shared libraries, and check the scripts"
+                dependsOn(
+                    subprojects.filter { it.buildFile.isFile && it.path !in appProjects }
+                        .flatMap { listOf("${it.path}:detekt", "${it.path}:testDebugUnitTest") },
+                    checkDataSafety,
+                    checkDesignAssets,
+                    checkDesignMdColors,
+                    checkIcons,
+                    checkOkHttpClient,
+                    checkShellScripts,
+                    checkVersionCatalog,
+                    checkWhatsNew,
+                    testCheckDataSafety,
+                    testCheckWhatsNew,
+                    testTalkBackInput,
+                    gradle.includedBuild("build-logic").task(":test"),
+                )
+            }
+
+            for (app in listOf("mobile", "tv")) {
+                verifyLane(
+                    "quick${app.replaceFirstChar(Char::titlecase)}",
+                    "Compile the $app app and run its plain JVM tests",
+                    ":$app:testProductionDebugUnitTest",
+                    checkMiddleCut,
+                    checkCopyStyle,
+                    checkOkHttpClient,
+                )
+            }
+
             val verifyMobile = verifyLane(
                 "verifyMobile",
                 "Check the mobile app and assemble its instrumented tests",

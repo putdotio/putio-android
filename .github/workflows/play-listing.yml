@@ -32,7 +32,7 @@ jobs:
     name: Validate ref
     uses: ./.github/workflows/delivery-ref.yml # zizmor: ignore[self-repository]
     permissions:
-      actions: read
+      checks: read
       contents: read
       id-token: write
     with:

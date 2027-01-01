@@ -1,3 +1,4 @@
+import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import org.gradle.api.DefaultTask
@@ -15,13 +16,28 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.testing.Test
+import org.gradle.api.tasks.util.PatternFilterable
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
 import org.gradle.process.CommandLineArgumentProvider
 import org.gradle.work.DisableCachingByDefault
 
+internal val Project.quickChecks: Boolean
+    get() = providers.gradleProperty("quickChecks").map(String::toBoolean).getOrElse(false)
+
+/** Every test file that names a runner. Plain tests keep to their own files and don't use these. */
+internal fun robolectricTestFiles(sources: Iterable<File>): List<String> =
+    sources.filter { "@RunWith(" in it.readText() }.map { "**/${it.name}" }
+
 fun Project.useOfflineRobolectric() {
+    if (quickChecks) {
+        val sources = fileTree("src") { include("test*/**/*.kt") }
+        tasks.configureEach {
+            if (name.endsWith("UnitTestKotlin")) (this as? PatternFilterable)?.exclude(robolectricTestFiles(sources))
+        }
+        return
+    }
     val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
     val androidAll = files(
         listOf(

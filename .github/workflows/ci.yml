@@ -2,10 +2,10 @@ name: CI
 
 on:
   pull_request:
+  # Fills the Gradle cache that pull requests restore.
   push:
-    branches:
-      - main
-  workflow_dispatch:
+    branches: [main]
+    paths-ignore: ['**/*.md', '.agents/**', '.claude/**', 'docs/**']
 
 permissions:
   contents: read
@@ -13,146 +13,124 @@ permissions:
 env:
   PUTIO_MAVEN_CENTRAL_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
 
-# Pull requests share a group per ref so a new push cancels the stale run. Every
-# other run gets its own group: each main commit keeps its verdict, and no push
-# replaces a queued one.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  changes:
-    name: Detect changes
+  verify:
+    name: verify
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
-      actions: read
       contents: read
       pull-requests: read
-    outputs:
-      docs: ${{ github.event_name == 'workflow_dispatch' || steps.base.outputs.all == 'true' || steps.filter.outputs.docs == 'true' }}
-      code: ${{ github.event_name == 'workflow_dispatch' || steps.base.outputs.all == 'true' || steps.filter.outputs.code == 'true' || steps.filter.outputs.design == 'true' || steps.filter.outputs.skill-scripts == 'true' }}
     steps:
-      - name: Check out repository
+      - &checkout
+        name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Find the last verified push
-        id: base
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          BRANCH: ${{ github.ref_name }}
-        run: |
-          sha="$(gh api "repos/$REPOSITORY/actions/workflows/ci.yml/runs?branch=$BRANCH&event=push&status=success&per_page=1" \
-            --jq '.workflow_runs[0].head_sha // empty' || true)"
-          if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          else
-            echo "all=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Classify changed paths
+      - &filter
+        name: Classify changed paths
         id: filter
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name == 'pull_request'
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
-          base: ${{ steps.base.outputs.sha || github.ref_name }}
           predicate-quantifier: every
           filters: |
-            code:
-              - '**'
+            mobile:
+              - '!{tv,baselineprofile/tv}/**'
               - '!**/*.md'
               - '!{.agents,.claude,docs,.github/ISSUE_TEMPLATE}/**'
               - '!.github/workflows/!(ci.yml)'
-              - '!{LICENSE,NOTICE,renovate.json,.github/actionlint.yaml,.github/zizmor.yml}'
+              - '!{LICENSE,NOTICE,renovate.json,.github/zizmor.yml}'
+              - '!{package.json,pnpm-lock.yaml,.node-version}'
+            tv:
+              - '!{mobile,baselineprofile/mobile}/**'
+              - '!**/*.md'
+              - '!{.agents,.claude,docs,.github/ISSUE_TEMPLATE}/**'
+              - '!.github/workflows/!(ci.yml)'
+              - '!{LICENSE,NOTICE,renovate.json,.github/zizmor.yml}'
+              - '!{package.json,pnpm-lock.yaml,.node-version}'
+            shared:
+              - '!{mobile,tv,baselineprofile}/**'
+              - '!**/*.md'
+              - '!{.claude,docs,.github/ISSUE_TEMPLATE}/**'
+              - '!.github/workflows/!(ci.yml)'
+              - '!{LICENSE,NOTICE,renovate.json,.github/zizmor.yml}'
               - '!{package.json,pnpm-lock.yaml,.node-version}'
             design:
               - 'DESIGN.md'
-            skill-scripts:
-              - '.agents/skills/verify-putio-android/scripts/**'
             docs:
               - '{*.md,**/*.md,.agents/**,.claude/**,package.json,pnpm-lock.yaml,.node-version}'
-
-      - name: Check Markdown links
-        uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
 
       - name: Test Play workflow routing
         run: /usr/bin/python3 -B scripts/test_play_workflows.py
 
-      - name: Scan secrets and workflows
-        if: ${{ !cancelled() }}
-        uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
-
-  docs:
-    name: Docs
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs == 'true' }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    env:
-      TASKS: verifyDocs
-      NODE: 'true'
-    steps: &lane
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install evidence dependencies
-        if: env.FFMPEG == 'true'
-        run: |
-          if command -v ffmpeg >/dev/null && command -v shellcheck >/dev/null; then
-            exit 0
-          fi
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends ffmpeg shellcheck
-
-      - name: Set up Java
+      - &java
+        name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           verify-signature: true
           java-version-file: .java-version
 
-      - name: Set up Gradle
+      - &gradle
+        name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           validate-wrappers: true
-          cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+          cache-write-only: ${{ github.event_name == 'push' }}
+          # Cleanup deletes the metadata that dependency verification reads: https://github.com/gradle/gradle/issues/40278
+          cache-cleanup: never
+
+      - name: Check Markdown links
+        uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+        background: true
+
+      - name: Scan secrets and workflows
+        uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+        background: true
 
       - name: Set up pnpm
-        if: env.NODE == 'true'
+        if: steps.filter.outputs.docs == 'true'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           cache: false
 
       - name: Set up Node
-        if: env.NODE == 'true'
+        if: steps.filter.outputs.docs == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
       - name: Install Node tools
-        if: env.NODE == 'true'
+        if: steps.filter.outputs.docs == 'true'
         run: pnpm install --frozen-lockfile
 
-      - name: Fetch brand fonts
-        if: env.BRAND_FONTS == 'true'
-        run: ./gradlew --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx1536m syncBrandFonts
-
       - name: Run Gradle
+        env:
+          MOBILE: ${{ github.event_name == 'push' && 'quickMobile' || '' }} ${{ (github.event_name == 'push' || steps.filter.outputs.mobile == 'true') && ':mobile:detekt' || '' }}
+          TV: ${{ github.event_name == 'push' && 'quickTv' || '' }} ${{ (github.event_name == 'push' || steps.filter.outputs.tv == 'true') && ':tv:detekt' || '' }}
+          SHARED: ${{ (github.event_name == 'push' || steps.filter.outputs.shared == 'true' || steps.filter.outputs.design == 'true') && 'quickShared' || '' }}
+          DOCS: ${{ steps.filter.outputs.docs == 'true' && 'verifyDocs' || '' }}
         run: |
-          read -ra tasks <<<"$TASKS"
-          ./gradlew --stacktrace --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx1536m "${tasks[@]}"
+          read -ra tasks <<<"$MOBILE $TV $SHARED $DOCS"
+          if [ "${#tasks[@]}" -eq 0 ]; then exit 0; fi
+          ./gradlew --stacktrace --continue --max-workers=4 -Dorg.gradle.jvmargs="-Xmx8g -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.compiler.execution.strategy=in-process -PquickChecks=true "${tasks[@]}"
 
-      - name: Upload failed unit test reports
+      - name: Wait for the link check and the scan
+        wait-all:
+
+      - &reports
+        name: Upload failed unit test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: failed-unit-test-reports-${{ github.job }}
+          name: failed-unit-test-reports-${{ github.job }}-${{ strategy.job-index }}
           if-no-files-found: ignore
           path: |
             mobile/build/test-results/test*UnitTest/TEST-*.xml
@@ -162,45 +140,29 @@ jobs:
             build-logic/build/test-results/test/TEST-*.xml
           retention-days: 3
 
-      - name: Upload debug APKs
-        if: github.event_name == 'workflow_dispatch' && env.APKS != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: debug-apks-${{ github.job }}
-          if-no-files-found: error
-          path: ${{ env.APKS }}
-          retention-days: 1
-
-  mobile:
-    name: Mobile
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+  # One machine can't compile the libraries and both apps within two minutes.
+  verify-app:
+    name: verify ${{ matrix.app }}
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    env:
-      TASKS: verifyMobile :mobile:assembleProductionDebug :mobile:assembleNightlyDebug
-      APKS: mobile/build/outputs/apk/*/debug/*.apk
-    steps: *lane
-
-  tv:
-    name: TV and scripts
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    env:
-      TASKS: verifyTv verifyScripts checkDesignMdColors :tv:assembleProductionDebug :tv:assembleNightlyDebug
-      FFMPEG: 'true'
-      APKS: tv/build/outputs/apk/*/debug/*.apk
-    steps: *lane
-
-  release:
-    name: Release and libraries
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    env:
-      TASKS: verifyRelease verifyLibraries
-      BRAND_FONTS: 'true'
-    steps: *lane
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: mobile, task: quickMobile }
+          - { app: tv, task: quickTv }
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - *checkout
+      - *filter
+      - *java
+      - *gradle
+      - name: Run Gradle
+        if: steps.filter.outputs[matrix.app] == 'true'
+        env:
+          TASK: ${{ matrix.task }}
+        run: ./gradlew --stacktrace --continue --max-workers=4 -Dorg.gradle.jvmargs="-Xmx8g -XX:+UseParallelGC -Dfile.encoding=UTF-8" -Pkotlin.compiler.execution.strategy=in-process -PquickChecks=true "$TASK"
+      - *reports
