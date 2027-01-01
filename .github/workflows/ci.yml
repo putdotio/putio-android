@@ -14,18 +14,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  changes:
-    name: Detect changes
+  verify:
+    name: verify
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
+      contents: read
       pull-requests: read
-    outputs:
-      docs: ${{ steps.filter.outputs.docs }}
-      mobile: ${{ steps.filter.outputs.mobile }}
-      tv: ${{ steps.filter.outputs.tv }}
-      shared: ${{ steps.filter.outputs.shared == 'true' || steps.filter.outputs.design == 'true' }}
     steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Classify changed paths
         id: filter
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -58,40 +59,16 @@ jobs:
             docs:
               - '{*.md,**/*.md,.agents/**,.claude/**,package.json,pnpm-lock.yaml,.node-version}'
 
-  repository:
-    name: Repository
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - name: Check Markdown links
         uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+        background: true
+
+      - name: Scan secrets and workflows
+        uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
+        background: true
 
       - name: Test Play workflow routing
         run: /usr/bin/python3 -B scripts/test_play_workflows.py
-
-      - name: Scan secrets and workflows
-        if: ${{ !cancelled() }}
-        uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
-
-  docs:
-    name: Docs
-    needs: changes
-    if: ${{ needs.changes.outputs.docs == 'true' }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    env:
-      TASKS: verifyDocs
-      NODE: 'true'
-    steps: &lane
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
 
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -107,31 +84,40 @@ jobs:
           cache-read-only: true
 
       - name: Set up pnpm
-        if: env.NODE == 'true'
+        if: steps.filter.outputs.docs == 'true'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           cache: false
 
       - name: Set up Node
-        if: env.NODE == 'true'
+        if: steps.filter.outputs.docs == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
       - name: Install Node tools
-        if: env.NODE == 'true'
+        if: steps.filter.outputs.docs == 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Run Gradle
+        env:
+          MOBILE: ${{ steps.filter.outputs.mobile == 'true' && 'quickMobile' || '' }}
+          TV: ${{ steps.filter.outputs.tv == 'true' && 'quickTv' || '' }}
+          SHARED: ${{ (steps.filter.outputs.shared == 'true' || steps.filter.outputs.design == 'true') && 'quickShared' || '' }}
+          DOCS: ${{ steps.filter.outputs.docs == 'true' && 'verifyDocs' || '' }}
         run: |
-          read -ra tasks <<<"$TASKS"
-          ./gradlew --stacktrace --max-workers=4 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx1536m -PquickChecks=true "${tasks[@]}"
+          read -ra tasks <<<"$MOBILE $TV $SHARED $DOCS"
+          if [ "${#tasks[@]}" -eq 0 ]; then exit 0; fi
+          ./gradlew --stacktrace --continue --max-workers=4 -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx2g -PquickChecks=true "${tasks[@]}"
+
+      - name: Wait for the link check and the scan
+        wait-all:
 
       - name: Upload failed unit test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: failed-unit-test-reports-${{ github.job }}
+          name: failed-unit-test-reports
           if-no-files-found: ignore
           path: |
             mobile/build/test-results/test*UnitTest/TEST-*.xml
@@ -140,33 +126,3 @@ jobs:
             domain/*/build/test-results/test*UnitTest/TEST-*.xml
             build-logic/build/test-results/test/TEST-*.xml
           retention-days: 3
-
-  mobile:
-    name: Mobile
-    needs: changes
-    if: ${{ needs.changes.outputs.mobile == 'true' }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    env:
-      TASKS: quickMobile
-    steps: *lane
-
-  tv:
-    name: TV
-    needs: changes
-    if: ${{ needs.changes.outputs.tv == 'true' }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    env:
-      TASKS: quickTv
-    steps: *lane
-
-  libraries:
-    name: Libraries and scripts
-    needs: changes
-    if: ${{ needs.changes.outputs.shared == 'true' }}
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    env:
-      TASKS: quickShared
-    steps: *lane
