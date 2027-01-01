@@ -4,15 +4,15 @@ import org.junit.Test
 class CheckVersionCatalogTest {
     private val catalog = """
         [versions]
-        junit = "4.13.2"
+        junit = "7.8.9"
         orphanVersion = "1.0"
-        playPublisher = "4.1.2"
+        playPublisher = "6.5.4"
 
         [libraries]
         junit = { module = "junit:junit", version.ref = "junit" }
         androidx-compose-ui = { module = "androidx.compose.ui:ui" }
         androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
-        robolectric-android-all = { module = "org.robolectric:android-all-instrumented", version = "15" }
+        robolectric-android-all = { module = "org.robolectric:android-all-instrumented", version = "42" }
         play-publisher-gradle-plugin = { module = "com.github.triplet.gradle:play-publisher", version.ref = "playPublisher" }
 
         [plugins]
@@ -22,10 +22,10 @@ class CheckVersionCatalogTest {
     @Test
     fun reportsUnusedAliasesAndHardCodedCatalogCoordinates() {
         val sources = mapOf(
-            "build-logic/build.gradle.kts" to "dependencies {\n    testImplementation(\"junit:junit:4.13.2\")\n}\n",
+            "build-logic/build.gradle.kts" to "dependencies {\n    testImplementation(\"junit:junit:7.8.9\")\n}\n",
             "mobile/build.gradle.kts" to "debugImplementation(libs.androidx.compose.ui.tooling)\nplugins { alias(libs.plugins.play.publisher) }\n",
             "build-logic/src/main/kotlin/Robolectric.kt" to "libs.findLibrary(\"robolectric-android-all\").get()\n",
-            "build-logic/src/main/kotlin/Serialization.kt" to "implementation(\"org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0\")\n",
+            "build-logic/src/main/kotlin/Serialization.kt" to "implementation(\"org.jetbrains.kotlinx:kotlinx-serialization-json:9.8.7\")\n",
         )
 
         assertEquals(
