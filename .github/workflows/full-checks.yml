@@ -60,7 +60,7 @@ jobs:
       - name: Run Gradle
         run: |
           read -ra tasks <<<"$TASKS"
-          ./gradlew --stacktrace --max-workers=4 -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx2g "${tasks[@]}"
+          ./gradlew --stacktrace --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx1536m "${tasks[@]}"
 
       - name: Upload failed unit test reports
         if: failure()
