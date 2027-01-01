@@ -30,7 +30,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      docs-only: ${{ github.event_name != 'workflow_dispatch' && steps.base.outputs.all != 'true' && steps.filter.outputs.code != 'true' && steps.filter.outputs.design != 'true' && steps.filter.outputs.skill-scripts != 'true' && steps.filter.outputs.docs == 'true' }}
+      docs: ${{ github.event_name == 'workflow_dispatch' || steps.base.outputs.all == 'true' || steps.filter.outputs.docs == 'true' }}
       code: ${{ github.event_name == 'workflow_dispatch' || steps.base.outputs.all == 'true' || steps.filter.outputs.code == 'true' || steps.filter.outputs.design == 'true' || steps.filter.outputs.skill-scripts == 'true' }}
     steps:
       - name: Check out repository
@@ -89,7 +89,7 @@ jobs:
   docs:
     name: Docs
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs-only == 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.docs == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
@@ -183,15 +183,14 @@ jobs:
     steps: *lane
 
   tv:
-    name: TV, docs and scripts
+    name: TV and scripts
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     env:
-      TASKS: verifyTv verifyDocs verifyScripts :tv:assembleProductionDebug :tv:assembleNightlyDebug
+      TASKS: verifyTv verifyScripts checkDesignMdColors :tv:assembleProductionDebug :tv:assembleNightlyDebug
       FFMPEG: 'true'
-      NODE: 'true'
       APKS: tv/build/outputs/apk/*/debug/*.apk
     steps: *lane
 
