@@ -1,6 +1,8 @@
 name: Full checks
 
 on:
+  push:
+    branches: [tmp/two-minute-base]
   workflow_call:
   workflow_dispatch:
 
@@ -51,7 +53,7 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           validate-wrappers: true
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ false }}
 
       - name: Fetch brand fonts
         if: env.BRAND_FONTS == 'true'
