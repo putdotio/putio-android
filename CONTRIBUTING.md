@@ -86,11 +86,11 @@ each app for it.
 
 ### Offline Files proof
 
-Put [putemu](https://github.com/putdotio/putio-emulator) on `PATH` after bootstrap:
+Put [putilator](https://github.com/putdotio/putio-emulator) on `PATH` after bootstrap:
 
 ```sh
-./scripts/prove.sh mobile --putemu
-./scripts/prove.sh tv --putemu
+./scripts/prove.sh mobile --putilator
+./scripts/prove.sh tv --putilator
 ```
 
 Each command creates a disposable emulator and a separate local account.

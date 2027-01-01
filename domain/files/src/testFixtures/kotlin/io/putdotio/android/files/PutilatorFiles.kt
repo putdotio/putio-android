@@ -6,7 +6,7 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-public object PutemuFiles {
+public object PutilatorFiles {
     public const val NAME: String = "Quiet Hours.mp4"
     public const val FOLDER: String = "Films"
     public val destination: FilesItemId = FilesItemId(12)

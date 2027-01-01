@@ -18,9 +18,9 @@ import io.putdotio.android.downloads.MobileDownloadCache
 import io.putdotio.android.files.MOBILE_FILES_LIST_TAG
 import io.putdotio.android.files.MOBILE_FILES_MOVE_ACTION_TAG
 import io.putdotio.android.files.MOBILE_FILES_MOVE_HERE_TAG
-import io.putdotio.android.files.PutemuFiles
-import io.putdotio.android.files.PutemuFiles.FOLDER
-import io.putdotio.android.files.PutemuFiles.NAME
+import io.putdotio.android.files.PutilatorFiles
+import io.putdotio.android.files.PutilatorFiles.FOLDER
+import io.putdotio.android.files.PutilatorFiles.NAME
 import io.putdotio.android.files.mobileFilesMoveFolderTag
 import io.putdotio.android.trash.MOBILE_MANAGE_TRASH_TAG
 import io.putdotio.android.trash.MOBILE_TRASH_ITEM_RESTORE_TAG
@@ -34,10 +34,10 @@ import org.junit.runners.model.Statement
 
 @RunWith(AndroidJUnit4::class)
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-class PutemuFilesProofTest {
+class PutilatorFilesProofTest {
     private val args = InstrumentationRegistry.getArguments()
     private val compose = createAndroidComposeRule<MainActivity>()
-    private val address = args.getString("putemu.address")
+    private val address = args.getString("putilator.address")
     private val local = TestRule { base, _ ->
         object : Statement() {
             override fun evaluate() {
@@ -53,11 +53,11 @@ class PutemuFilesProofTest {
 
     @Test
     fun files() {
-        when (val step = args.getString("putemu.step")) {
+        when (val step = args.getString("putilator.step")) {
             "move" -> {
                 fileActions()
                 await(hasTestTag(MOBILE_FILES_MOVE_ACTION_TAG)).performClick()
-                await(hasTestTag(mobileFilesMoveFolderTag(PutemuFiles.destination))).performClick()
+                await(hasTestTag(mobileFilesMoveFolderTag(PutilatorFiles.destination))).performClick()
                 await(hasTestTag(MOBILE_FILES_MOVE_HERE_TAG) and isEnabled()).performClick()
                 compose.waitUntil(TIMEOUT) { compose.onAllNodes(row(NAME)).fetchSemanticsNodes().isEmpty() }
                 await(row(FOLDER)).performClick()
@@ -81,13 +81,13 @@ class PutemuFilesProofTest {
                 await(row(FOLDER)).performClick()
                 await(row(NAME)).assertIsDisplayed()
                 val context = compose.activity.applicationContext
-                PutemuFiles.checkStream(
+                PutilatorFiles.checkStream(
                     MobileOAuthRuntime.get(context).putioClient,
                     MobileDownloadCache.get(context).httpClient,
                     checkNotNull(address),
                 )
             }
-            else -> error("Missing putemu step")
+            else -> error("Missing putilator step")
         }
     }
 

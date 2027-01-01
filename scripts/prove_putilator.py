@@ -1,4 +1,4 @@
-"""Host side of scripts/prove.sh --putemu. Only the app changes the file."""
+"""Host side of scripts/prove.sh --putilator. Only the app changes the file."""
 
 from __future__ import annotations
 
@@ -24,13 +24,13 @@ class World:
         self.address = info["url"]
         match = re.fullmatch(r"http://127\.0\.0\.1:([1-9]\d{0,4})", self.address)
         if not match:
-            raise ValueError("Expected a loopback putemu server")
+            raise ValueError("Expected a loopback putilator server")
         self.port = int(match[1])
         self.token = info["token"]
         self.secret = info["secret"]
 
     def request(self, path: str, payload: dict | None = None) -> dict:
-        token = self.secret if path.startswith("/_putemu/") else self.token
+        token = self.secret if path.startswith("/_putilator/") else self.token
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         try:
             body = json.dumps(payload) if payload is not None else None
@@ -57,14 +57,14 @@ class World:
                 raise AssertionError(f"{path}: expected {rows}, got {items}")
 
     def check_log(self, step: str) -> None:
-        log = self.request("/_putemu/log")
+        log = self.request("/_putilator/log")
         if log["dropped"]:
-            raise AssertionError("Incomplete putemu log")
+            raise AssertionError("Incomplete putilator log")
         mutations = []
         for entry in log["requests"]:
             operation = entry["operation"]
             if entry["unknown"] or entry["unknown_options"] or entry["status"] == 501:
-                raise AssertionError(f"Unexpected putemu operation or options: {operation} {entry['unknown_options']}")
+                raise AssertionError(f"Unexpected putilator operation or options: {operation} {entry['unknown_options']}")
             # A POST with a cursor only reads the next page.
             reads = entry["method"] in ("GET", "HEAD") or operation.endswith(".continue")
             if not reads or operation in GET_WRITES:
@@ -88,21 +88,21 @@ class World:
 
 @contextmanager
 def fresh_world():
-    with subprocess.Popen(["putemu", "start", "--json", "--port", "0"], stdout=subprocess.PIPE) as server:
+    with subprocess.Popen(["putilator", "start", "--json", "--port", "0"], stdout=subprocess.PIPE) as server:
         try:
             root = World(json.loads(server.stdout.readline()))
-            world = World(root.request("/_putemu/world", {"situation": SITUATION}))
+            world = World(root.request("/_putilator/world", {"situation": SITUATION}))
             try:
                 yield world
             finally:
-                world.request("/_putemu/close", {})
+                world.request("/_putilator/close", {})
         finally:
             server.terminate()
 
 
 def prove(adb: str, serial: str, package: str) -> None:
     namespace = {"io.put.putio.mobile.debug": "io.putdotio.android", "io.put.putio.debug": "io.putdotio.android.tv"}
-    test = namespace[package] + ".PutemuFilesProofTest#files"
+    test = namespace[package] + ".PutilatorFilesProofTest#files"
 
     def device(*args: str, data: str | None = None) -> str:
         return subprocess.run([adb, "-s", serial, *args], input=data, check=True, text=True,
@@ -118,10 +118,10 @@ def prove(adb: str, serial: str, package: str) -> None:
             device("shell", "-T", 'read -r token && setprop debug.putio.local_token "$token"', data=world.token + "\n")
             for step in ("move", "trash", "refuse", "restore", "reopen"):
                 if step == "refuse":
-                    world.request("/_putemu/fault", {"operation": "trash.restore", "effect": {"status": 403}, "times": 1})
+                    world.request("/_putilator/fault", {"operation": "trash.restore", "effect": {"status": 403}, "times": 1})
                 device("shell", "am", "force-stop", package)
                 result = device("shell", "am", "instrument", "-w", "-r", "-e", "class", test,
-                                "-e", "putemu.address", world.address, "-e", "putemu.step", step,
+                                "-e", "putilator.address", world.address, "-e", "putilator.step", step,
                                 package + ".test/androidx.test.runner.AndroidJUnitRunner")
                 if "OK (1 test)" not in result or "INSTRUMENTATION_STATUS_CODE: 0" not in result.splitlines():
                     safe = re.sub(r"https?://\S+", "<url>", result.replace(world.token, "<token>"))
@@ -133,7 +133,7 @@ def prove(adb: str, serial: str, package: str) -> None:
                     raise error
                 world.check_location(trashed=step in ("trash", "refuse"))
                 world.check_log(step)
-                print(f"putemu: {step} passed", flush=True)
+                print(f"putilator: {step} passed", flush=True)
         finally:
             device("shell", "am", "force-stop", package)
             device("shell", 'setprop debug.putio.local_token ""; setprop debug.putio.local_server ""')
