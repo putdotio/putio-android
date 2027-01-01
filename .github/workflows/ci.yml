@@ -2,10 +2,6 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,12 +9,9 @@ permissions:
 env:
   PUTIO_MAVEN_CENTRAL_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
 
-# Pull requests share a group per ref so a new push cancels the stale run. Every
-# other run gets its own group: each main commit keeps its verdict, and no push
-# replaces a queued one.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   changes:
@@ -26,55 +19,54 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
-      actions: read
-      contents: read
       pull-requests: read
     outputs:
-      docs: ${{ github.event_name == 'workflow_dispatch' || steps.base.outputs.all == 'true' || steps.filter.outputs.docs == 'true' }}
-      code: ${{ github.event_name == 'workflow_dispatch' || steps.base.outputs.all == 'true' || steps.filter.outputs.code == 'true' || steps.filter.outputs.design == 'true' || steps.filter.outputs.skill-scripts == 'true' }}
+      docs: ${{ steps.filter.outputs.docs }}
+      mobile: ${{ steps.filter.outputs.mobile }}
+      tv: ${{ steps.filter.outputs.tv }}
+      shared: ${{ steps.filter.outputs.shared == 'true' || steps.filter.outputs.design == 'true' }}
+    steps:
+      - name: Classify changed paths
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          predicate-quantifier: every
+          filters: |
+            mobile:
+              - '!{tv,baselineprofile/tv}/**'
+              - '!**/*.md'
+              - '!{.agents,.claude,docs,.github/ISSUE_TEMPLATE}/**'
+              - '!.github/workflows/!(ci.yml)'
+              - '!{LICENSE,NOTICE,renovate.json,.github/zizmor.yml}'
+              - '!{package.json,pnpm-lock.yaml,.node-version}'
+            tv:
+              - '!{mobile,baselineprofile/mobile}/**'
+              - '!**/*.md'
+              - '!{.agents,.claude,docs,.github/ISSUE_TEMPLATE}/**'
+              - '!.github/workflows/!(ci.yml)'
+              - '!{LICENSE,NOTICE,renovate.json,.github/zizmor.yml}'
+              - '!{package.json,pnpm-lock.yaml,.node-version}'
+            shared:
+              - '!{mobile,tv,baselineprofile}/**'
+              - '!**/*.md'
+              - '!{.claude,docs,.github/ISSUE_TEMPLATE}/**'
+              - '!.github/workflows/!(ci.yml)'
+              - '!{LICENSE,NOTICE,renovate.json,.github/zizmor.yml}'
+              - '!{package.json,pnpm-lock.yaml,.node-version}'
+            design:
+              - 'DESIGN.md'
+            docs:
+              - '{*.md,**/*.md,.agents/**,.claude/**,package.json,pnpm-lock.yaml,.node-version}'
+
+  repository:
+    name: Repository
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Find the last verified push
-        id: base
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          BRANCH: ${{ github.ref_name }}
-        run: |
-          sha="$(gh api "repos/$REPOSITORY/actions/workflows/ci.yml/runs?branch=$BRANCH&event=push&status=success&per_page=1" \
-            --jq '.workflow_runs[0].head_sha // empty' || true)"
-          if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          else
-            echo "all=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Classify changed paths
-        id: filter
-        if: github.event_name != 'workflow_dispatch'
-        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        with:
-          base: ${{ steps.base.outputs.sha || github.ref_name }}
-          predicate-quantifier: every
-          filters: |
-            code:
-              - '**'
-              - '!**/*.md'
-              - '!{.agents,.claude,docs,.github/ISSUE_TEMPLATE}/**'
-              - '!.github/workflows/!(ci.yml)'
-              - '!{LICENSE,NOTICE,renovate.json,.github/actionlint.yaml,.github/zizmor.yml}'
-              - '!{package.json,pnpm-lock.yaml,.node-version}'
-            design:
-              - 'DESIGN.md'
-            skill-scripts:
-              - '.agents/skills/verify-putio-android/scripts/**'
-            docs:
-              - '{*.md,**/*.md,.agents/**,.claude/**,package.json,pnpm-lock.yaml,.node-version}'
 
       - name: Check Markdown links
         uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
@@ -89,7 +81,7 @@ jobs:
   docs:
     name: Docs
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs == 'true' }}
+    if: ${{ needs.changes.outputs.docs == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     env:
@@ -100,15 +92,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Install evidence dependencies
-        if: env.FFMPEG == 'true'
-        run: |
-          if command -v ffmpeg >/dev/null && command -v shellcheck >/dev/null; then
-            exit 0
-          fi
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends ffmpeg shellcheck
 
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -121,7 +104,7 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           validate-wrappers: true
-          cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
+          cache-read-only: true
 
       - name: Set up pnpm
         if: env.NODE == 'true'
@@ -139,14 +122,10 @@ jobs:
         if: env.NODE == 'true'
         run: pnpm install --frozen-lockfile
 
-      - name: Fetch brand fonts
-        if: env.BRAND_FONTS == 'true'
-        run: ./gradlew --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx1536m syncBrandFonts
-
       - name: Run Gradle
         run: |
           read -ra tasks <<<"$TASKS"
-          ./gradlew --stacktrace --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx1536m "${tasks[@]}"
+          ./gradlew --stacktrace --max-workers=4 -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx1536m -PquickChecks=true "${tasks[@]}"
 
       - name: Upload failed unit test reports
         if: failure()
@@ -162,45 +141,32 @@ jobs:
             build-logic/build/test-results/test/TEST-*.xml
           retention-days: 3
 
-      - name: Upload debug APKs
-        if: github.event_name == 'workflow_dispatch' && env.APKS != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: debug-apks-${{ github.job }}
-          if-no-files-found: error
-          path: ${{ env.APKS }}
-          retention-days: 1
-
   mobile:
     name: Mobile
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.mobile == 'true' }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     env:
-      TASKS: verifyMobile :mobile:assembleProductionDebug :mobile:assembleNightlyDebug
-      APKS: mobile/build/outputs/apk/*/debug/*.apk
+      TASKS: quickMobile
     steps: *lane
 
   tv:
-    name: TV and scripts
+    name: TV
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.tv == 'true' }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     env:
-      TASKS: verifyTv verifyScripts checkDesignMdColors :tv:assembleProductionDebug :tv:assembleNightlyDebug
-      FFMPEG: 'true'
-      APKS: tv/build/outputs/apk/*/debug/*.apk
+      TASKS: quickTv
     steps: *lane
 
-  release:
-    name: Release and libraries
+  libraries:
+    name: Libraries and scripts
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.shared == 'true' }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     env:
-      TASKS: verifyRelease verifyLibraries
-      BRAND_FONTS: 'true'
+      TASKS: quickShared
     steps: *lane

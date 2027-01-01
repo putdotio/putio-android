@@ -1,3 +1,4 @@
+import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import org.gradle.api.DefaultTask
@@ -21,7 +22,20 @@ import org.gradle.kotlin.dsl.withType
 import org.gradle.process.CommandLineArgumentProvider
 import org.gradle.work.DisableCachingByDefault
 
+internal val Project.quickChecks: Boolean
+    get() = providers.gradleProperty("quickChecks").map(String::toBoolean).getOrElse(false)
+
+internal fun robolectricTestClasses(sources: Iterable<File>): List<String> =
+    sources.filter { "@RunWith(" in it.readText() }.flatMap {
+        listOf("**/${it.nameWithoutExtension}.class", "**/${it.nameWithoutExtension}\$*.class")
+    }
+
 fun Project.useOfflineRobolectric() {
+    if (quickChecks) {
+        val sources = fileTree("src") { include("test*/**/*.kt") }
+        tasks.withType<Test>().configureEach { exclude(robolectricTestClasses(sources)) }
+        return
+    }
     val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
     val androidAll = files(
         listOf(

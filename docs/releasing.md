@@ -1,5 +1,12 @@
 # Releasing
 
+## Full checks
+
+Every Play upload first needs the [full checks](../.github/workflows/full-checks.yml)
+to pass on its exact commit. The [delivery gate](../.github/workflows/delivery-ref.yml)
+reuses a recorded pass or runs them itself. If they fail, nothing is uploaded.
+Fix `main`; the next delivery checks the new commit.
+
 ## Play delivery recovery
 
 Only the repository owner dispatches Play workflows. **Never repeat an

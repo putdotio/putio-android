@@ -52,12 +52,7 @@ abstract class PlanPlayTask @Inject constructor(private val exec: ExecOperations
     fun plan() {
         val head = env("GITHUB_SHA")
         val weekly = Channel.parse(channel.get()) == Channel.PRODUCTION
-        val token = env("GH_TOKEN")
         val output = File(env("GITHUB_OUTPUT"))
-        if (!PlayCI(token).green(head)) {
-            if (weekly) output.appendText("blocked=Push CI has not passed on this commit.\n")
-            return
-        }
         val state = Distribution.decode(env("DELIVERY_STATE"))
         fun git(vararg args: String): String {
             val bytes = ByteArrayOutputStream()

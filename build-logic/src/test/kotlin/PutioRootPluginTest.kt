@@ -27,6 +27,9 @@ class PutioRootPluginTest {
 
         val expected = listOf(
             "verify",
+            "quickMobile",
+            "quickShared",
+            "quickTv",
             "verifyDocs",
             "verifyScripts",
             "verifyLibraries",

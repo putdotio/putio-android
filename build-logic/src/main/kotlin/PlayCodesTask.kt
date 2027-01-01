@@ -22,7 +22,7 @@ abstract class PlayCodesTask : DefaultTask() {
             env("TAG_TOKEN")
         }
         val ci = PlayCI(env("CI_TOKEN"))
-        check(ci.green(run.sha)) { "Push CI has not passed on ${run.sha}" }
+        check(ci.green(run.sha)) { "Full checks have not passed on ${run.sha}" }
         if (target == Channel.CHARCOAL) check(ci.isHead(run.sha)) { "Main moved; dispatch the candidate again" }
         val state = store.change {
             when (target) {
