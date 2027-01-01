@@ -511,7 +511,6 @@ chmod +x "${tmpdir}/bin/putemu"
 proof_repo="${tmpdir}/proof-repo"
 mkdir -p "${proof_repo}/scripts"
 cp "${REPO_ROOT}/scripts/"{prove,emulator,lib}.sh "${proof_repo}/scripts/"
-cp "${REPO_ROOT}/.putemu-version" "${proof_repo}/"
 expect_preflight_failure() {
   local app="$1" expected="$2"
   shift 2

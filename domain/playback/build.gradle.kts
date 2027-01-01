@@ -4,7 +4,6 @@ plugins {
 
 val media3Version = libs.versions.media3.get()
 val ffmpegDecoderVersion = libs.versions.media3FfmpegDecoder.get()
-val ffmpegVersion = libs.versions.ffmpeg.get()
 val assMediaVersion = libs.versions.assMedia.get()
 check(ffmpegDecoderVersion.startsWith("$media3Version+")) {
     "media3-ffmpeg-decoder $ffmpegDecoderVersion is built for another Media3 than $media3Version; bump them together"
@@ -16,15 +15,7 @@ android {
     testFixtures.enable = true
     buildFeatures.buildConfig = true
     defaultConfig.buildConfigField("String", "FFMPEG_DECODER_VERSION", "\"$ffmpegDecoderVersion\"")
-    defaultConfig.buildConfigField("String", "FFMPEG_VERSION", "\"$ffmpegVersion\"")
     defaultConfig.buildConfigField("String", "ASS_MEDIA_VERSION", "\"$assMediaVersion\"")
-    defaultConfig.buildConfigField("String", "LIBASS_VERSION", "\"${libs.versions.libass.get()}\"")
-    defaultConfig.buildConfigField("String", "FREETYPE_VERSION", "\"${libs.versions.freetype.get()}\"")
-    defaultConfig.buildConfigField("String", "FRIBIDI_VERSION", "\"${libs.versions.fribidi.get()}\"")
-    defaultConfig.buildConfigField("String", "HARFBUZZ_VERSION", "\"${libs.versions.harfbuzz.get()}\"")
-    defaultConfig.buildConfigField("String", "FONTCONFIG_COMMIT", "\"${libs.versions.fontconfig.get()}\"")
-    defaultConfig.buildConfigField("String", "LIBUNIBREAK_VERSION", "\"${libs.versions.libunibreak.get()}\"")
-    defaultConfig.buildConfigField("String", "EXPAT_VERSION", "\"${libs.versions.expat.get()}\"")
 }
 
 dependencies {

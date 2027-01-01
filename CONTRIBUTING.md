@@ -41,8 +41,7 @@ For docs only, use the first row. Report any required checks you skipped.
 
 To format Markdown, run `pnpm exec oxfmt '**/*.md'`.
 
-For `verifyScripts`, [gradle.properties](gradle.properties) sets the Bash
-minimum the gate requires; put `shellcheck`, `ffprobe` and `ffmpeg` on `PATH`.
+For `verifyScripts`, put `shellcheck`, `ffprobe` and `ffmpeg` on `PATH`.
 FFmpeg needs the `freezedetect` filter and `libx264` encoder.
 
 ## Gradle dependency updates
@@ -87,8 +86,7 @@ each app for it.
 
 ### Offline Files proof
 
-Put `putemu` on `PATH` after bootstrap. [prove.sh](scripts/prove.sh) checks the
-minimum in [.putemu-version](.putemu-version); newer versions can run the same proof:
+Put [putemu](https://github.com/putdotio/putio-emulator) on `PATH` after bootstrap:
 
 ```sh
 ./scripts/prove.sh mobile --putemu

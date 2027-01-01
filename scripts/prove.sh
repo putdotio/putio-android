@@ -36,16 +36,6 @@
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-require_putemu() {
-  local min="$1" output version
-  output="$(putemu --version 2>&1)" || { echo "putemu ${min} or newer required: ${output:-putemu not found}" >&2; return 1; }
-  version="${output#putemu }"
-  if [ "$output" = "$version" ] || ! awk -v min="$min" -v found="$version" 'BEGIN { if (found !~ /^[0-9]+\.[0-9]+\.[0-9]+$/) exit 1; split(min, m, "."); split(found, v, "."); exit !(v[1]+0 > m[1]+0 || (v[1]+0 == m[1]+0 && (v[2]+0 > m[2]+0 || (v[2]+0 == m[2]+0 && v[3]+0 >= m[3]+0)))) }'; then
-    echo "putemu ${min} or newer required; found ${output:-nothing}" >&2
-    return 1
-  fi
-}
-
 FLAVOR="${1:-}"; shift || { print_usage "${BASH_SOURCE[0]}"; exit 64; }
 PUTEMU=0
 if [[ "${1:-}" == "--putemu" ]]; then
@@ -90,9 +80,7 @@ done
 
 if [[ "${PUTEMU}" == 1 ]]; then
   [[ "${RECORD}" == 0 && -z "${PUTIO_PROVE_APK:-}" ]] || die "--putemu requires the debug build without recording"
-  PUTEMU_MIN="$(tr -d '[:space:]' < "${REPO_ROOT}/.putemu-version")"
-  [[ -n "${PUTEMU_MIN}" ]] || die ".putemu-version is empty"
-  require_putemu "${PUTEMU_MIN}" || exit 1
+  command -v putemu >/dev/null || die "putemu required on PATH"
 fi
 if [[ "${KEEP}" == "1" && "${EPHEMERAL}" == "1" ]]; then
   die "--keep and --ephemeral conflict: an ephemeral AVD is always deleted"

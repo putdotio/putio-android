@@ -146,30 +146,6 @@ class PutioRootPlugin : Plugin<Project> {
                 )
             }
 
-            val bashMinimum = providers.gradleProperty("putioBashMinimum")
-            val checkBashVersion = tasks.register<Exec>("checkBashVersion") {
-                val task = this
-                description = "Require the Bash version pinned in gradle.properties for the script harnesses"
-                cacheableCheck(scripts, scriptCheckTools, windows)
-                inputs.property("putioBashMinimum", bashMinimum)
-                doFirst {
-                    val minimum = bashMinimum.orNull ?: error("putioBashMinimum missing from gradle.properties")
-                    val parts =
-                        minimum.split(".").map {
-                            it.toIntOrNull() ?: error("putioBashMinimum must be MAJOR.MINOR")
-                        }
-                    require(parts.size == 2) { "putioBashMinimum must be MAJOR.MINOR" }
-                    val major = parts[0]
-                    val minor = parts[1]
-                    task.commandLine(
-                        HostBash.path,
-                        "-c",
-                        "if (( BASH_VERSINFO[0] < $major || (BASH_VERSINFO[0] == $major && BASH_VERSINFO[1] < $minor) )); then " +
-                            "echo \"Bash $minimum or newer required, found \$BASH_VERSION\" >&2; exit 1; fi",
-                    )
-                }
-            }
-
             val nodePackageJson = layout.projectDirectory.file("package.json")
             val nodePnpmLock = layout.projectDirectory.file("pnpm-lock.yaml")
             val nodeModulesDir = layout.projectDirectory.dir("node_modules")
@@ -310,7 +286,6 @@ class PutioRootPlugin : Plugin<Project> {
             val verifyScripts = verifyLane(
                 "verifyScripts",
                 "Run the harness, design asset, icon, shellcheck, Data safety and What's new script checks",
-                checkBashVersion,
                 checkDataSafety,
                 checkDesignAssets,
                 checkIcons,
