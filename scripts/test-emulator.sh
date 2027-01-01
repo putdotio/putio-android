@@ -502,20 +502,20 @@ fi
 grep -Fq "verifyCiPhoneLaunchProof" "${prove_out}" || fail "mobile refusal omitted GMD replacement command" "${prove_out}"
 [[ ! -s "${state}/adb-calls" ]] || fail "mobile refusal touched adb" "${prove_out}"
 
-cat > "${tmpdir}/bin/putemu" <<'EOF'
+cat > "${tmpdir}/bin/putilator" <<'EOF'
 #!/usr/bin/env bash
 [[ "$1" == "--version" ]] || exit 1
-echo "putemu 999.0.0"
+echo "putilator 999.0.0"
 EOF
-chmod +x "${tmpdir}/bin/putemu"
+chmod +x "${tmpdir}/bin/putilator"
 proof_repo="${tmpdir}/proof-repo"
 mkdir -p "${proof_repo}/scripts"
 cp "${REPO_ROOT}/scripts/"{prove,emulator,lib}.sh "${proof_repo}/scripts/"
 expect_preflight_failure() {
   local app="$1" expected="$2"
   shift 2
-  if PROOF_APP="${app}" "${proof_repo}/scripts/prove.sh" "${app}" --putemu "$@" >"${prove_out}" 2>&1; then
-    fail "putemu proof accepted ${app} $*" "${prove_out}"
+  if PROOF_APP="${app}" "${proof_repo}/scripts/prove.sh" "${app}" --putilator "$@" >"${prove_out}" 2>&1; then
+    fail "putilator proof accepted ${app} $*" "${prove_out}"
   fi
   grep -Fq -- "${expected}" "${prove_out}" || fail "expected ${expected}" "${prove_out}"
   if grep -Fq "creating ephemeral AVD" "${prove_out}"; then fail "preflight reached AVD creation"; fi

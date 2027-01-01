@@ -14,9 +14,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.putdotio.android.MainActivity
 import io.putdotio.android.auth.SessionServer
-import io.putdotio.android.files.PutemuFiles
-import io.putdotio.android.files.PutemuFiles.FOLDER
-import io.putdotio.android.files.PutemuFiles.NAME
+import io.putdotio.android.files.PutilatorFiles
+import io.putdotio.android.files.PutilatorFiles.FOLDER
+import io.putdotio.android.files.PutilatorFiles.NAME
 import io.putdotio.android.tv.auth.TvAuthRuntime
 import io.putdotio.android.tv.files.TV_FILES_DETAIL_PRIMARY_TAG
 import io.putdotio.android.tv.files.TV_FILES_MOVE_HERE_TAG
@@ -30,10 +30,10 @@ import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
 
 @RunWith(AndroidJUnit4::class)
-class PutemuFilesProofTest {
+class PutilatorFilesProofTest {
     private val args = InstrumentationRegistry.getArguments()
     private val compose = createAndroidComposeRule<MainActivity>()
-    private val address = args.getString("putemu.address")
+    private val address = args.getString("putilator.address")
     private val local = TestRule { base, _ ->
         object : Statement() {
             override fun evaluate() {
@@ -51,7 +51,7 @@ class PutemuFilesProofTest {
     @Test
     fun files() {
         await(hasText("Files"))
-        when (val step = args.getString("putemu.step")) {
+        when (val step = args.getString("putilator.step")) {
             "move" -> {
                 openFiles()
                 compose.pressKey(KEYCODE_DPAD_DOWN)
@@ -86,9 +86,9 @@ class PutemuFilesProofTest {
                 compose.pressKey(KEYCODE_DPAD_CENTER)
                 await(video and isFocused())
                 val client = TvAuthRuntime.get(compose.activity).putioClient
-                PutemuFiles.checkStream(client, tvPlaybackHttp, checkNotNull(address))
+                PutilatorFiles.checkStream(client, tvPlaybackHttp, checkNotNull(address))
             }
-            else -> error("Missing putemu step")
+            else -> error("Missing putilator step")
         }
     }
 

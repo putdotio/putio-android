@@ -4,10 +4,10 @@
 # evidence, tear down. Mobile launch proof uses :mobile:verifyCiPhoneLaunchProof.
 #
 #   scripts/prove.sh tv [flags]
-#   scripts/prove.sh <mobile|tv> --putemu [--skip-build] [--window]
+#   scripts/prove.sh <mobile|tv> --putilator [--skip-build] [--window]
 #
 # Flags:
-#   --putemu        run the offline Files proof on a new, disposable emulator
+#   --putilator     run the offline Files proof on a new, disposable emulator
 #   --record        also capture a screen recording (default: screenshot only)
 #   --seconds N     recording length (default 10)
 #   --keep          leave the emulator running after the proof
@@ -37,14 +37,14 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 FLAVOR="${1:-}"; shift || { print_usage "${BASH_SOURCE[0]}"; exit 64; }
-PUTEMU=0
-if [[ "${1:-}" == "--putemu" ]]; then
-  PUTEMU=1
+PUTILATOR=0
+if [[ "${1:-}" == "--putilator" ]]; then
+  PUTILATOR=1
   shift
 fi
 case "${FLAVOR}" in
   mobile)
-    [[ "${PUTEMU}" == 1 ]] || die "mobile launch proof moved to Gradle Managed Device: ./gradlew :mobile:verifyCiPhoneLaunchProof -Pandroid.testInstrumentationRunnerArguments.class=io.putdotio.android.LaunchSmokeTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader"
+    [[ "${PUTILATOR}" == 1 ]] || die "mobile launch proof moved to Gradle Managed Device: ./gradlew :mobile:verifyCiPhoneLaunchProof -Pandroid.testInstrumentationRunnerArguments.class=io.putdotio.android.LaunchSmokeTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader"
     PROFILE="phone"
     APP_ID="io.put.putio.mobile.debug"
     ;;
@@ -52,7 +52,7 @@ case "${FLAVOR}" in
     PROFILE="tv"
     APP_ID="io.put.putio.debug"
     ;;
-  *) die "unknown flavor '${FLAVOR}' (expected tv or mobile --putemu)" ;;
+  *) die "unknown flavor '${FLAVOR}' (expected tv or mobile --putilator)" ;;
 esac
 GRADLE_TASK=":${FLAVOR}:assembleProductionDebug"
 APK="${PUTIO_PROVE_APK:-${REPO_ROOT}/${FLAVOR}/build/outputs/apk/production/debug/${FLAVOR}-production-debug.apk}"
@@ -62,7 +62,7 @@ require_sdk_root
 RECORD=0
 RECORD_SECONDS=10
 KEEP=0
-EPHEMERAL="${PUTEMU}"
+EPHEMERAL="${PUTILATOR}"
 HEADLESS=1
 SKIP_BUILD=0
 while [[ $# -gt 0 ]]; do
@@ -78,9 +78,9 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-if [[ "${PUTEMU}" == 1 ]]; then
-  [[ "${RECORD}" == 0 && -z "${PUTIO_PROVE_APK:-}" ]] || die "--putemu requires the debug build without recording"
-  command -v putemu >/dev/null || die "putemu required on PATH"
+if [[ "${PUTILATOR}" == 1 ]]; then
+  [[ "${RECORD}" == 0 && -z "${PUTIO_PROVE_APK:-}" ]] || die "--putilator requires the debug build without recording"
+  command -v putilator >/dev/null || die "putilator required on PATH"
 fi
 if [[ "${KEEP}" == "1" && "${EPHEMERAL}" == "1" ]]; then
   die "--keep and --ephemeral conflict: an ephemeral AVD is always deleted"
@@ -186,12 +186,12 @@ if [[ "${SKIP_BUILD}" == "1" ]]; then
 else
   log "building ${GRADLE_TASK}"
   tasks=("${GRADLE_TASK}")
-  if [[ "${PUTEMU}" == 1 ]]; then tasks+=("${GRADLE_TASK}AndroidTest"); fi
+  if [[ "${PUTILATOR}" == 1 ]]; then tasks+=("${GRADLE_TASK}AndroidTest"); fi
   (cd "${REPO_ROOT}" && ./gradlew -q "${tasks[@]}")
   [[ -f "${APK}" ]] || die "build succeeded but APK missing at ${APK}"
 fi
 
-if [[ "${PUTEMU}" == 1 ]]; then
+if [[ "${PUTILATOR}" == 1 ]]; then
   test_apk="${REPO_ROOT}/${FLAVOR}/build/outputs/apk/androidTest/production/debug/${FLAVOR}-production-debug-androidTest.apk"
   [[ -f "${test_apk}" ]] || die "missing test APK at ${test_apk}; build with :${FLAVOR}:assembleProductionDebugAndroidTest"
 fi
@@ -222,11 +222,11 @@ if [[ "${PUTIO_PROVE_FAIL_AT:-}" == "after-boot" ]]; then
   die "injected failure: after-boot"
 fi
 
-if [[ "${PUTEMU}" == 1 ]]; then
-  [[ "${OWNED}" == 1 ]] || die "putemu requires an owned emulator"
+if [[ "${PUTILATOR}" == 1 ]]; then
+  [[ "${OWNED}" == 1 ]] || die "putilator requires an owned emulator"
   "${ADB}" -s "${SERIAL}" install -t "${APK}"
   "${ADB}" -s "${SERIAL}" install -t "${test_apk}"
-  python3 -B "${REPO_ROOT}/scripts/prove_putemu.py" "${ADB}" "${SERIAL}" "${APP_ID}"
+  python3 -B "${REPO_ROOT}/scripts/prove_putilator.py" "${ADB}" "${SERIAL}" "${APP_ID}"
   PROOF_OK=1
   exit 0
 fi
