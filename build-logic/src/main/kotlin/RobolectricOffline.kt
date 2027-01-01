@@ -16,6 +16,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.testing.Test
+import org.gradle.api.tasks.util.PatternFilterable
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
@@ -25,18 +26,16 @@ import org.gradle.work.DisableCachingByDefault
 internal val Project.quickChecks: Boolean
     get() = providers.gradleProperty("quickChecks").map(String::toBoolean).getOrElse(false)
 
-private val CLASS = Regex("""\bclass (\w+)""")
-
-/** Every class in a file that names a runner. Plain tests keep to their own files. */
-internal fun robolectricTestClasses(sources: Iterable<File>): List<String> =
-    sources.map(File::readText).filter { "@RunWith(" in it }
-        .flatMap { text -> CLASS.findAll(text).map { it.groupValues[1] } }
-        .flatMap { listOf("**/$it.class", "**/$it\$*.class") }
+/** Every test file that names a runner. Plain tests keep to their own files and don't use these. */
+internal fun robolectricTestFiles(sources: Iterable<File>): List<String> =
+    sources.filter { "@RunWith(" in it.readText() }.map { "**/${it.name}" }
 
 fun Project.useOfflineRobolectric() {
     if (quickChecks) {
         val sources = fileTree("src") { include("test*/**/*.kt") }
-        tasks.withType<Test>().configureEach { exclude(robolectricTestClasses(sources)) }
+        tasks.configureEach {
+            if (name.endsWith("UnitTestKotlin")) (this as? PatternFilterable)?.exclude(robolectricTestFiles(sources))
+        }
         return
     }
     val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
